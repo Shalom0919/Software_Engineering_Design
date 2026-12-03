@@ -1,0 +1,705 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>鲜厨管家概要设计分工</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700&display=swap">
+<style>
+/* Layout: one document column (max 1120px). The split summary comes first, then the reference tables in the order the team will use them. Owner colour is the only recurring accent; amber marks decisions still to freeze. */
+:root{
+  --bg:#F5F7FB; --surface:#FFFFFF; --surface-2:#EDF2FB; --fg:#1E293B; --muted:#55627A;
+  --line:#D6DEEA; --line-strong:#B9C5D8; --primary:#1E3A8A; --accent:#2457D6;
+  --amber:#A85407; --amber-bg:#FDF3E3;
+  --sz:#1E3A8A; --sz-bg:#E7EDFB; --lzy:#047857; --lzy-bg:#E2F4EC; --lby:#B4185A; --lby-bg:#FBE7F0;
+  --font-display:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  --font-body:"Noto Sans SC","PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,sans-serif;
+  --font-mono:"JetBrains Mono","Cascadia Mono",Consolas,"Courier New",monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0D1322; --surface:#141C2F; --surface-2:#1A2541; --fg:#E3E8F2; --muted:#9BA9C2;
+    --line:#26324B; --line-strong:#3A4867; --primary:#AFC4FF; --accent:#86AAFF;
+    --amber:#F2B45B; --amber-bg:#2B2113;
+    --sz:#A3BBFF; --sz-bg:#1C2B54; --lzy:#5AD6AC; --lzy-bg:#0F3328; --lby:#F590C1; --lby-bg:#3B1629;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0D1322; --surface:#141C2F; --surface-2:#1A2541; --fg:#E3E8F2; --muted:#9BA9C2;
+  --line:#26324B; --line-strong:#3A4867; --primary:#AFC4FF; --accent:#86AAFF;
+  --amber:#F2B45B; --amber-bg:#2B2113;
+  --sz:#A3BBFF; --sz-bg:#1C2B54; --lzy:#5AD6AC; --lzy-bg:#0F3328; --lby:#F590C1; --lby-bg:#3B1629;
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--fg);
+  font-family:var(--font-body); font-size:15px; line-height:1.75;
+  padding-block:0 72px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+}
+body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top, 0px); z-index:10; background:var(--bg)}
+.page{max-width:1120px; margin:0 auto}
+a{color:var(--accent); text-underline-offset:3px}
+a:focus-visible, button:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:4px}
+code, .mono{font-family:var(--font-mono); font-size:.86em}
+sub{font-size:.72em}
+
+/* header */
+.hero{padding-block:44px 22px; display:grid; gap:14px}
+.eyebrow{margin:0; font-size:12.5px; letter-spacing:.12em; color:var(--muted)}
+h1{margin:0; font-family:var(--font-display); font-weight:700; color:var(--primary);
+   font-size:clamp(1.55rem, 1.1rem + 1.9vw, 2.25rem); line-height:1.3; text-wrap:balance}
+.lead{margin:0; max-width:46em; color:var(--fg); font-size:15.5px}
+.facts{list-style:none; margin:4px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:8px}
+.facts li{border:1px solid var(--line); background:var(--surface); border-radius:999px; padding:3px 12px; font-size:13px; color:var(--muted)}
+.facts b{color:var(--fg); font-weight:700; font-variant-numeric:tabular-nums}
+.toc{display:flex; flex-wrap:wrap; gap:6px 18px; font-size:13.5px; padding-top:4px}
+.toc a{color:var(--muted); text-decoration:none}
+.toc a:hover{color:var(--accent); text-decoration:underline}
+
+/* sticky owner filter */
+.filterbar{position:sticky; top:env(safe-area-inset-top, 0px); z-index:5; background:var(--bg);
+  border-bottom:1px solid var(--line); padding-block:10px; display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px}
+.fb-label{font-size:13px; color:var(--muted)}
+.seg{display:flex; flex-wrap:wrap; gap:6px}
+.seg button{font:inherit; font-size:13.5px; cursor:pointer; border:1px solid var(--line-strong); background:var(--surface);
+  color:var(--fg); border-radius:999px; padding:3px 13px; display:inline-flex; align-items:center; gap:7px}
+.seg button[aria-pressed="true"]{background:var(--fg); color:var(--bg); border-color:var(--fg)}
+.dot{width:8px; height:8px; border-radius:50%; display:inline-block}
+.dot.sz{background:var(--sz)} .dot.lzy{background:var(--lzy)} .dot.lby{background:var(--lby)}
+.fb-hint{font-size:12.5px; color:var(--muted)}
+
+/* sections */
+section{padding-top:40px; scroll-margin-top:60px}
+h2{margin:0 0 10px; font-family:var(--font-display); font-weight:700; color:var(--primary); font-size:1.4rem; line-height:1.35; text-wrap:balance}
+h3{margin:26px 0 10px; font-size:1.02rem; font-weight:700; color:var(--fg)}
+.prose{max-width:46em; margin:0 0 16px; color:var(--fg)}
+.note{max-width:52em; margin:12px 0 0; font-size:13.5px; color:var(--muted)}
+
+/* owner chips */
+.who{display:inline-flex; align-items:center; padding:1px 9px; border-radius:999px; font-size:12.5px; font-weight:600; white-space:nowrap; line-height:1.7}
+.who.sz{color:var(--sz); background:var(--sz-bg)}
+.who.lzy{color:var(--lzy); background:var(--lzy-bg)}
+.who.lby{color:var(--lby); background:var(--lby-bg)}
+.who.all{color:var(--muted); background:var(--surface-2)}
+.chips{display:flex; flex-wrap:wrap; gap:4px}
+.new{display:inline-block; margin-left:6px; padding:0 7px; border-radius:999px; font-size:11.5px; font-weight:600; color:var(--amber); background:var(--amber-bg); white-space:nowrap; vertical-align:1px}
+
+.dim{opacity:.3}
+[data-owner]{transition:opacity .15s ease}
+@media (prefers-reduced-motion: reduce){ [data-owner]{transition:none} }
+
+/* owner summary */
+.owners{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:14px}
+.owner{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:18px 18px 16px; min-width:0}
+.owner header{display:flex; align-items:baseline; gap:10px; margin-bottom:10px}
+.owner .name{font-family:var(--font-display); font-weight:700; font-size:1.35rem}
+.name.sz{color:var(--sz)} .name.lzy{color:var(--lzy)} .name.lby{color:var(--lby)}
+.owner .role{font-size:13px; color:var(--muted)}
+.owner dl{margin:0; display:grid; grid-template-columns:2.6em minmax(0,1fr); gap:6px 10px; font-size:14px; line-height:1.65}
+.owner dt{color:var(--muted)}
+.owner dd{margin:0}
+
+/* tables */
+.tbl{overflow-x:auto; border:1px solid var(--line); border-radius:10px; background:var(--surface)}
+table{border-collapse:collapse; width:100%; font-size:13.5px; line-height:1.62}
+.tbl.w-xl table{min-width:900px} .tbl.w-l table{min-width:780px} .tbl.w-m table{min-width:640px}
+th{background:var(--surface-2); color:var(--primary); text-align:left; font-weight:600; padding:9px 12px; white-space:nowrap; border-bottom:1px solid var(--line)}
+td{padding:9px 12px; vertical-align:top; border-top:1px solid var(--line)}
+tbody tr:first-child td{border-top:none}
+tr.ch td{background:var(--surface-2); color:var(--primary); font-family:var(--font-display); font-weight:700; font-size:14px; padding-block:7px; border-top:1px solid var(--line-strong)}
+td.sec{white-space:nowrap; font-weight:600}
+td.id{font-family:var(--font-mono); font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums}
+td.id.amber{color:var(--amber)}
+td.mod{font-family:var(--font-mono); font-size:12.5px; white-space:nowrap; color:var(--fg)}
+td.sub{color:var(--muted); white-space:nowrap}
+td.muted{color:var(--muted)}
+
+/* task cards */
+.cards{display:grid; gap:16px}
+.card{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:20px 20px 18px; min-width:0}
+.card > header{display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 12px; padding-bottom:12px; margin-bottom:14px; border-bottom:1px solid var(--line)}
+.card .name{font-family:var(--font-display); font-weight:700; font-size:1.3rem}
+.card .role{font-size:13.5px; color:var(--muted)}
+.card-body{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); gap:18px 28px}
+.blk h4{margin:0 0 4px; font-size:12.5px; letter-spacing:.08em; color:var(--muted); font-weight:600}
+.blk{margin-bottom:12px}
+.blk p{margin:0; font-size:14px; line-height:1.7}
+.qs{list-style:none; margin:0; padding:0; display:grid; gap:7px; font-size:14px; line-height:1.7}
+.done{margin:0; padding:10px 12px; background:var(--surface-2); border-radius:8px; font-size:13.5px; line-height:1.7}
+
+/* timeline */
+.timeline{list-style:none; margin:18px 0 0; padding:0; display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:0}
+.timeline li{padding:12px 14px 4px 0; border-top:2px solid var(--line-strong); position:relative; min-width:0}
+.timeline li::before{content:""; position:absolute; top:-6px; left:0; width:10px; height:10px; border-radius:50%; background:var(--primary)}
+.timeline .t{font-family:var(--font-mono); font-size:12.5px; font-weight:600; color:var(--primary)}
+.timeline strong{display:block; font-size:14.5px; margin:2px 0 2px}
+.timeline p{margin:0; font-size:13px; color:var(--muted); line-height:1.65}
+
+/* constraints */
+.cgrid{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px}
+.c{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:16px 18px 12px; min-width:0}
+.c h3{margin:0 0 8px; font-size:1rem}
+.c h3 .cid{font-family:var(--font-mono); color:var(--primary); margin-right:8px}
+.c ul{list-style:none; margin:0; padding:0; display:grid; gap:8px}
+.c li{font-size:13.5px; line-height:1.7; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 10px; align-items:start; padding-top:8px; border-top:1px dashed var(--line)}
+.c li:first-child{border-top:none; padding-top:0}
+
+/* conventions */
+.conv{display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:18px 24px; align-items:start}
+.plain{list-style:none; margin:0; padding:0; display:grid; gap:8px; font-size:14px; line-height:1.72}
+pre.tree{margin:0; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-x:auto;
+  font-family:var(--font-mono); font-size:12.5px; line-height:1.7; color:var(--fg)}
+pre.tree .c-sz{color:var(--sz)} pre.tree .c-lzy{color:var(--lzy)} pre.tree .c-lby{color:var(--lby)} pre.tree .c-m{color:var(--muted)}
+
+/* open items */
+.open{list-style:none; margin:0; padding:0; display:grid; gap:10px; max-width:52em}
+.open li{background:var(--amber-bg); border:1px solid var(--line); border-radius:10px; padding:11px 14px; font-size:14px; line-height:1.72}
+.open b{color:var(--amber)}
+
+footer{margin-top:44px; padding-top:14px; border-top:1px solid var(--line); font-size:12.5px; color:var(--muted)}
+
+@media (max-width: 860px){
+  .owners{grid-template-columns:minmax(0,1fr)}
+  .card-body{grid-template-columns:minmax(0,1fr)}
+  .cgrid{grid-template-columns:minmax(0,1fr)}
+  .conv{grid-template-columns:minmax(0,1fr)}
+  .timeline{grid-template-columns:minmax(0,1fr)}
+  .timeline li{border-top:none; border-left:2px solid var(--line-strong); padding:2px 0 14px 16px}
+  .timeline li::before{top:6px; left:-6px}
+}
+</style>
+
+<div class="page">
+
+<header class="hero">
+  <p class="eyebrow">同济大学软件工程课程设计 · 鲜厨管家 · 第三份基线文档</p>
+  <h1>《鲜厨管家概要设计规约》编写规划</h1>
+  <p class="lead">以《需求规约》和《需求分析规约》（修订版，13 个用例、17 个分析类）为输入，按往届同课程项目《旅途印济》的粒度编写概要设计：体系结构到子系统与类名一级，接口逐个列出，界面每页给原型，数据库逐表给字段。由桑治、李泽远、李柏言三人分工完成，赵崇治负责随后的《详细设计规约》并参与第 3、6 章评审；两份封面均四人署名。XeLaTeX 编译。</p>
+  <ul class="facts">
+    <li><b>7</b> 章，章节对齐《旅途印济》概要设计</li>
+    <li>约 <b>65–75</b> 页</li>
+    <li>约 <b>20</b> 张原型图、约 <b>12</b> 张设计图</li>
+    <li>截止 <b>12-11</b> 周五，两份规约一并交付</li>
+    <li>开工基线 <b>12-03</b> 已冻结，U17–U30 开工会确认</li>
+  </ul>
+  <nav class="toc" aria-label="本页目录">
+    <a href="#granularity">粒度基线</a>
+    <a href="#split">分工一览</a>
+    <a href="#outline">大纲与负责人</a>
+    <a href="#scenarios">关键时序</a>
+    <a href="#cards">个人任务卡</a>
+    <a href="#detailed">详细设计衔接</a>
+    <a href="#baseline">开工基线</a>
+    <a href="#handoff">交接与时间线</a>
+    <a href="#constraints">约束落点</a>
+    <a href="#conventions">规范与目录</a>
+    <a href="#open-items">待定</a>
+  </nav>
+</header>
+
+<div class="filterbar" role="toolbar" aria-label="按负责人查看">
+  <span class="fb-label">按负责人查看</span>
+  <div class="seg">
+    <button type="button" id="f-all" data-filter="all" aria-pressed="true">全部</button>
+    <button type="button" id="f-sz" data-filter="sz" aria-pressed="false"><i class="dot sz"></i>桑治</button>
+    <button type="button" id="f-lzy" data-filter="lzy" aria-pressed="false"><i class="dot lzy"></i>李泽远</button>
+    <button type="button" id="f-lby" data-filter="lby" aria-pressed="false"><i class="dot lby"></i>李柏言</button>
+  </div>
+  <span class="fb-hint" id="fb-hint" aria-live="polite">选中某人后，其余条目会变淡。</span>
+</div>
+
+<!-- ============ 粒度基线 ============ -->
+<section id="granularity">
+  <h2>粒度基线：参照《旅途印济》</h2>
+  <p class="prose">往届同课程项目《旅途印济》的概要设计 56 页、详细设计 38 页。它的概要设计把篇幅花在四处：接口逐个列出、界面每页给原型、数据库逐表给字段、外部接口逐个说明；类只写到类名和职责，方法签名放到详细设计。本项目照这条线划分两份文档。</p>
+  <div class="tbl w-l">
+    <table>
+      <thead><tr><th>内容</th><th>概要设计（本次）</th><th>详细设计（下一份）</th></tr></thead>
+      <tbody>
+        <tr><td class="sec">体系结构</td><td>架构总图；四个子系统各一张设计类图，只写类名与职责，加控制器之间的协作</td><td>复述即可</td></tr>
+        <tr><td class="sec">前后端接口</td><td><b>全部接口逐个列出</b>：方法、路径、角色、请求参数表、返回数据表</td><td>按控制器类重新组织</td></tr>
+        <tr><td class="sec">子系统间与内部调用</td><td>跨子系统调用的接口；主要类之间谁调谁、传什么、返回什么</td><td>补全方法签名</td></tr>
+        <tr><td class="sec">界面</td><td><b>导航结构、每页说明与原型图、操作细节与弹窗</b></td><td>不再展开</td></tr>
+        <tr><td class="sec">外部接口</td><td>每个接口写用途、协议、请求方式、功能、数据格式、接入要求</td><td>不再展开</td></tr>
+        <tr><td class="sec">数据库</td><td><b>ER 图、关系说明、24 张表逐表字段表</b></td><td>实体类属性的编程语言类型</td></tr>
+        <tr><td class="sec">出错处理</td><td>出错分类与提示语、补救措施、系统维护</td><td>不再展开</td></tr>
+        <tr><td class="sec">类的方法</td><td>不写方法签名</td><td>实体类、数据访问类、业务类的方法签名</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">与《旅途印济》不同的三处：多一节“运行机制设计”（需求分析规约对定时任务和 200 并发实测有明确要求），只画 4 张关键时序图；不放修订历史表；接口报文用字段表，不贴 JSON。金额用定点小数，不照搬它用 float 存金额的做法。</p>
+</section>
+
+<!-- ============ 分工一览 ============ -->
+<section id="split">
+  <h2>分工一览</h2>
+  <p class="prose">桑治管架构、界面（小程序）与统稿；李泽远管全部接口；李柏言管数据、运行机制、出错处理和管理工作台界面。按页数估算三人各约 25 页。</p>
+  <div class="owners">
+    <article class="owner" data-owner="sz">
+      <header><span class="name sz">桑治</span><span class="role">架构、小程序界面与统稿</span></header>
+      <dl>
+        <dt>负责</dt><dd>1 引言；2.1 系统体系架构；2.2 软件体系结构；2.4 安全设计；4.1、4.2、4.4 小程序界面；主文件与统稿</dd>
+        <dt>产出</dt><dd>架构总图、部署图、4 张子系统设计类图、导航图、约 15 张小程序原型图</dd>
+        <dt>篇幅</dt><dd>约 26 页，另加统稿</dd>
+      </dl>
+    </article>
+    <article class="owner" data-owner="lzy">
+      <header><span class="name lzy">李泽远</span><span class="role">接口</span></header>
+      <dl>
+        <dt>负责</dt><dd>3.1 前后端接口（全部）；3.2 子系统间调用；3.3 子系统内部调用；5 外部接口设计</dd>
+        <dt>产出</dt><dd>接口总表、约 60–80 个接口的参数与返回字段表、调用清单、4 张外部接口规格表</dd>
+        <dt>篇幅</dt><dd>约 25 页</dd>
+      </dl>
+    </article>
+    <article class="owner" data-owner="lby">
+      <header><span class="name lby">李柏言</span><span class="role">数据与运行</span></header>
+      <dl>
+        <dt>负责</dt><dd>2.3 运行机制设计；4.3 管理工作台界面；6 数据库设计；7 系统出错处理设计</dd>
+        <dt>产出</dt><dd>4 张时序图、ER 图、24 张字段表、约 5 张工作台原型图、定时任务与压测方案表</dd>
+        <dt>篇幅</dt><dd>约 27 页</dd>
+      </dl>
+    </article>
+  </div>
+</section>
+
+<!-- ============ 大纲与负责人 ============ -->
+<section id="outline">
+  <h2>文档大纲与负责人</h2>
+  <p class="prose">章节对齐《旅途印济》概要设计（引言、总体设计、接口、界面、外部接口、数据库、出错处理），再在 2.3 补本项目特有的运行机制。“输入”一列写明从哪份基线的哪一节取材。</p>
+  <div class="tbl w-xl">
+    <table>
+      <thead><tr><th>章节</th><th>内容要点</th><th>必备图表</th><th>输入</th><th>负责</th></tr></thead>
+      <tbody>
+        <tr class="ch"><td colspan="5">第 1 章　引言</td></tr>
+        <tr data-owner="sz"><td class="sec">1.1–1.4</td><td>编写目的与依据；参考资料（两份基线、《旅途印济》不列）；假定和约束，含尚未解决的问题（多人共享冰箱、真实支付接口、分析规约内部保鲜常识归属的矛盾）；术语与符号。</td><td>术语表</td><td>分析规约 1.1–1.3</td><td><span class="who sz">桑治</span></td></tr>
+
+        <tr class="ch"><td colspan="5">第 2 章　总体设计</td></tr>
+        <tr data-owner="sz"><td class="sec">2.1 系统体系架构设计</td><td>架构总图：小程序与管理工作台、鉴权与日志中间件、四个子系统、MySQL / Redis / COS、外部接口；技术栈表；部署图（1 个应用实例与 WireMock、Nginx 同机）。</td><td>架构总图、部署图、技术栈表</td><td>分析规约 4.1、4.2；决策 D1–D5</td><td><span class="who sz">桑治</span></td></tr>
+        <tr data-owner="sz"><td class="sec">2.2 软件体系结构设计</td><td>四个子系统、15 个模块；每个子系统一张设计类图（实体类、控制器、服务，只写类名与职责）；模块调用方向表；用例与模块对照表。</td><td>4 张子系统设计类图、调用方向表、用例与模块对照表</td><td>分析规约 2.3.2；决策 D4、U24</td><td><span class="who sz">桑治</span></td></tr>
+        <tr data-owner="lby"><td class="sec">2.3 运行机制设计</td><td>定时任务 J1–J4；4 张关键时序图；事务与一致性要点（双轨落库、参数与审计同事务）；性能设计与 JMeter 压测方案。</td><td>定时任务表、时序 1–4、压测方案表</td><td>分析规约 2.3.3、3.1.2；决策 U1、U9、U15</td><td><span class="who lby">李柏言</span></td></tr>
+        <tr data-owner="sz"><td class="sec">2.4 安全设计</td><td>按“威胁、措施、落点”成表：撞库、封禁后仍在线、越权、注入与 XSS、大模型数据外泄、审计篡改；令牌放请求头不用 Cookie，所以 CSRF 不适用。</td><td>威胁与措施表</td><td>分析规约 3.3</td><td><span class="who sz">桑治</span></td></tr>
+
+        <tr class="ch"><td colspan="5">第 3 章　接口设计</td></tr>
+        <tr data-owner="lzy"><td class="sec">3.1 前后端接口</td><td>开头一张接口总表；再按四个子系统逐个列出全部接口：概要一行（编号、方法、路径、角色、是否匿名、迭代、用例）＋请求参数表＋返回数据表＋一两句规则说明。</td><td>接口总表、每个接口两张字段表</td><td>需求规约第 5 章；决策 D6</td><td><span class="who lzy">李泽远</span></td></tr>
+        <tr data-owner="lzy"><td class="sec">3.2 子系统间调用</td><td>跨子系统的服务调用：调用方、被调用方、用途、传入、返回。不得超出 U24 调用方向表。</td><td>调用清单表</td><td>决策 U24</td><td><span class="who lzy">李泽远</span></td></tr>
+        <tr data-owner="lzy"><td class="sec">3.3 子系统内部调用</td><td>主要类之间谁调谁、传什么、返回什么，每个子系统几条。</td><td>调用清单表</td><td>2.2 设计类图</td><td><span class="who lzy">李泽远</span></td></tr>
+
+        <tr class="ch"><td colspan="5">第 4 章　界面设计</td></tr>
+        <tr data-owner="sz"><td class="sec">4.1 导航和总体结构</td><td>登录与首次引导；TabBar 五项（冰箱、今晚吃什么、采购清单、发现、我的）；高频操作不超过 3 步。</td><td>导航图</td><td>分析规约 3.5</td><td><span class="who sz">桑治</span></td></tr>
+        <tr data-owner="sz"><td class="sec">4.2 小程序页面设计</td><td>每页一张原型图＋说明：显示什么、能点什么、跳到哪、调哪个接口。四色状态标签、离线态与降级文案。</td><td>约 15 张原型图</td><td>需求规约第 5 章</td><td><span class="who sz">桑治</span></td></tr>
+        <tr data-owner="lby"><td class="sec">4.3 管理工作台页面设计</td><td>系统管理员（账号风控、参数配置、字典、审计）与内容管理员（菜谱管理、保鲜常识、投稿审核、举报工单）两套菜单与页面。</td><td>约 5 张原型图</td><td>UC-03、UC-12</td><td><span class="who lby">李柏言</span></td></tr>
+        <tr data-owner="sz"><td class="sec">4.4 操作细节和弹窗设计</td><td>表单校验与按钮可用态、删除确认、订阅授权弹窗、扣减预览、标黄复核、额度用完提示等。</td><td>弹窗清单</td><td>需求规约第 5 章异常流</td><td><span class="who sz">桑治</span></td></tr>
+
+        <tr class="ch"><td colspan="5">第 5 章　外部接口设计</td></tr>
+        <tr data-owner="lzy"><td class="sec">5.1–5.4</td><td>微信认证与订阅消息、条码与账单同步（Mock）、大模型、对象存储：用途、协议、请求方式、功能、数据格式、接入要求、超时与降级。</td><td>4 张接口规格表</td><td>需求规约第 4 章、分析规约 4.3</td><td><span class="who lzy">李泽远</span></td></tr>
+
+        <tr class="ch"><td colspan="5">第 6 章　数据库设计</td></tr>
+        <tr data-owner="lby"><td class="sec">6.1 逻辑设计</td><td>ER 图；分析类到表的映射（17 个类、24 张表）。</td><td>ER 图、映射表</td><td>分析规约 2.3.2；决策第六节</td><td><span class="who lby">李柏言</span></td></tr>
+        <tr data-owner="lby"><td class="sec">6.2 关系设计</td><td>表之间的关系与基数，一句话说明。</td><td>关系表</td><td>6.1</td><td><span class="who lby">李柏言</span></td></tr>
+        <tr data-owner="lby"><td class="sec">6.3 表设计</td><td>24 张表逐表字段表：字段、说明、类型、可空、键。</td><td>24 张字段表</td><td>决策第六节、U3–U28</td><td><span class="who lby">李柏言</span></td></tr>
+        <tr data-owner="lby"><td class="sec">6.4 缓存与文件存储</td><td>Redis 里放什么（会话、参数、AI 额度）；对象存储目录与清理；小程序本地缓存（离线清单）。</td><td>存储清单表</td><td>分析规约 3.2</td><td><span class="who lby">李柏言</span></td></tr>
+
+        <tr class="ch"><td colspan="5">第 7 章　系统出错处理设计</td></tr>
+        <tr data-owner="lby"><td class="sec">7.1–7.3</td><td>出错分类、提示语与典型业务码；补救措施（外部依赖降级、重试、回滚、漏跑补偿、备份恢复）；系统维护（日志与 traceId、配置管理、时钟注入与 Mock 桩、发布）。</td><td>出错分类表、补救措施表</td><td>分析规约 3.1.3、4.3</td><td><span class="who lby">李柏言</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ 关键时序 ============ -->
+<section id="scenarios">
+  <h2>2.3 的 4 张关键时序图</h2>
+  <p class="prose">只画承载核心约束、最容易写错的 4 个场景。生命线用模块名和网关名，消息写接口编号或方法名。其余用例的流程在 3.1 的接口说明里交代；分析规约 2.3.3 已有 13 张分析级时序图。</p>
+  <div class="tbl w-xl">
+    <table>
+      <thead><tr><th>编号</th><th>用例</th><th>场景</th><th>必须画出</th><th>负责</th></tr></thead>
+      <tbody>
+        <tr data-owner="lby"><td class="id">时序 1</td><td>UC-01</td><td class="sec">登录与参数化锁定</td><td>读取 K<sub>max</sub>、T<sub>lock</sub>；失败计数与锁定；微信超时时，有密码的账号改用账密、没有的提示稍后重试（U21）；签发会话；写审计。</td><td><span class="who lby">李柏言</span></td></tr>
+        <tr data-owner="lby"><td class="id">时序 2</td><td>UC-05</td><td class="sec">预录入隔离与双轨分账</td><td>外部结果只进预录入批次；三层防幻觉（总额偏差对小票和账单都做）；复核后单事务双轨落库；批次确认通知 shopping 回写清单（U6）。</td><td><span class="who lby">李柏言</span></td></tr>
+        <tr data-owner="lby"><td class="id">时序 3</td><td>UC-06</td><td class="sec">全分区临期迁移与合并提醒</td><td>J1 每天 00:05 批量迁移；J2 到点重算，按授权次数推送或转站内，失败 5 s 内重试 2 次；重启补偿。</td><td><span class="who lby">李柏言</span></td></tr>
+        <tr data-owner="lby"><td class="id">时序 4</td><td>UC-09</td><td class="sec">AI 配菜额度、降级与留存</td><td>额度预占与退还（与小票识别共用）；8 s 超时；先写 AI 记录再返回；降级为本地匹配并标记。</td><td><span class="who lby">李柏言</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ 个人任务卡 ============ -->
+<section id="cards">
+  <h2>个人任务卡</h2>
+  <p class="prose">标“已定”的问题照决策文件写；其余是建议，写作时可以推翻，但要在正文里给出理由。</p>
+  <div class="cards">
+
+    <article class="card" data-owner="sz">
+      <header><span class="name sz">桑治</span><span class="role">架构、小程序界面与统稿</span></header>
+      <div class="card-body">
+        <div>
+          <div class="blk"><h4>负责章节</h4><p>第 1 章；2.1、2.2、2.4；4.1、4.2、4.4；主文件、导言区、术语表、交叉引用、最终编译。</p></div>
+          <div class="blk"><h4>图</h4><p>架构总图；部署图；4 张子系统设计类图；导航图；约 15 张小程序原型图（冰箱首页、入库、预录入复核、临期待清理、今晚吃什么、菜谱详情、采购清单、AI 配菜与历史、发现、月报、我的、偏好设置、账号安全、我的收藏、发布菜谱）。</p></div>
+          <div class="blk"><h4>表</h4><p>术语表、技术栈表、调用方向表、用例与模块对照表、威胁与措施表、弹窗清单。</p></div>
+        </div>
+        <div>
+          <div class="blk"><h4>要在正文里回答的问题</h4>
+            <ul class="qs">
+              <li>（1）为什么选模块化单体、单实例部署：写背景、备选方案和取舍；注明应用无状态、可水平扩展但本期不做。</li>
+              <li>（2）已定（U24）：子系统设计类图之间的协作、调用方向表不超出决策文件的表；外部结果只流向 auth、preentry、aichef、notify。</li>
+              <li>（3）设计类图只写类名与一句话职责，不写方法签名；17 个分析类在四张图里都能找到去向。</li>
+              <li>（4）每页原型图配说明：显示什么、能点什么、跳到哪、调哪个接口（写接口编号，向李泽远要）。</li>
+              <li>（5）已定（U8、U21、U22、U25）：登录页与账号安全页的分支；采购清单页的减量提示与默认勾选；筛选项用 11 个品类。</li>
+              <li>（6）1.3 登记分析规约内部关于保鲜常识归属的矛盾（U17）；2.4 写明令牌放请求头、CSRF 不适用。</li>
+            </ul>
+          </div>
+          <p class="done"><b>完成标准：</b>每张图有源文件；13 个用例在对照表里都落到模块；小程序每个页面都有原型图和说明；三遍 XeLaTeX 编译无未定义引用，PDF 书签完整；全文没有圈码、JSON 和修订历史表。</p>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" data-owner="lzy">
+      <header><span class="name lzy">李泽远</span><span class="role">接口</span></header>
+      <div class="card-body">
+        <div>
+          <div class="blk"><h4>负责章节</h4><p>3.1、3.2、3.3；第 5 章。</p></div>
+          <div class="blk"><h4>图</h4><p>以表为主；外部接口如需可加一张网关适配器类图。</p></div>
+          <div class="blk"><h4>表</h4><p>接口总表；每个接口的请求参数表与返回数据表（约 60–80 个接口）；子系统间调用清单；子系统内部调用清单；4 张外部接口规格表。</p></div>
+        </div>
+        <div>
+          <div class="blk"><h4>要在正文里回答的问题</h4>
+            <ul class="qs">
+              <li>（1）已定（D6）：每个接口一行概要（编号、方法、路径、角色、是否匿名、迭代、用例）＋请求参数表（参数名、位置、类型、必填、说明）＋返回数据表（字段、类型、说明）＋一两句规则。</li>
+              <li>（2）已定（U29、U30）：匿名接口只有登录注册和公开菜谱、保鲜常识的浏览；文件上传是 API-FILE-xx。</li>
+              <li>（3）已定（U24）：所有“加入采购清单”的接口归 shopping；3.2 的调用不超出调用方向表。</li>
+              <li>（4）已定（U2、U4）：订阅消息授权次数的增减；AI 额度与小票识别共用，调用前预占、失败退还。</li>
+              <li>（5）已定（U20、U23、U26、U27）：清单项来源与多对多关联；补录金额同步改账单；“适量”只列名称；T<sub>est</sub> 查询时现算、用字典默认分区的保质期比较。</li>
+              <li>（6）订阅消息模板字段有字数限制，5.1 定合并文案规则，例如“巴氏鲜奶等 3 种食材今天临期”。</li>
+            </ul>
+          </div>
+          <p class="done"><b>完成标准：</b>13 个用例在接口总表里都有入口；接口返回字段与李柏言的表字段对得上；时序图里的每条消息都能在 3.1 或 3.2 找到。</p>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" data-owner="lby">
+      <header><span class="name lby">李柏言</span><span class="role">数据与运行</span></header>
+      <div class="card-body">
+        <div>
+          <div class="blk"><h4>负责章节</h4><p>2.3；4.3；第 6 章；第 7 章。</p></div>
+          <div class="blk"><h4>图</h4><p>时序 1–4；ER 图（1–2 张）；约 5 张管理工作台原型图。</p></div>
+          <div class="blk"><h4>表</h4><p>定时任务表、压测方案表、分析类到表映射、关系表、24 张字段表、存储清单、出错分类表、补救措施表。</p></div>
+        </div>
+        <div>
+          <div class="blk"><h4>要在正文里回答的问题</h4>
+            <ul class="qs">
+              <li>（1）已定（U1、U12）：J1 每天 00:05 批量迁移，J2 每分钟处理到点用户；读接口只读库里的状态；业务日期按东八区。</li>
+              <li>（2）已定（U1）：重启补偿靠 job_run_log；本期单实例，不需要分布式任务锁。</li>
+              <li>（3）已定（U9、U11）：参数与审计同事务，提交后刷新 Redis；审计只追加，应用账号对审计表只有写入和查询权限。</li>
+              <li>（4）已定（第六节）：字段表列为字段、说明、类型、可空、键；金额 DECIMAL(10,2)，人均日耗速 DECIMAL(12,4)，主键自增。</li>
+              <li>（5）已定（U14、U19、U25、U26、U27、U28）：收藏菜品快照、family_space_id、11 个品类、servings 与可空用量、default_zone、first_warned_at。</li>
+              <li>（6）2.3 写明“单用户 500 条在库、1000 条月账单”是性能保证量，不做硬上限；7.2 说明单台 MySQL 下靠每日备份与恢复演练满足 99.5% 可用率。</li>
+            </ul>
+          </div>
+          <p class="done"><b>完成标准：</b>17 个分析类在映射表里都有去向；24 张表都有字段表；SystemConfig 键写全默认值与可配范围；压测方案的指标与分析规约 3.1.2 逐项对应。</p>
+        </div>
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============ 详细设计衔接 ============ -->
+<section id="detailed">
+  <h2>详细设计衔接（赵崇治）</h2>
+  <p class="prose">《详细设计规约》由赵崇治一人编写，第一版评审稿 32 页已提交（仓库 <code>04_detailed_design_specification/</code>）。它依赖本份概要设计的接口与字段，所以按下面三条衔接。</p>
+  <h3>以概要设计为准</h3>
+  <p class="prose">两份文档不一致时以概要设计为准。详细设计提出的新增字段、接口或业务口径，先由对应负责人（数据库找李柏言，接口找李泽远，模块边界找桑治）评审写入概要设计，再在详细设计落地；未进入概要设计的仍标为“实现候选”。</p>
+  <h3>评审分工</h3>
+  <div class="tbl w-m">
+    <table>
+      <thead><tr><th>详细设计章节</th><th>评审人</th><th>重点</th></tr></thead>
+      <tbody>
+        <tr data-owner="sz"><td class="sec">第 1、2、4 章</td><td><span class="who sz">桑治</span></td><td>分层结构、15 个模块边界、调用方向（U24）与服务归属</td></tr>
+        <tr data-owner="lby"><td class="sec">第 3、6 章</td><td><span class="who lby">李柏言</span></td><td>实体属性与 24 张表字段一致；事务、并发、定时任务与恢复</td></tr>
+        <tr data-owner="lzy"><td class="sec">第 5 章</td><td><span class="who lzy">李泽远</span></td><td>控制器操作、DTO 与 3.1 接口编号一致；外部调用</td></tr>
+        <tr data-owner="all"><td class="sec">第 7、8 章</td><td><span class="who all">三人共同</span></td><td>用例验证覆盖；待评审事项的结论</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">反过来，赵崇治在 T5 加审概要设计第 3、6 章，确认接口与字段能落到实现。</p>
+  <h3>内容分界</h3>
+  <div class="tbl w-l">
+    <table>
+      <thead><tr><th>内容</th><th>概要设计负责</th><th>详细设计只做</th></tr></thead>
+      <tbody>
+        <tr data-owner="lby"><td class="sec">错误码</td><td>7.1 定码段、格式和典型业务码（李柏言）</td><td>按码段补全具体条目</td></tr>
+        <tr data-owner="lzy"><td class="sec">接口报文</td><td>3.1 每个接口的请求与返回字段表（李泽远）</td><td>DTO 引用接口编号，写 Java 类型与校验，不重抄字段说明</td></tr>
+        <tr data-owner="lby"><td class="sec">关键流程</td><td>2.3 时序 1–4，模块级（李柏言）</td><td>同一场景只画实现类之间的调用，场景说明引用时序图</td></tr>
+        <tr data-owner="sz"><td class="sec">类图</td><td>2.2 子系统设计类图，类名与职责（桑治）</td><td>实现类协作与方法签名</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">详细设计里已有的重复项（完整错误码表、DTO 字段、预录入确认时序图）记为其第 8 章 R11–R13，由赵崇治按上表修订。</p>
+</section>
+
+<!-- ============ 开工基线 ============ -->
+<section id="baseline">
+  <h2>开工基线（12-03 已冻结）</h2>
+  <p class="prose">完整条文在仓库 <code>03_high_level_design_specification/设计基线决策.md</code>。第一部分“开工必读”含粒度基线、章节分工和下面 7 项决策，每人开工前读完；第二部分 U1–U30 按章节查阅。实现细节（方法签名、锁、缓存过期、完整错误码表等）留给《详细设计规约》。</p>
+  <div class="tbl w-xl">
+    <table>
+      <thead><tr><th>编号</th><th>决策</th><th>定为</th></tr></thead>
+      <tbody>
+        <tr><td class="id">D1</td><td class="sec">后端技术栈</td><td>Java 17 + Spring Boot 3 + MyBatis-Plus；BCrypt；会话令牌存 Redis（《旅途印济》也用 Spring Boot + MyBatis-Plus）</td></tr>
+        <tr><td class="id">D2</td><td class="sec">客户端</td><td>小程序原生框架 + TypeScript + Vant Weapp；管理工作台 Vue 3 + Element Plus</td></tr>
+        <tr><td class="id">D3</td><td class="sec">架构风格</td><td>前后端分离；模块化单体；鉴权与日志中间件在前；外部依赖走端口-适配器</td></tr>
+        <tr><td class="id">D4</td><td class="sec">子系统与模块</td><td>四个子系统、15 个模块，每张表只有一个负责写入的模块；调用方向表（U24）</td></tr>
+        <tr><td class="id">D5</td><td class="sec">中间件与部署</td><td>MySQL 8、Redis 7、腾讯云 COS、Ubuntu 22.04；Resilience4j；WireMock；JMeter；1 台 4 核 8 GB 服务器跑 1 个应用实例</td></tr>
+        <tr><td class="id">D6</td><td class="sec">接口约定</td><td>/api/v1/{模块}、/api/v1/admin/{模块}；Bearer 令牌；响应体 code、message、data、traceId；业务码 5 位；每个接口写请求参数表和返回数据表</td></tr>
+        <tr><td class="id">D7</td><td class="sec">命名与数据</td><td>分析类名沿用；User 及子类单表继承；24 张表；枚举代码统一；字段表列为字段、说明、类型、可空、键</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>基线口径统一（U1–U30）</h3>
+  <p class="prose">两份基线里前后不一致或没写清、又会同时影响两个人的地方。U17–U30 在 T0 开工会上逐条确认。</p>
+  <div class="tbl w-xl">
+    <table>
+      <thead><tr><th>编号</th><th>问题</th><th>裁定</th><th>落点</th></tr></thead>
+      <tbody>
+        <tr data-owner="lby sz"><td class="id">U1</td><td>迁移与提醒的时刻</td><td>J1 每天 00:05 批量迁移；J2 每分钟处理到点用户；读接口只读库；靠运行记录补跑</td><td>2.3、时序 3、2.1</td></tr>
+        <tr data-owner="lzy lby sz"><td class="id">U2</td><td>订阅消息一次授权只能发一条</td><td>三处申请授权，次数加减；为 0 或被拒收转站内；只推临期（红）</td><td>5.1、时序 3、4.4</td></tr>
+        <tr data-owner="lby sz"><td class="id">U3</td><td>常温区阈值与默认保质期</td><td>阈值沿用冷藏组；字典加可空的常温默认保质期</td><td>6.3、4.2</td></tr>
+        <tr data-owner="lzy lby"><td class="id">U4</td><td>大模型每日额度</td><td>小票识别与配菜共用；预占、失败退还</td><td>3.1、5.3、时序 4、6.4</td></tr>
+        <tr data-owner="lby lzy sz"><td class="id">U5</td><td>三层防幻觉各管什么</td><td>过滤行；批次总额偏差（小票和账单）；条目标黄</td><td>时序 2、3.1、4.2</td></tr>
+        <tr data-owner="lzy lby"><td class="id">U6</td><td>采购清单一键入库会混进非食材</td><td>生成 SHOPPING_LIST 预录入批次；确认后通知 shopping 回写</td><td>3.1、3.2、时序 2</td></tr>
+        <tr data-owner="lby lzy"><td class="id">U7</td><td>减量建议放在哪</td><td>reduce_advice 表，report 写，shopping 经接口读</td><td>6.3、3.2</td></tr>
+        <tr data-owner="lby lzy sz"><td class="id">U8</td><td>三类用户与三个登录入口</td><td>单表继承；入口按角色拒绝；K<sub>max</sub>、T<sub>lock</sub> 只管密码登录</td><td>时序 1、6.3、3.1、2.4</td></tr>
+        <tr data-owner="lby"><td class="id">U9</td><td>参数缓存</td><td>MySQL 为准，Redis 缓存；同事务提交后刷新</td><td>2.3、6.4</td></tr>
+        <tr data-owner="lby"><td class="id">U10</td><td>禁止硬编码的范围</td><td>10 个可热改参数进 SystemConfig；公式常数与超时进配置文件</td><td>6.3、7.3、4.3</td></tr>
+        <tr data-owner="lby sz"><td class="id">U11</td><td>审计不可篡改</td><td>只追加；应用账号只有写入和查询权限；同事务</td><td>6.3、2.4</td></tr>
+        <tr data-owner="lby"><td class="id">U12</td><td>本地自然日</td><td>一律东八区；可注入时钟</td><td>2.3、7.3</td></tr>
+        <tr data-owner="lzy sz"><td class="id">U13</td><td>按菜谱扣减扣哪批</td><td>过期早的先扣，扣前预览</td><td>3.1、4.2</td></tr>
+        <tr data-owner="lby lzy sz"><td class="id">U14</td><td>AI 方案收藏</td><td>对象类型＋菜品快照；下架标“已下架”</td><td>6.3、3.1、4.2</td></tr>
+        <tr data-owner="lby sz"><td class="id">U15</td><td>压测口径</td><td>JMeter；200 账号、500 条在库、1000 条账单；读写 7:3；5 分钟</td><td>2.3、2.1</td></tr>
+        <tr data-owner="lby lzy"><td class="id">U16</td><td>图片上传与清理</td><td>后端校验后写 COS；J4 按保留天数清理</td><td>6.4、3.1</td></tr>
+        <tr data-owner="lby lzy sz"><td class="id amber">U17</td><td>保鲜常识由谁维护</td><td>以需求规约为准，内容管理员维护，单建 freshness_tip</td><td>6.3、3.1、4.3、1.3</td></tr>
+        <tr data-owner="lby"><td class="id amber">U18</td><td>“待校验分类”状态</td><td>不落库，时序 2 里画成建批次的一步</td><td>时序 2、6.3</td></tr>
+        <tr data-owner="lby"><td class="id amber">U19</td><td>家庭空间字段名</td><td>family_space_id，可空，本期恒为空</td><td>6.3</td></tr>
+        <tr data-owner="lzy lby"><td class="id amber">U20</td><td>清单项与菜谱多对多</td><td>shopping_item_recipe；清单项记来源</td><td>3.1、6.2、6.3</td></tr>
+        <tr data-owner="lzy lby sz"><td class="id amber">U21</td><td>微信账号没有密码</td><td>账号安全页补设账密、绑定微信；open_id 被占用拒绝</td><td>3.1、时序 1、4.2、2.4</td></tr>
+        <tr data-owner="lzy lby sz"><td class="id amber">U22</td><td>减量建议何时提示</td><td>SUGGESTED、APPLIED 提示，IGNORED 不提示；只在 J3 运行当月生效</td><td>3.1、6.3、4.2</td></tr>
+        <tr data-owner="lzy lby"><td class="id amber">U23</td><td>补录金额时账单怎么改</td><td>同事务改关联账单；已归档月报不重算</td><td>3.1、3.2、6.3</td></tr>
+        <tr data-owner="sz lzy"><td class="id amber">U24</td><td>模块之间有四个环</td><td>通知回写、加入清单归 shopping、T<sub>est</sub> 现算、接口定义在 common；给出调用方向表</td><td>2.2、3.2</td></tr>
+        <tr data-owner="lby sz"><td class="id amber">U25</td><td>没有品类清单</td><td>11 个品类代码</td><td>6.3、4.2</td></tr>
+        <tr data-owner="lby lzy"><td class="id amber">U26</td><td>按人数调份量、“适量”</td><td>servings；用量可空表示适量</td><td>6.3、3.1</td></tr>
+        <tr data-owner="lzy lby"><td class="id amber">U27</td><td>采购时比哪个保质期</td><td>字典 default_zone 对应的默认保质期</td><td>3.1、6.3</td></tr>
+        <tr data-owner="lby"><td class="id amber">U28</td><td>临期挽救率的数据来源</td><td>food_item.first_warned_at</td><td>6.3</td></tr>
+        <tr data-owner="lzy sz"><td class="id amber">U29</td><td>游客能浏览但约定要令牌</td><td>登录注册与公开浏览可匿名，其余 401</td><td>3.1、2.4</td></tr>
+        <tr data-owner="lzy lby sz"><td class="id amber">U30</td><td>文件上传没有归属模块</td><td>归 common，/api/v1/common/files</td><td>3.1、6.4、2.1</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>D4 模块清单</h3>
+  <div class="tbl w-l">
+    <table>
+      <thead><tr><th>子系统</th><th>模块</th><th>职责</th><th>用例</th><th>唯一写入的表</th></tr></thead>
+      <tbody>
+        <tr><td class="sub" rowspan="3">用户与权限管理</td><td class="mod">auth</td><td>账密与微信登录、注册、互相绑定、会话签发与吊销、失败计数与锁定</td><td>UC-01</td><td class="mod">user_account</td></tr>
+        <tr><td class="mod">profile</td><td>居家人数、忌口、提醒时间</td><td>UC-02</td><td class="mod">user_profile</td></tr>
+        <tr><td class="mod">sysadmin</td><td>封禁解封、参数热配、字典、审计查询</td><td>UC-03</td><td class="mod">system_config, food_dict_item</td></tr>
+        <tr><td class="sub" rowspan="3">冰箱库存与临期预警</td><td class="mod">inventory</td><td>手动入库、金额补录、消耗、丢弃、流转流水、状态迁移</td><td>UC-04</td><td class="mod">food_item, consumption_log</td></tr>
+        <tr><td class="mod">preentry</td><td>扫码、账单、小票、采购清单四类来源的批次；三层防幻觉；双轨分流</td><td>UC-05</td><td class="mod">pre_entry_batch, pre_entry_item</td></tr>
+        <tr><td class="mod">expiry</td><td>J1 迁移、J2 提醒、漏跑补偿</td><td>UC-06</td><td class="muted">无，调用 inventory 写库</td></tr>
+        <tr><td class="sub" rowspan="3">菜谱规划与采购清单</td><td class="mod">recipe</td><td>公开菜谱与保鲜常识、临期加权匹配、主料调料拆解</td><td>UC-07, UC-11a</td><td class="mod">recipe, recipe_ingredient, freshness_tip</td></tr>
+        <tr><td class="mod">shopping</td><td>清单生成与合并、菜谱关联、双防浪费提示、离线同步、一键转入预录入</td><td>UC-08</td><td class="mod">shopping_item, shopping_item_recipe</td></tr>
+        <tr><td class="mod">aichef</td><td>日额度、脱敏、调用、降级、留存与反馈</td><td>UC-09</td><td class="mod">ai_recipe_record</td></tr>
+        <tr><td class="sub" rowspan="3">消费损耗分析与社区</td><td class="mod">ledger</td><td>FOOD / NON_FOOD 双轨记账、按月汇总</td><td>UC-04, 05, 08 的记账</td><td class="mod">expense_record</td></tr>
+        <tr><td class="mod">report</td><td>月报归档与实时快照、双口径指标、减量建议</td><td>UC-10</td><td class="mod">monthly_report, reduce_advice</td></tr>
+        <tr><td class="mod">community</td><td>收藏、投稿、举报、审核与下架</td><td>UC-11b, UC-12</td><td class="mod">recipe_favorite, report_ticket</td></tr>
+        <tr><td class="sub" rowspan="3">横切与基础设施</td><td class="mod">notify</td><td>订阅授权次数、订阅消息与站内通知、推送日志</td><td>UC-06, UC-12</td><td class="mod">notification, msg_subscription, push_log</td></tr>
+        <tr><td class="mod">integration</td><td>微信、条码账单、大模型三个网关和 COS 适配，Mock 与真实上游按配置切换</td><td>UC-01, 05, 06, 09</td><td class="muted">无</td></tr>
+        <tr><td class="mod">common</td><td>统一响应与错误码、鉴权与日志中间件、匿名接口放行、文件上传、审计日志、可注入时钟、定时任务运行记录</td><td>全部</td><td class="mod">audit_log, job_run_log</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ 交接与时间线 ============ -->
+<section id="handoff">
+  <h2>交接节点与时间线</h2>
+  <p class="prose">三份工作互相引用名字，所以按“名字先行”交接：类名、表名、接口编号先交，正文后交。截止日期 12-11（周五），从 12-04 起共 8 天，含 12-05、12-06 周末两天。</p>
+  <div class="tbl w-l">
+    <table>
+      <thead><tr><th>时间</th><th>交付方与接收方</th><th>交付物</th><th>为什么卡在这里</th></tr></thead>
+      <tbody>
+        <tr data-owner="all"><td class="id">T0 12-04</td><td><span class="who all">四人</span></td><td>开工会确认 U17–U30 和日程；骨架已就绪</td><td>所有命名都依赖它</td></tr>
+        <tr data-owner="sz lzy lby"><td class="id">T1 12-05</td><td><div class="chips"><span class="who sz">桑治</span>→<span class="who lzy">李泽远</span><span class="who lby">李柏言</span></div></td><td>4 张子系统设计类图草稿（类名）</td><td>3.3 的内部调用和 6.1 的映射按类名写</td></tr>
+        <tr data-owner="lby lzy"><td class="id">T1 12-05</td><td><div class="chips"><span class="who lby">李柏言</span>→<span class="who lzy">李泽远</span></div></td><td>24 张表字段 v1</td><td>接口返回字段要和表字段对得上</td></tr>
+        <tr data-owner="all"><td class="id">T2 12-06</td><td><div class="chips"><span class="who all">赵崇治</span>→<span class="who lby">李柏言</span><span class="who lzy">李泽远</span></div></td><td>详细设计新增字段与接口清单</td><td>先评审写入 6.3、3.1，再在详细设计落地</td></tr>
+        <tr data-owner="lzy sz lby"><td class="id">T2 12-06</td><td><div class="chips"><span class="who lzy">李泽远</span>→<span class="who sz">桑治</span><span class="who lby">李柏言</span></div></td><td>接口总表 v1（编号、路径、名称）</td><td>页面说明要写调哪个接口；时序图消息写接口编号</td></tr>
+        <tr data-owner="lzy lby sz"><td class="id">T4 12-08</td><td><div class="chips"><span class="who lzy">李泽远</span><span class="who lby">李柏言</span>→<span class="who sz">桑治</span></div></td><td>章节初稿、图源文件与原型图</td><td>统稿</td></tr>
+        <tr data-owner="all"><td class="id">T5 12-09</td><td><span class="who all">环形互审</span></td><td>桑治审李泽远，李泽远审李柏言，李柏言审桑治；赵崇治加审第 3、6 章；三人同时按分工审详细设计</td><td>按约束落点逐条核对</td></tr>
+        <tr data-owner="all"><td class="id">T7 12-07–11</td><td><span class="who all">赵崇治</span></td><td>按定稿接口与字段修订详细设计，关闭其第 8 章 P0 项；评审人复核</td><td>详细设计依赖概要设计定稿</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ol class="timeline" aria-label="时间线">
+    <li><span class="t">T0 · 12-04 周五</span><strong>开工会（半天）</strong><p>过一遍粒度基线和开工必读，确认 U17–U30；每人建好自己的空章节文件。</p></li>
+    <li><span class="t">T1–T4 · 12-04 至 12-08</span><strong>并行编写</strong><p>T2（12-06 周日）中午开 30 分钟对齐会，赵崇治参加：核对接口字段与表字段、页面与接口编号是否一一对应。原型图在 T4（12-08）前画完。</p></li>
+    <li><span class="t">T5 · 12-09 周三</span><strong>交叉评审</strong><p>环形互审，赵崇治加审第 3、6 章；同时评审详细设计。</p></li>
+    <li><span class="t">T6 · 12-10 周四</span><strong>统稿编译</strong><p>桑治合并，统一术语与编号，XeLaTeX 编译三遍，检查书签。</p></li>
+    <li><span class="t">T7 · 12-11 周五</span><strong>详细设计定稿与交付</strong><p>赵崇治自 12-07 起逐章修订，12-10 收尾并请评审人复核；12-11 上午两份 PDF 重新编译、逐页检查后提交。</p></li>
+  </ol>
+</section>
+
+<!-- ============ 约束落点 ============ -->
+<section id="constraints">
+  <h2>六条核心约束在设计里的落点</h2>
+  <p class="prose">这六条来自需求与分析基线，概要设计只能落实，不能改。交叉评审时逐条核对。</p>
+  <div class="cgrid">
+    <div class="c">
+      <h3><span class="cid">C1</span>单账号隔离与动态居家人数</h3>
+      <ul>
+        <li data-owner="sz"><span>2.4：所有私有数据按会话用户过滤，接口层校验资源归属。</span><span class="who sz">桑治</span></li>
+        <li data-owner="lby"><span>6.3：user_profile.household_size 取值 1–10；私有表带 user_id；只有 food_item 预留可空 family_space_id。</span><span class="who lby">李柏言</span></li>
+        <li data-owner="lzy"><span>3.1：入库与采购清单接口返回 T<sub>est</sub> 提示；改人数后查询清单即按新人数现算。</span><span class="who lzy">李泽远</span></li>
+      </ul>
+    </div>
+    <div class="c">
+      <h3><span class="cid">C2</span>参数化风控与阈值</h3>
+      <ul>
+        <li data-owner="lby"><span>6.3：system_config 共 10 个键，默认值与可配范围照 U10；时序 1 读 K<sub>max</sub> 与 T<sub>lock</sub>；4.3 参数配置页。</span><span class="who lby">李柏言</span></li>
+        <li data-owner="lzy"><span>3.1：参数配置接口校验区间（临期天数小于接近临期天数）。</span><span class="who lzy">李泽远</span></li>
+      </ul>
+    </div>
+    <div class="c">
+      <h3><span class="cid">C3</span>全分区动态临期状态机</h3>
+      <ul>
+        <li data-owner="lby"><span>6.3：状态与分区枚举、overdue_days；时序 3 与 2.3 定时任务：三个分区统一由 J1 迁移，终态停止提醒，重启补偿。</span><span class="who lby">李柏言</span></li>
+        <li data-owner="sz"><span>4.2：绿、黄、红、灰四色标签与状态一一对应。</span><span class="who sz">桑治</span></li>
+      </ul>
+    </div>
+    <div class="c">
+      <h3><span class="cid">C4</span>强制预录入隔离与双轨分账</h3>
+      <ul>
+        <li data-owner="sz"><span>2.2：外部结果只流向 preentry 等四个模块，不能直写库存。</span><span class="who sz">桑治</span></li>
+        <li data-owner="lby"><span>时序 2：三层防幻觉；复核后单事务双轨落库；批次幂等。</span><span class="who lby">李柏言</span></li>
+        <li data-owner="lzy"><span>3.1：预录入确认接口要求标黄项逐条确认、总额告警须带“已核对总额”；采购清单一键转入也走预录入（U6）。</span><span class="who lzy">李泽远</span></li>
+      </ul>
+    </div>
+    <div class="c">
+      <h3><span class="cid">C5</span>买前选菜闭环与 AI 配菜留存</h3>
+      <ul>
+        <li data-owner="lzy"><span>3.1：选菜拆解、扣减已有、同名合并、双防浪费提示、离线同步、一键入库的接口。</span><span class="who lzy">李泽远</span></li>
+        <li data-owner="lby"><span>时序 4：先写 AI 记录再返回；6.3：ai_recipe_record 存临期快照、人数、方案与反馈。</span><span class="who lby">李柏言</span></li>
+        <li data-owner="sz"><span>4.2：采购清单页、AI 配菜页与历史页原型。</span><span class="who sz">桑治</span></li>
+      </ul>
+    </div>
+    <div class="c">
+      <h3><span class="cid">C6</span>性能实测验收</h3>
+      <ul>
+        <li data-owner="lby"><span>2.3：压测方案：200 虚拟用户、5 分钟、读写 7:3、每用户 500 条在库与 1000 条月账单；平均 ≤1.5 s、P95 ≤2.5 s、错误率 &lt;1%、TPS ≥80。</span><span class="who lby">李柏言</span></li>
+        <li data-owner="sz"><span>2.1：部署图标明压测环境与验收部署一致。</span><span class="who sz">桑治</span></li>
+        <li data-owner="lzy"><span>5.3：大模型调用设并发上限，不占用常规接口的处理能力。</span><span class="who lzy">李泽远</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 规范与目录 ============ -->
+<section id="conventions">
+  <h2>写作规范与目录结构</h2>
+  <div class="conv">
+    <ul class="plain">
+      <li>（1）XeLaTeX 连续编译三遍；导言区沿用分析规约，页眉改为“概要设计规约”。</li>
+      <li>（2）不放修订历史表；不贴 JSON，接口报文用字段表；编号用（1）（2），不用圈码；保留 PDF 书签。</li>
+      <li>（3）引用基线写节号，如“分析规约 2.3.2”；用例号、类名、参数名与基线完全一致。</li>
+      <li>（4）UML 图用 PlantUML，共用 style.iuml；架构总图与部署图可用 draw.io；PNG 宽度不少于 2000 像素，源文件入库。</li>
+      <li>（5）类图和 ER 图：黑白、无网格、连线不写中文、不写 int / String 等类型；设计类图只写类名与职责。</li>
+      <li>（6）原型图工具不限，小程序 375×812、工作台 1440×900 画布，导出到 figures/ui/，每张配页面说明。</li>
+      <li>（7）每人只改自己的章节文件，主文件只由桑治改。</li>
+    </ul>
+<pre class="tree" aria-label="目录结构">03_high_level_design_specification/
+├── 设计基线决策.md            <span class="c-m">开工基线</span>
+├── 鲜厨管家概要设计规约.tex    <span class="c-m">主文件</span> <span class="c-sz">桑治</span>
+├── sections/
+│   ├── ch01_intro.tex            <span class="c-sz">桑治</span>
+│   ├── ch02_1_architecture.tex   <span class="c-sz">桑治</span>
+│   ├── ch02_2_modules.tex        <span class="c-sz">桑治</span>
+│   ├── ch02_3_runtime.tex        <span class="c-lby">李柏言</span>
+│   ├── ch02_4_security.tex       <span class="c-sz">桑治</span>
+│   ├── ch03_interfaces.tex       <span class="c-lzy">李泽远</span>
+│   ├── ch04_1_navigation.tex     <span class="c-sz">桑治</span>
+│   ├── ch04_2_miniapp.tex        <span class="c-sz">桑治</span>
+│   ├── ch04_3_admin.tex          <span class="c-lby">李柏言</span>
+│   ├── ch04_4_interactions.tex   <span class="c-sz">桑治</span>
+│   ├── ch05_external.tex         <span class="c-lzy">李泽远</span>
+│   ├── ch06_database.tex         <span class="c-lby">李柏言</span>
+│   └── ch07_errors.tex           <span class="c-lby">李柏言</span>
+├── plantuml/   <span class="c-m">UML 源文件与 style.iuml</span>
+├── drawio/     <span class="c-m">架构总图、部署图</span>
+└── figures/    <span class="c-m">导出的 PNG；ui/ 放原型图</span></pre>
+  </div>
+</section>
+
+<!-- ============ 待确认 ============ -->
+<section id="open-items">
+  <h2>待确认</h2>
+  <ul class="open">
+    <li><b>已定：</b>截止日期 12-11（周五），两份规约一并交付；封面四人署名并注明编写与评审分工。</li>
+    <li><b>（1）U17–U30。</b>12-04 开工会上逐条确认；确认前按决策文件执行。</li>
+  </ul>
+</section>
+
+<footer>依据：仓库 01_requirement_specification、02_requirement_analysis_specification 中的两份基线规约（分析规约为 12-03 修订版）；粒度参照往届同课程项目《旅途印济》概要设计与详细设计规约；开工基线见 03_high_level_design_specification/设计基线决策.md。整理于 2026-12-03。</footer>
+
+</div>
+
+<script>
+(function(){
+  var SLUG_TO_KEY = {sangzhi:'sz', lizeyuan:'lzy', libaiyan:'lby'};
+  var KEY_TO_SLUG = {sz:'sangzhi', lzy:'lizeyuan', lby:'libaiyan'};
+  var NAMES = {all:'', sz:'桑治', lzy:'李泽远', lby:'李柏言'};
+  var buttons = document.querySelectorAll('[data-filter]');
+  var items = document.querySelectorAll('[data-owner]');
+  var hint = document.getElementById('fb-hint');
+
+  function apply(f){
+    if (!Object.prototype.hasOwnProperty.call(NAMES, f)) f = 'all';
+    for (var i = 0; i < buttons.length; i++){
+      buttons[i].setAttribute('aria-pressed', buttons[i].getAttribute('data-filter') === f ? 'true' : 'false');
+    }
+    for (var j = 0; j < items.length; j++){
+      var owners = items[j].getAttribute('data-owner').split(' ');
+      var on = f === 'all' || owners.indexOf(f) > -1 || owners.indexOf('all') > -1;
+      items[j].classList.toggle('dim', !on);
+    }
+    hint.textContent = f === 'all' ? '选中某人后，其余条目会变淡。' : '正在突出' + NAMES[f] + '负责的条目。';
+    return f;
+  }
+  function save(f){ try { localStorage.setItem('xcgj-owner', f); } catch (e) {} }
+  function load(){ try { return localStorage.getItem('xcgj-owner'); } catch (e) { return null; } }
+  function fromHash(){ var h = (location.hash || '').replace('#', ''); return SLUG_TO_KEY[h] || null; }
+
+  apply(fromHash() || load() || 'all');
+
+  for (var k = 0; k < buttons.length; k++){
+    buttons[k].addEventListener('click', function(){
+      var f = apply(this.getAttribute('data-filter'));
+      save(f);
+      try {
+        history.replaceState(null, '', f === 'all' ? location.pathname + location.search : '#' + KEY_TO_SLUG[f]);
+      } catch (e) {}
+    });
+  }
+  window.addEventListener('hashchange', function(){
+    var f = fromHash();
+    if (f) { apply(f); save(f); }
+  });
+})();
+</script>
+
+
+</body></html>
