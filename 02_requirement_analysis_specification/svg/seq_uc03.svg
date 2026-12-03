@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 400" width="840" height="400">
+<defs>
+  <filter id="sh" x="-5%" y="-5%" width="115%" height="115%">
+    <feDropShadow dx="2.5" dy="2.5" stdDeviation="0" flood-color="#e5e7eb" flood-opacity="1"/>
+  </filter>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+    <path d="M 0 1 L 9 5 L 0 9 L 2.2 5 Z" fill="#1f2937"/>
+  </marker>
+  <marker id="open-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+    <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#1f2937" stroke-width="1.3"/>
+  </marker>
+  <marker id="gen-arr" viewBox="0 0 14 12" refX="13" refY="6" markerWidth="12" markerHeight="10" orient="auto">
+    <path d="M 1 1 L 13 6 L 1 11 Z" fill="#ffffff" stroke="#1f2937" stroke-width="1.35"/>
+  </marker>
+  <marker id="gen-arr-amber" viewBox="0 0 14 12" refX="13" refY="6" markerWidth="12" markerHeight="10" orient="auto">
+    <path d="M 1 1 L 13 6 L 1 11 Z" fill="#ffffff" stroke="#b45309" stroke-width="1.35"/>
+  </marker>
+  <marker id="open-arr-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+    <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#b45309" stroke-width="1.3"/>
+  </marker>
+  <marker id="comp-dia" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="13" markerHeight="8.5" orient="auto">
+    <path d="M 0 5 L 8 1 L 16 5 L 8 9 Z" fill="#1f2937" stroke="#1f2937" stroke-width="1.1"/>
+  </marker>
+  <marker id="comp-dia-amber" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="13" markerHeight="8.5" orient="auto">
+    <path d="M 0 5 L 8 1 L 16 5 L 8 9 Z" fill="#b45309" stroke="#b45309" stroke-width="1.1"/>
+  </marker>
+  <marker id="aggr-dia" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="13" markerHeight="8.5" orient="auto">
+    <path d="M 0 5 L 8 1 L 16 5 L 8 9 Z" fill="#ffffff" stroke="#1f2937" stroke-width="1.25"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="840" height="400" fill="#ffffff"/>
+<line x1="75" y1="50" x2="75" y2="382" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4"/>
+<rect x="27.0" y="14" width="96.0" height="36" fill="#f8fafc" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
+<text x="75" y="29" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" font-weight="700" fill="#111827">SystemAdmin</text>
+<text x="75" y="43" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" fill="#475569">(系统管理员)</text>
+<line x1="230" y1="50" x2="230" y2="382" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4"/>
+<rect x="182.0" y="14" width="96.0" height="36" fill="#f8fafc" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
+<text x="230" y="36" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="11" font-weight="700" fill="#111827">运维工作台</text>
+<line x1="420" y1="50" x2="420" y2="382" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4"/>
+<rect x="366.9" y="14" width="106.2" height="36" fill="#f8fafc" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
+<text x="420" y="29" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" font-weight="700" fill="#111827">SystemConfig /</text>
+<text x="420" y="43" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" fill="#475569">FoodDictItem</text>
+<line x1="595" y1="50" x2="595" y2="382" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4"/>
+<rect x="547.0" y="14" width="96.0" height="36" fill="#f8fafc" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
+<text x="595" y="36" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="11" font-weight="700" fill="#111827">User 账号</text>
+<line x1="755" y1="50" x2="755" y2="382" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4"/>
+<rect x="707.0" y="14" width="96.0" height="36" fill="#f8fafc" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
+<text x="755" y="36" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="11" font-weight="700" fill="#111827">安全审计日志</text>
+<rect x="150" y="66" width="520" height="178" fill="#f8fafc" fill-opacity="0.38" stroke="#334155" stroke-width="1.15"/>
+<line x1="150" y1="158" x2="670" y2="158" stroke="#475569" stroke-width="1" stroke-dasharray="4,3"/>
+<rect x="340" y="284" width="475" height="56" fill="#f8fafc" fill-opacity="0.38" stroke="#334155" stroke-width="1.15"/>
+<rect x="70.5" y="112.0" width="9" height="280.0" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+<rect x="225.5" y="112.0" width="9" height="280.0" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+<rect x="415.5" y="220.0" width="9" height="148.0" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+<rect x="590.5" y="136.0" width="9" height="14.0" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+<rect x="750.5" y="262.0" width="9" height="70.0" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+<polygon points="150,66 197,66 197,79 189,86 150,86" fill="#e2e8f0" stroke="#334155" stroke-width="1.1"/>
+<text x="158" y="80" font-family="Consolas, Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10" font-weight="700" fill="#0f172a">alt</text>
+<rect x="201.0" y="69.0" width="75.8" height="14" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="205" y="80" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.5" font-weight="600" fill="#334155">管理员运维操作</text>
+<rect x="155.0" y="85.5" width="166.8" height="13.5" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="158" y="96" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" font-weight="600" fill="#475569">[封禁 / 解封异常账号（防自封禁）]</text>
+<rect x="155.0" y="162.5" width="248.3" height="13.5" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="158" y="173" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" font-weight="600" fill="#475569">[修改全局参数 K_max/T_lock 或维护保质期/耗速字典]</text>
+<polygon points="340,284 387,284 387,297 379,304 340,304" fill="#e2e8f0" stroke="#334155" stroke-width="1.1"/>
+<text x="348" y="298" font-family="Consolas, Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10" font-weight="700" fill="#0f172a">opt</text>
+<rect x="391.0" y="287.0" width="85.5" height="14" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="395" y="298" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.5" font-weight="600" fill="#334155">审计日志写入失败</text>
+<line x1="80" y1="118" x2="225" y2="118" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="86.5" y="103.5" width="131.9" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="152.5" y="113.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">提交封禁/解封(≥5字原因)</text>
+<line x1="235" y1="142" x2="590" y2="142" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="325.4" y="127.5" width="174.2" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="412.5" y="137.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">banOrUnbanUser() [解封清零计数]</text>
+<line x1="80" y1="198" x2="225" y2="198" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="75.6" y="183.5" width="153.9" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="152.5" y="193.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">提交参数/字典修改(1~365天等)</text>
+<line x1="235" y1="226" x2="415" y2="226" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="245.0" y="211.5" width="159.9" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="325.0" y="221.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">范围校验并更新库与全局参数缓存</text>
+<line x1="425" y1="268" x2="750" y2="268" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="507.0" y="253.5" width="160.9" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="587.5" y="263.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">强制写入操作人/时间/变更前后值</text>
+<line x1="750" y1="324" x2="425" y2="324" stroke="#1f2937" stroke-width="1.15" stroke-dasharray="4,3" marker-end="url(#open-arr)"/>
+<rect x="522.5" y="309.5" width="130.0" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="587.5" y="319.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">触发事务回滚撤回本次变更</text>
+<line x1="415" y1="360" x2="235" y2="360" stroke="#1f2937" stroke-width="1.15" stroke-dasharray="4,3" marker-end="url(#open-arr)"/>
+<rect x="265.0" y="345.5" width="120.0" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="325.0" y="355.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">返回生效状态与审计记录</text>
+<line x1="225" y1="384" x2="80" y2="384" stroke="#1f2937" stroke-width="1.15" stroke-dasharray="4,3" marker-end="url(#open-arr)"/>
+<rect x="87.5" y="369.5" width="130.0" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="152.5" y="379.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">提示操作成功或异常未生效</text>
+</svg>

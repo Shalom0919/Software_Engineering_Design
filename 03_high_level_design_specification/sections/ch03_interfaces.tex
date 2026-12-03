@@ -1,0 +1,9 @@
+% 负责人：李泽远
+\section{接口设计}\label{sec:interfaces}
+\subsection{前后端接口}\label{sec:frontend-api}
+接口按模块组织，编号采用 API-模块缩写-两位序号。统一响应包括 code、message、data 和 traceId；请求/返回使用字段表描述。金额、数量、速率使用十进制字符串；枚举、日期和分页遵循 D6、D7。
+\workitem{李泽远}{先补接口总表，再为全部接口列编号、名称、方法、路径、角色、是否匿名、迭代和用例。请求参数表包含名称、位置、类型、必填与说明；返回表描述 data 字段，并写明规则和典型业务码。}
+\subsection{子系统间调用}\label{sec:cross-calls}
+\workitem{李泽远}{依 U24 列出调用方、提供方、用途、输入、返回和业务效果；体现预录入确认通知采购清单以及唯一写入模块的约束。}
+\subsection{子系统内部调用}\label{sec:internal-calls}
+\workitem{李泽远}{说明每个子系统主要类之间谁调用谁、传入什么、返回什么；与设计类图和关键时序对齐。}

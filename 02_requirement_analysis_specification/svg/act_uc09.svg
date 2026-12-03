@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 392 457" width="392" height="457">
+<defs>
+  <filter id="sh" x="-5%" y="-5%" width="115%" height="115%">
+    <feDropShadow dx="2.5" dy="2.5" stdDeviation="0" flood-color="#e5e7eb" flood-opacity="1"/>
+  </filter>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+    <path d="M 0 1 L 9 5 L 0 9 L 2.2 5 Z" fill="#1f2937"/>
+  </marker>
+  <marker id="open-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+    <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#1f2937" stroke-width="1.3"/>
+  </marker>
+  <marker id="gen-arr" viewBox="0 0 14 12" refX="13" refY="6" markerWidth="12" markerHeight="10" orient="auto">
+    <path d="M 1 1 L 13 6 L 1 11 Z" fill="#ffffff" stroke="#1f2937" stroke-width="1.35"/>
+  </marker>
+  <marker id="gen-arr-amber" viewBox="0 0 14 12" refX="13" refY="6" markerWidth="12" markerHeight="10" orient="auto">
+    <path d="M 1 1 L 13 6 L 1 11 Z" fill="#ffffff" stroke="#b45309" stroke-width="1.35"/>
+  </marker>
+  <marker id="open-arr-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+    <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#b45309" stroke-width="1.3"/>
+  </marker>
+  <marker id="comp-dia" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="13" markerHeight="8.5" orient="auto">
+    <path d="M 0 5 L 8 1 L 16 5 L 8 9 Z" fill="#1f2937" stroke="#1f2937" stroke-width="1.1"/>
+  </marker>
+  <marker id="comp-dia-amber" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="13" markerHeight="8.5" orient="auto">
+    <path d="M 0 5 L 8 1 L 16 5 L 8 9 Z" fill="#b45309" stroke="#b45309" stroke-width="1.1"/>
+  </marker>
+  <marker id="aggr-dia" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="13" markerHeight="8.5" orient="auto">
+    <path d="M 0 5 L 8 1 L 16 5 L 8 9 Z" fill="#ffffff" stroke="#1f2937" stroke-width="1.25"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="392" height="457" fill="#ffffff"/>
+<path d="M 196.0 32.0 L 196.0 47.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<path d="M 196.0 81.0 L 196.0 104.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<path d="M 182.0 116.0 L 92.0 116.0 L 92.0 155.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="120.0" y="98.5" width="28.0" height="14" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="134.0" y="109.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#374151">超限</text>
+<path d="M 210.0 116.0 L 286.0 116.0 L 286.0 154.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="225.0" y="98.5" width="38.0" height="14" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="244.0" y="109.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#374151">额度内</text>
+<path d="M 286.0 190.0 L 286.0 216.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<path d="M 272.0 228.0 L 92.0 228.0 L 92.0 263.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="176.0" y="210.5" width="28.0" height="14" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="190.0" y="221.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#374151">异常</text>
+<path d="M 286.0 240.0 L 286.0 267.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="290.0" y="244.5" width="28.0" height="14" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="304.0" y="255.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#374151">成功</text>
+<path d="M 286.0 305.0 L 286.0 335.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<path d="M 19.0 172.0 L 12.0 172.0 L 12.0 408.0 L 184.0 408.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<path d="M 92.0 297.0 L 92.0 408.0 L 184.0 408.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<path d="M 286.0 369.0 L 286.0 408.0 L 208.0 408.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<circle cx="196" cy="22" r="8.5" fill="#111827"/>
+<rect x="74.0" y="47.0" width="244" height="34" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
+<text x="196.0" y="61.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">勾选待消耗临期食材与最大烹饪时长</text>
+<text x="196.0" y="75.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">点击“AI 帮我配菜”(或进入历史方案)</text>
+<polygon points="196,104.0 210.0,116 196,128.0 182.0,116" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
+<rect x="19.0" y="155.0" width="146" height="34" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
+<text x="92.0" y="169.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">超当日限额(默认10次)</text>
+<text x="92.0" y="183.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">引导查历史或本地匹配</text>
+<rect x="200.0" y="154.0" width="172" height="36" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
+<text x="286.0" y="169.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">脱敏拼装临期/人数/忌口</text>
+<text x="286.0" y="183.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">调用 LLMService 生成菜谱</text>
+<polygon points="286,216.0 300.0,228 286,240.0 272.0,228" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
+<rect x="19.0" y="263.0" width="146" height="34" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
+<text x="92.0" y="277.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">超时(&gt;8s)/格式非法</text>
+<text x="92.0" y="291.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">自动降级本地匹配(UC-07)</text>
+<rect x="198.0" y="267.0" width="176" height="38" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
+<text x="286.0" y="283.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">渲染1~3道创意菜谱并自动</text>
+<text x="286.0" y="297.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">持久化写入 AIRecipeRecord</text>
+<rect x="198.0" y="335.0" width="176" height="34" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
+<text x="286.0" y="349.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">支持回看/复用导缺料/</text>
+<text x="286.0" y="363.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">扣减库存/提交好用反馈</text>
+<circle cx="196" cy="408" r="11" fill="#ffffff" stroke="#111827" stroke-width="1.4"/>
+<circle cx="196" cy="408" r="6.5" fill="#111827"/>
+</svg>

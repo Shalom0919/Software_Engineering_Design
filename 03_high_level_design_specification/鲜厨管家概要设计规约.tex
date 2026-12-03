@@ -1,0 +1,40 @@
+% !TEX program = xelatex
+% 主文件维护：桑治。构建：python scripts/build.py
+\input{preamble}
+\hypersetup{pdftitle={鲜厨管家概要设计规约（编写骨架）},pdfsubject={T0 文档结构与设计基线}}
+\begin{document}
+\vspace*{2cm}
+\begin{center}
+  {\LARGE\bfseries\color{PrimaryBlue}『鲜厨管家』概要设计规约}\\[8pt]
+  {\large 居家冰箱食材管理与菜谱规划软件}\\[5pt]
+  {\normalsize 编写骨架 · 2026 年 12 月 3 日}\\[5pt]
+  {\small 编写分工：桑治、李泽远、李柏言；正式封面署名待团队确定}
+\end{center}
+\begin{tcolorbox}[colback=SoftBg,colframe=BorderGray,boxrule=0.5pt]
+本版用于分章编写和构建验证。已知设计口径来自《设计基线决策》；浅色“待编写”框标记尚待补全的正文、图表和字段表。详细章节分工与开工核对结果保存在同目录的 Markdown 文件中。
+\end{tcolorbox}
+\clearpage
+{\small\linespread{1.0}\selectfont\tableofcontents}
+\clearpage
+\input{sections/ch01_intro}
+\clearpage
+\section{总体设计}\label{sec:overall}
+\input{sections/ch02_1_architecture}
+\input{sections/ch02_2_modules}
+\input{sections/ch02_3_runtime}
+\input{sections/ch02_4_security}
+\clearpage
+\input{sections/ch03_interfaces}
+\clearpage
+\section{界面设计}\label{sec:ui}
+\input{sections/ch04_1_navigation}
+\input{sections/ch04_2_miniapp}
+\input{sections/ch04_3_admin}
+\input{sections/ch04_4_interactions}
+\clearpage
+\input{sections/ch05_external}
+\clearpage
+\input{sections/ch06_database}
+\clearpage
+\input{sections/ch07_errors}
+\end{document}

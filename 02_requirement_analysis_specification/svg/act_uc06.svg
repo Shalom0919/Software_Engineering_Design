@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 469" width="680" height="469">
+<defs>
+  <filter id="sh" x="-5%" y="-5%" width="115%" height="115%">
+    <feDropShadow dx="2.5" dy="2.5" stdDeviation="0" flood-color="#e5e7eb" flood-opacity="1"/>
+  </filter>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+    <path d="M 0 1 L 9 5 L 0 9 L 2.2 5 Z" fill="#1f2937"/>
+  </marker>
+  <marker id="open-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+    <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#1f2937" stroke-width="1.3"/>
+  </marker>
+  <marker id="gen-arr" viewBox="0 0 14 12" refX="13" refY="6" markerWidth="12" markerHeight="10" orient="auto">
+    <path d="M 1 1 L 13 6 L 1 11 Z" fill="#ffffff" stroke="#1f2937" stroke-width="1.35"/>
+  </marker>
+  <marker id="gen-arr-amber" viewBox="0 0 14 12" refX="13" refY="6" markerWidth="12" markerHeight="10" orient="auto">
+    <path d="M 1 1 L 13 6 L 1 11 Z" fill="#ffffff" stroke="#b45309" stroke-width="1.35"/>
+  </marker>
+  <marker id="open-arr-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+    <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#b45309" stroke-width="1.3"/>
+  </marker>
+  <marker id="comp-dia" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="13" markerHeight="8.5" orient="auto">
+    <path d="M 0 5 L 8 1 L 16 5 L 8 9 Z" fill="#1f2937" stroke="#1f2937" stroke-width="1.1"/>
+  </marker>
+  <marker id="comp-dia-amber" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="13" markerHeight="8.5" orient="auto">
+    <path d="M 0 5 L 8 1 L 16 5 L 8 9 Z" fill="#b45309" stroke="#b45309" stroke-width="1.1"/>
+  </marker>
+  <marker id="aggr-dia" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="13" markerHeight="8.5" orient="auto">
+    <path d="M 0 5 L 8 1 L 16 5 L 8 9 Z" fill="#ffffff" stroke="#1f2937" stroke-width="1.25"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="680" height="469" fill="#ffffff"/>
+<path d="M 340.0 32.0 L 340.0 49.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<path d="M 340.0 83.0 L 340.0 106.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<path d="M 340.0 142.0 L 340.0 167.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<path d="M 340.0 205.0 L 340.0 232.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<path d="M 326.0 244.0 L 146.0 244.0 L 146.0 284.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="197.0" y="226.5" width="78.0" height="14" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="236.0" y="237.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#374151">有临期且已授权</text>
+<path d="M 340.0 256.0 L 340.0 268.0 L 376.0 268.0 L 376.0 284.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="356.3" y="250.5" width="63.5" height="14" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="388.0" y="261.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#374151">未授权/超期</text>
+<path d="M 354.0 244.0 L 578.0 244.0 L 578.0 284.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="443.0" y="226.5" width="38.0" height="14" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="462.0" y="237.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#374151">全正常</text>
+<path d="M 146.0 320.0 L 146.0 336.0 L 146.0 352.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<path d="M 376.0 320.0 L 376.0 336.0 L 376.0 352.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<path d="M 262.0 384.0 L 262.0 420.0 L 464.0 420.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<path d="M 578.0 320.0 L 578.0 420.0 L 488.0 420.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<circle cx="340" cy="22" r="8.5" fill="#111827"/>
+<rect x="145.0" y="49.0" width="390" height="34" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
+<text x="340.0" y="70.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="11" fill="#111827">每日按用户提醒时间(默认09:00)触发定时扫描（含重启漏跑补偿）</text>
+<rect x="130.0" y="106.0" width="420" height="36" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
+<text x="340.0" y="121.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">拉取冷藏室 / 冷冻室 / 常温区全分区非终态食材，按分区读取</text>
+<text x="340.0" y="135.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">可配置阈值(冷藏默认3/1天，冷冻默认7/3天)</text>
+<rect x="120.0" y="167.0" width="440" height="38" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
+<text x="340.0" y="183.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">逐条计算 D=过期日-当日，执行动态状态迁移：</text>
+<text x="340.0" y="197.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">正常使用 -&gt; 接近临期(黄) -&gt; 临期(红) -&gt; 超期N天(灰,每日N+1) 并持久化</text>
+<polygon points="340,232.0 354.0,244 340,256.0 326.0,244" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
+<rect x="46.0" y="284.0" width="200" height="36" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
+<text x="146.0" y="299.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">微信已授权：合并发1次订阅消息</text>
+<text x="146.0" y="313.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">(失败重试2次，仍败转站内日志)</text>
+<rect x="278.0" y="284.0" width="196" height="36" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
+<text x="376.0" y="299.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">未授权或有超期项：首页顶部</text>
+<text x="376.0" y="313.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">站内红点横幅 + 待清理置顶</text>
+<rect x="503.0" y="284.0" width="150" height="36" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
+<text x="578.0" y="299.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">全区均为正常使用</text>
+<text x="578.0" y="313.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">静默完成不打扰</text>
+<rect x="82.0" y="352.0" width="360" height="32" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
+<text x="262.0" y="372.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="11" fill="#111827">用户点击提醒去配菜核销或确认丢弃(迁终态停止后续提醒)</text>
+<circle cx="476" cy="420" r="11" fill="#ffffff" stroke="#111827" stroke-width="1.4"/>
+<circle cx="476" cy="420" r="6.5" fill="#111827"/>
+</svg>

@@ -1,0 +1,8 @@
+' Shared style for overview design UML diagrams.
+skinparam monochrome true
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 16
+skinparam classAttributeIconSize 0
+hide empty members

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 374 353" width="374" height="353">
+<defs>
+  <filter id="sh" x="-5%" y="-5%" width="115%" height="115%">
+    <feDropShadow dx="2.5" dy="2.5" stdDeviation="0" flood-color="#e5e7eb" flood-opacity="1"/>
+  </filter>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+    <path d="M 0 1 L 9 5 L 0 9 L 2.2 5 Z" fill="#1f2937"/>
+  </marker>
+  <marker id="open-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+    <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#1f2937" stroke-width="1.3"/>
+  </marker>
+  <marker id="gen-arr" viewBox="0 0 14 12" refX="13" refY="6" markerWidth="12" markerHeight="10" orient="auto">
+    <path d="M 1 1 L 13 6 L 1 11 Z" fill="#ffffff" stroke="#1f2937" stroke-width="1.35"/>
+  </marker>
+  <marker id="gen-arr-amber" viewBox="0 0 14 12" refX="13" refY="6" markerWidth="12" markerHeight="10" orient="auto">
+    <path d="M 1 1 L 13 6 L 1 11 Z" fill="#ffffff" stroke="#b45309" stroke-width="1.35"/>
+  </marker>
+  <marker id="open-arr-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+    <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#b45309" stroke-width="1.3"/>
+  </marker>
+  <marker id="comp-dia" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="13" markerHeight="8.5" orient="auto">
+    <path d="M 0 5 L 8 1 L 16 5 L 8 9 Z" fill="#1f2937" stroke="#1f2937" stroke-width="1.1"/>
+  </marker>
+  <marker id="comp-dia-amber" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="13" markerHeight="8.5" orient="auto">
+    <path d="M 0 5 L 8 1 L 16 5 L 8 9 Z" fill="#b45309" stroke="#b45309" stroke-width="1.1"/>
+  </marker>
+  <marker id="aggr-dia" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="13" markerHeight="8.5" orient="auto">
+    <path d="M 0 5 L 8 1 L 16 5 L 8 9 Z" fill="#ffffff" stroke="#1f2937" stroke-width="1.25"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="374" height="353" fill="#ffffff"/>
+<path d="M 187.0 32.0 L 187.0 48.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<path d="M 187.0 80.0 L 187.0 103.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<path d="M 187.0 137.0 L 187.0 164.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<path d="M 173.0 176.0 L 92.0 176.0 L 92.0 218.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="110.0" y="158.5" width="48.0" height="14" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="134.0" y="169.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#374151">游客操作</text>
+<path d="M 201.0 176.0 L 278.0 176.0 L 278.0 218.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="212.0" y="158.5" width="48.0" height="14" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="236.0" y="169.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#374151">注册用户</text>
+<path d="M 92.0 254.0 L 92.0 304.0 L 175.0 304.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<path d="M 278.0 254.0 L 278.0 304.0 L 199.0 304.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<circle cx="187" cy="22" r="8.5" fill="#111827"/>
+<rect x="74.0" y="48.0" width="226" height="32" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
+<text x="187.0" y="68.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="11" fill="#111827">进入“发现菜谱”广场搜索/按分类筛选</text>
+<rect x="69.0" y="103.0" width="236" height="34" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
+<text x="187.0" y="117.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">查看已发布菜谱做法步骤或</text>
+<text x="187.0" y="131.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">切换查看食材冷藏/冷冻保鲜常识</text>
+<polygon points="187,164.0 201.0,176 187,188.0 173.0,176" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
+<rect x="19.0" y="218.0" width="146" height="36" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
+<text x="92.0" y="233.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">游客点击生成清单/收藏:</text>
+<text x="92.0" y="247.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">权限拦截引导登录账号</text>
+<rect x="201.0" y="218.0" width="154" height="36" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
+<text x="278.0" y="233.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">已登录用户点击选菜:</text>
+<text x="278.0" y="247.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">拆解原料联动采购(UC-08)</text>
+<circle cx="187" cy="304" r="11" fill="#ffffff" stroke="#111827" stroke-width="1.4"/>
+<circle cx="187" cy="304" r="6.5" fill="#111827"/>
+</svg>

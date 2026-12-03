@@ -1,0 +1,31 @@
+% 负责人：李柏言
+\section{数据库设计}\label{sec:database}
+\subsection{逻辑设计}\label{sec:er}
+\workitem{李柏言}{绘制 24 张表的 ER 图，标明实体关系与多重性。字段类型放入 6.3 字段表。}
+\subsection{关系设计}\label{sec:relations}
+\workitem{李柏言}{说明主外键、用户归属、菜谱与清单的多对多、预录入与库存/账单的关系，以及 AI 收藏快照的独立性。}
+\subsection{表设计}\label{sec:tables}
+下表从设计基线提取，仅列写入归属与表清单。各表字段、类型、可空、键和索引在本节后续补全。
+{\small
+\begin{longtable}{@{}p{2.6cm}p{13.4cm}@{}}
+\toprule 写入模块 & 数据表\\\midrule
+\endfirsthead
+\toprule 写入模块 & 数据表（续）\\\midrule
+\endhead
+\codename{auth} & \codename{user_account}\\
+\codename{profile} & \codename{user_profile}\\
+\codename{sysadmin} & \codename{system_config}、\codename{food_dict_item}\\
+\codename{inventory} & \codename{food_item}、\codename{consumption_log}\\
+\codename{preentry} & \codename{pre_entry_batch}、\codename{pre_entry_item}\\
+\codename{recipe} & \codename{recipe}、\codename{recipe_ingredient}、\codename{freshness_tip}\\
+\codename{shopping} & \codename{shopping_item}、\codename{shopping_item_recipe}\\
+\codename{aichef} & \codename{ai_recipe_record}\\
+\codename{ledger} & \codename{expense_record}\\
+\codename{report} & \codename{monthly_report}、\codename{reduce_advice}\\
+\codename{community} & \codename{recipe_favorite}、\codename{report_ticket}\\
+\codename{notify} & \codename{notification}、\codename{msg_subscription}、\codename{push_log}\\
+\codename{common} & \codename{audit_log}、\codename{job_run_log}\\
+\bottomrule\end{longtable}}
+\workitem{李柏言}{为上述 24 张表逐表补充字段表；统一金额/数量精度、枚举、created\_at 与 updated\_at、用户归属、逻辑删除和审核版本号。}
+\subsection{缓存与文件存储}\label{sec:cache}
+\workitem{李柏言}{描述 Redis 中会话、参数、额度的用途和一致性要求，以及 COS 对象键、图片大小与清理归档；缓存键和有效期细节留给详细设计。}

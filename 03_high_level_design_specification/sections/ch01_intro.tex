@@ -1,0 +1,27 @@
+% 负责人：桑治
+\section{引言}\label{sec:intro}
+\subsection{编写目的与依据}\label{sec:purpose}
+本文在需求规约和需求分析规约基础上，说明系统架构、接口、界面、数据存储、运行机制和出错处理，作为详细设计与系统实现的输入。概要设计覆盖全部 13 个用例，区分 Iteration 1 与 Iteration 2。
+\subsection{参考资料}\label{sec:references}
+\begin{enumerate}[label=（\arabic*）]
+\item 《鲜厨管家需求规约》：功能需求与验收边界。
+\item 《鲜厨管家需求分析规约》：功能、数据、行为模型及非功能要求。
+\item 《鲜厨管家概要设计规约》开工基线决策，2026-12-03：D1 至 D7、U1 至 U30。
+\item GB/T 8567-2006《计算机软件文档编制规范》。
+\end{enumerate}
+\subsection{假定和约束}\label{sec:constraints}
+后端采用模块化单体，按四个业务子系统和横切基础设施组织 15 个模块；全库 24 张表。基线变更依照《设计基线决策》的团队确认流程执行。U17 至 U30 在开工会确认前按现有文本执行。
+
+分析规约 2.3.2 中系统管理员与食材字典的职责包含保鲜常识，而需求规约 UC-12、分析规约 1.4 及 UC-12 将该职责赋予内容管理员。按 U17，本设计由内容管理员维护保鲜常识，使用独立表 \codename{freshness_tip}；分析规约对应描述待后续统一。
+
+截止日期、正式封面署名及 U17 至 U30 的团队确认状态尚待落实。当前仅登记分工与设计依据。
+\subsection{术语与符号}\label{sec:terms}
+\noindent\begin{tabularx}{\linewidth}{@{}p{3.4cm}X@{}}
+\toprule 符号或术语 & 含义\\\midrule
+$K_{\max}$、$T_{\text{lock}}$ & 密码连续失败上限与锁定时长\\
+$T_{\text{est}}$ & 预计消耗天数\\
+$D$、$N_{\text{over}}$ & 剩余保质期天数与超期天数\\
+I1 / I2 & Iteration 1 / Iteration 2\\
+预录入 & 外部数据经分类、复核后再确认入库与记账的隔离区\\
+\bottomrule
+\end{tabularx}

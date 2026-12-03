@@ -1,0 +1,10 @@
+% 负责人：李泽远
+\section{外部接口设计}\label{sec:external}
+\subsection{微信接口}\label{sec:wechat}
+\workitem{李泽远}{说明微信认证和订阅消息的用途、协议、请求、字段及接入条件；写明 3 秒超时、账密降级前提、一次性授权、重试与站内提醒。}
+\subsection{条码与账单模拟接口}\label{sec:bill}
+\workitem{李泽远}{说明 WireMock 条码、支付账单与生鲜订单接口；3 秒超时、手动降级与预录入隔离；注明模拟接口范围。}
+\subsection{大模型接口}\label{sec:llm}
+\workitem{李泽远}{说明小票与配菜输入输出、脱敏、额度、8 秒超时、非法输出处理及 Mock/真实接口切换。}
+\subsection{对象存储接口}\label{sec:storage}
+\workitem{李泽远}{说明 COS 接入、服务端上传、文件校验、对象键返回与清理要求，上传入口归 common。}

@@ -1,0 +1,116 @@
+\documentclass[a4paper,11pt,UTF8]{ctexart}
+
+\usepackage[top=2.2cm,bottom=2.2cm,left=2.0cm,right=2.0cm]{geometry}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{colortbl}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{xurl}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks,bookmarksnumbered=true]{hyperref}
+
+% ================= 配色方案（与需求规约保持一致） =================
+\definecolor{PrimaryBlue}{HTML}{1E3A8A}
+\definecolor{AccentBlue}{HTML}{2563EB}
+\definecolor{WarnAmber}{HTML}{B45309}
+\definecolor{SoftBg}{HTML}{F8FAFC}
+\definecolor{HeaderBg}{HTML}{EFF6FF}
+\definecolor{BorderGray}{HTML}{CBD5E1}
+\definecolor{TextDark}{HTML}{1E293B}
+\definecolor{TextMuted}{HTML}{475569}
+
+\color{TextDark}
+\linespread{1.28}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{2.5pt}
+\setlist{nosep, leftmargin=2em, topsep=2.5pt, itemsep=1.5pt}
+\captionsetup{font=small, labelfont=bf, skip=4pt}
+\setcounter{tocdepth}{3}
+
+% ================= 标题样式 =================
+\titleformat{\section}
+  {\Large\bfseries\color{PrimaryBlue}}
+  {\thesection}{0.8em}{}
+  [\vspace{2pt}\titlerule]
+\titleformat{\subsection}
+  {\large\bfseries\color{PrimaryBlue}}
+  {\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}
+  {\normalsize\bfseries\color{TextDark}}
+  {\thesubsubsection}{0.5em}{}
+\titleformat{\paragraph}[block]
+  {\normalsize\bfseries\color{PrimaryBlue}}
+  {}{0pt}{}
+\titlespacing*{\paragraph}{0pt}{7pt}{3pt}
+
+% ================= 页眉页脚 =================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{TextMuted} 概要设计规约}
+\fancyfoot[C]{\footnotesize\color{TextMuted} \thepage\ / \pageref{LastPage}\ }
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% ================= 建模辅助宏 =================
+% 用例分析小节条（不占用独立三级标题深度，保持目录简洁）
+\newcommand{\ucband}[2]{%
+  \vspace{5pt}\noindent%
+  \colorbox{HeaderBg}{%
+    \parbox{\dimexpr\textwidth-2\fboxsep\relax}{%
+      \textbf{\color{PrimaryBlue}#1}\hfill{\footnotesize\color{TextMuted}#2}%
+    }%
+  }\par\nopagebreak\vspace{2pt}%
+}
+
+% 并排双图（左活动图 + 右泳道图，底部对齐）
+\newcommand{\sidebysidefig}[4]{%
+  \begin{figure}[H]
+    \centering
+    \vspace{-3pt}
+    \begin{minipage}[b]{0.45\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.258\textheight,keepaspectratio]{#1}\\[1pt]
+      {\footnotesize\color{TextMuted}(a) 活动图}
+    \end{minipage}\hfill
+    \begin{minipage}[b]{0.53\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.258\textheight,keepaspectratio]{#2}\\[1pt]
+      {\footnotesize\color{TextMuted}(b) 泳道图}
+    \end{minipage}
+    \caption{#3}\label{#4}
+  \end{figure}
+}
+
+% 单幅全宽图
+\newcommand{\fullfig}[4]{%
+  \begin{figure}[H]
+    \centering
+    \vspace{-2pt}
+    \includegraphics[width=#3\textwidth,height=#4\textheight,keepaspectratio]{#1}
+    \caption{#2}
+  \end{figure}
+}
+
+% ================= 正文开始 =================
+
+% Skeleton-only editorial markers; replace these with completed content.
+\setlength{\headheight}{14pt}
+\newcommand{\workitem}[2]{%
+  \begin{tcolorbox}[colback=SoftBg,colframe=BorderGray,boxrule=0.5pt,
+    arc=1mm,breakable,title={\small 待编写 · #1},coltitle=TextDark,
+    colbacktitle=HeaderBg,fonttitle=\bfseries]
+    \small\linespread{1.1}\selectfont #2
+  \end{tcolorbox}%
+}
+\newcommand{\codename}[1]{\texttt{\detokenize{#1}}}

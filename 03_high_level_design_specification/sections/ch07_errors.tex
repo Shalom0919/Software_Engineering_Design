@@ -1,0 +1,8 @@
+% 负责人：李柏言
+\section{系统出错处理设计}\label{sec:errors}
+\subsection{出错信息}\label{sec:error-messages}
+\workitem{李柏言}{按认证、权限、校验、状态冲突、额度、外部依赖和内部故障分类；列典型 HTTP 状态、业务码、用户提示和处置。完整错误码表留给详细设计。}
+\subsection{补救措施}\label{sec:recovery}
+\workitem{李柏言}{说明事务回滚、任务补偿、外部依赖降级、失败重试和弱网恢复的业务效果；与运行机制及页面反馈对齐。}
+\subsection{系统维护设计}\label{sec:maintenance}
+\workitem{李柏言}{补充每日 03:00 备份、恢复演练、审计日志归档、配置维护与时区要求；明确应用任务和运维脚本的职责。}

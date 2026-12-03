@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" width="760" height="420">
+<defs>
+  <filter id="sh" x="-5%" y="-5%" width="115%" height="115%">
+    <feDropShadow dx="2.5" dy="2.5" stdDeviation="0" flood-color="#e5e7eb" flood-opacity="1"/>
+  </filter>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+    <path d="M 0 1 L 9 5 L 0 9 L 2.2 5 Z" fill="#1f2937"/>
+  </marker>
+  <marker id="open-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+    <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#1f2937" stroke-width="1.3"/>
+  </marker>
+  <marker id="gen-arr" viewBox="0 0 14 12" refX="13" refY="6" markerWidth="12" markerHeight="10" orient="auto">
+    <path d="M 1 1 L 13 6 L 1 11 Z" fill="#ffffff" stroke="#1f2937" stroke-width="1.35"/>
+  </marker>
+  <marker id="gen-arr-amber" viewBox="0 0 14 12" refX="13" refY="6" markerWidth="12" markerHeight="10" orient="auto">
+    <path d="M 1 1 L 13 6 L 1 11 Z" fill="#ffffff" stroke="#b45309" stroke-width="1.35"/>
+  </marker>
+  <marker id="open-arr-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+    <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#b45309" stroke-width="1.3"/>
+  </marker>
+  <marker id="comp-dia" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="13" markerHeight="8.5" orient="auto">
+    <path d="M 0 5 L 8 1 L 16 5 L 8 9 Z" fill="#1f2937" stroke="#1f2937" stroke-width="1.1"/>
+  </marker>
+  <marker id="comp-dia-amber" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="13" markerHeight="8.5" orient="auto">
+    <path d="M 0 5 L 8 1 L 16 5 L 8 9 Z" fill="#b45309" stroke="#b45309" stroke-width="1.1"/>
+  </marker>
+  <marker id="aggr-dia" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="13" markerHeight="8.5" orient="auto">
+    <path d="M 0 5 L 8 1 L 16 5 L 8 9 Z" fill="#ffffff" stroke="#1f2937" stroke-width="1.25"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="760" height="420" fill="#ffffff"/>
+<line x1="80" y1="50" x2="80" y2="402" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4"/>
+<rect x="32.0" y="14" width="96.0" height="36" fill="#f8fafc" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
+<text x="80" y="36" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="11" font-weight="700" fill="#111827">普通注册用户</text>
+<line x1="265" y1="50" x2="265" y2="402" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4"/>
+<rect x="211.9" y="14" width="106.2" height="36" fill="#f8fafc" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
+<text x="265" y="29" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" font-weight="700" fill="#111827">FoodDictItem /</text>
+<text x="265" y="43" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" fill="#475569">ConsumptionLog</text>
+<line x1="465" y1="50" x2="465" y2="402" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4"/>
+<rect x="417.0" y="14" width="96.0" height="36" fill="#f8fafc" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
+<text x="465" y="29" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" font-weight="700" fill="#111827">FoodItem</text>
+<text x="465" y="43" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" fill="#475569">(冰箱食材)</text>
+<line x1="660" y1="50" x2="660" y2="402" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4"/>
+<rect x="610.0" y="14" width="100.1" height="36" fill="#f8fafc" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
+<text x="660" y="29" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" font-weight="700" fill="#111827">ExpenseRecord</text>
+<text x="660" y="43" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" fill="#475569">(消费账单)</text>
+<rect x="24" y="66" width="712" height="328" fill="#f8fafc" fill-opacity="0.38" stroke="#334155" stroke-width="1.15"/>
+<line x1="24" y1="266" x2="736" y2="266" stroke="#475569" stroke-width="1" stroke-dasharray="4,3"/>
+<rect x="75.5" y="112.0" width="9" height="276.0" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+<rect x="260.5" y="112.0" width="9" height="250.0" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+<rect x="460.5" y="138.0" width="9" height="250.0" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+<rect x="655.5" y="198.0" width="9" height="36.0" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+<polygon points="24,66 71,66 71,79 63,86 24,86" fill="#e2e8f0" stroke="#334155" stroke-width="1.1"/>
+<text x="32" y="80" font-family="Consolas, Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10" font-weight="700" fill="#0f172a">alt</text>
+<rect x="75.0" y="69.0" width="66.1" height="14" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="79" y="80" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.5" font-weight="600" fill="#334155">库存操作类型</text>
+<rect x="29.0" y="85.5" width="189.2" height="13.5" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="32" y="96" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" font-weight="600" fill="#475569">[手动入库（含居家人数耗速防过期预估）]</text>
+<rect x="29.0" y="270.5" width="173.0" height="13.5" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="32" y="281" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" font-weight="600" fill="#475569">[已用完 / 部分扣减 / 过期丢弃核销]</text>
+<line x1="85" y1="118" x2="260" y2="118" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="79.3" y="103.5" width="186.4" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="172.5" y="113.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">填名称/分区/数量/金额，查默认保质期</text>
+<line x1="270" y1="144" x2="460" y2="144" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="283.6" y="129.5" width="162.9" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="365.0" y="139.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">返回默认保质期与耗速预估 T_est</text>
+<path d="M 470 162 L 499 162 L 499 178 L 470 178" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="502.0" y="162.5" width="137.9" height="14" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="505" y="173" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">校验日期与数量落库置初始态</text>
+<line x1="470" y1="204" x2="655" y2="204" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="477.1" y="189.5" width="170.7" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="562.5" y="199.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">recordExpense() [记FOOD食品账]</text>
+<line x1="655" y1="226" x2="470" y2="226" stroke="#1f2937" stroke-width="1.15" stroke-dasharray="4,3" marker-end="url(#open-arr)"/>
+<rect x="507.5" y="211.5" width="110.0" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="562.5" y="221.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">当月食品支出更新成功</text>
+<line x1="460" y1="250" x2="85" y2="250" stroke="#1f2937" stroke-width="1.15" stroke-dasharray="4,3" marker-end="url(#open-arr)"/>
+<rect x="183.3" y="235.5" width="178.4" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="272.5" y="245.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">回显入库成功(T_est超期弹温和提醒)</text>
+<line x1="85" y1="304" x2="460" y2="304" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="193.4" y="289.5" width="158.2" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="272.5" y="299.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">consume() / markDiscarded()</text>
+<line x1="460" y1="330" x2="270" y2="330" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="284.3" y="315.5" width="161.3" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="365.0" y="325.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">recordFlow() 折算份数与浪费额</text>
+<line x1="270" y1="354" x2="460" y2="354" stroke="#1f2937" stroke-width="1.15" stroke-dasharray="4,3" marker-end="url(#open-arr)"/>
+<rect x="310.0" y="339.5" width="110.0" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="365.0" y="349.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">历史人均耗速刷新完成</text>
+<line x1="460" y1="380" x2="85" y2="380" stroke="#1f2937" stroke-width="1.15" stroke-dasharray="4,3" marker-end="url(#open-arr)"/>
+<rect x="197.5" y="365.5" width="149.9" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="272.5" y="375.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">更新余量或置终态停止后续提醒</text>
+</svg>

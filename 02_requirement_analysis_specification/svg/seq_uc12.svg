@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 390" width="750" height="390">
+<defs>
+  <filter id="sh" x="-5%" y="-5%" width="115%" height="115%">
+    <feDropShadow dx="2.5" dy="2.5" stdDeviation="0" flood-color="#e5e7eb" flood-opacity="1"/>
+  </filter>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+    <path d="M 0 1 L 9 5 L 0 9 L 2.2 5 Z" fill="#1f2937"/>
+  </marker>
+  <marker id="open-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+    <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#1f2937" stroke-width="1.3"/>
+  </marker>
+  <marker id="gen-arr" viewBox="0 0 14 12" refX="13" refY="6" markerWidth="12" markerHeight="10" orient="auto">
+    <path d="M 1 1 L 13 6 L 1 11 Z" fill="#ffffff" stroke="#1f2937" stroke-width="1.35"/>
+  </marker>
+  <marker id="gen-arr-amber" viewBox="0 0 14 12" refX="13" refY="6" markerWidth="12" markerHeight="10" orient="auto">
+    <path d="M 1 1 L 13 6 L 1 11 Z" fill="#ffffff" stroke="#b45309" stroke-width="1.35"/>
+  </marker>
+  <marker id="open-arr-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+    <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#b45309" stroke-width="1.3"/>
+  </marker>
+  <marker id="comp-dia" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="13" markerHeight="8.5" orient="auto">
+    <path d="M 0 5 L 8 1 L 16 5 L 8 9 Z" fill="#1f2937" stroke="#1f2937" stroke-width="1.1"/>
+  </marker>
+  <marker id="comp-dia-amber" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="13" markerHeight="8.5" orient="auto">
+    <path d="M 0 5 L 8 1 L 16 5 L 8 9 Z" fill="#b45309" stroke="#b45309" stroke-width="1.1"/>
+  </marker>
+  <marker id="aggr-dia" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="13" markerHeight="8.5" orient="auto">
+    <path d="M 0 5 L 8 1 L 16 5 L 8 9 Z" fill="#ffffff" stroke="#1f2937" stroke-width="1.25"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="750" height="390" fill="#ffffff"/>
+<line x1="80" y1="50" x2="80" y2="372" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4"/>
+<rect x="32.0" y="14" width="96.0" height="36" fill="#f8fafc" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
+<text x="80" y="29" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" font-weight="700" fill="#111827">ContentAdmin</text>
+<text x="80" y="43" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" fill="#475569">(内容管理员)</text>
+<line x1="270" y1="50" x2="270" y2="372" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4"/>
+<rect x="222.0" y="14" width="96.0" height="36" fill="#f8fafc" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
+<text x="270" y="29" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" font-weight="700" fill="#111827">Recipe</text>
+<text x="270" y="43" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" fill="#475569">(公开菜谱)</text>
+<line x1="465" y1="50" x2="465" y2="372" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4"/>
+<rect x="417.0" y="14" width="96.0" height="36" fill="#f8fafc" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
+<text x="465" y="29" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" font-weight="700" fill="#111827">ReportTicket</text>
+<text x="465" y="43" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" fill="#475569">(举报工单)</text>
+<line x1="650" y1="50" x2="650" y2="372" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4"/>
+<rect x="602.0" y="14" width="96.0" height="36" fill="#f8fafc" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
+<text x="650" y="36" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="11" font-weight="700" fill="#111827">站内通知服务</text>
+<rect x="24" y="146" width="701" height="220" fill="#f8fafc" fill-opacity="0.38" stroke="#334155" stroke-width="1.15"/>
+<line x1="24" y1="244" x2="725" y2="244" stroke="#475569" stroke-width="1" stroke-dasharray="4,3"/>
+<rect x="75.5" y="70.0" width="9" height="294.0" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+<rect x="265.5" y="70.0" width="9" height="218.0" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+<rect x="460.5" y="100.0" width="9" height="244.0" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+<rect x="645.5" y="330.0" width="9" height="34.0" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+<polygon points="24,146 71,146 71,159 63,166 24,166" fill="#e2e8f0" stroke="#334155" stroke-width="1.1"/>
+<text x="32" y="160" font-family="Consolas, Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10" font-weight="700" fill="#0f172a">alt</text>
+<rect x="75.0" y="149.0" width="163.0" height="14" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="79" y="160" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.5" font-weight="600" fill="#334155">内容审查裁决（含并发乐观锁校验）</text>
+<rect x="29.0" y="165.5" width="218.6" height="13.5" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="32" y="176" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" font-weight="600" fill="#475569">[内容合规（官方上架/用户投稿通过/举报不实）]</text>
+<rect x="29.0" y="248.5" width="194.4" height="13.5" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="32" y="259" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" font-weight="600" fill="#475569">[违规或虚假内容（须填写≥5字处理原因）]</text>
+<line x1="85" y1="76" x2="265" y2="76" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="63.4" y="61.5" width="223.2" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="175.0" y="71.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">auditRecipe() 拉取官方/投稿菜谱(含版本号)</text>
+<line x1="85" y1="106" x2="460" y2="106" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="159.4" y="91.5" width="226.2" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="272.5" y="101.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">handleTicket() 拉取待处理举报工单(Iter 2)</text>
+<line x1="85" y1="196" x2="265" y2="196" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="66.1" y="181.5" width="217.8" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="175.0" y="191.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">updateStatus() 置【已发布】/可设首页精选</text>
+<line x1="85" y1="224" x2="460" y2="224" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="161.7" y="209.5" width="221.7" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="272.5" y="219.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">dismissReport() 关闭不实举报工单(Iter 2)</text>
+<line x1="85" y1="280" x2="265" y2="280" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="70.6" y="265.5" width="208.7" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="175.0" y="275.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">updateStatus() 置【已驳回】(原因≥5字)</text>
+<line x1="85" y1="308" x2="460" y2="308" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="162.6" y="293.5" width="219.7" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="272.5" y="303.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">handleTakedown() 核实违规下架(原因≥5字)</text>
+<line x1="470" y1="336" x2="645" y2="336" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="459.8" y="321.5" width="195.4" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="557.5" y="331.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">向原发帖人推送审核/下架结果与原因通知</text>
+<line x1="645" y1="356" x2="85" y2="356" stroke="#1f2937" stroke-width="1.15" stroke-dasharray="4,3" marker-end="url(#open-arr)"/>
+<rect x="305.0" y="341.5" width="120.0" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="365.0" y="351.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">刷新待审菜谱与工单队列</text>
+</svg>

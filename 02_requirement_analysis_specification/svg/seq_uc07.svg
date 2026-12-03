@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 340" width="740" height="340">
+<defs>
+  <filter id="sh" x="-5%" y="-5%" width="115%" height="115%">
+    <feDropShadow dx="2.5" dy="2.5" stdDeviation="0" flood-color="#e5e7eb" flood-opacity="1"/>
+  </filter>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+    <path d="M 0 1 L 9 5 L 0 9 L 2.2 5 Z" fill="#1f2937"/>
+  </marker>
+  <marker id="open-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+    <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#1f2937" stroke-width="1.3"/>
+  </marker>
+  <marker id="gen-arr" viewBox="0 0 14 12" refX="13" refY="6" markerWidth="12" markerHeight="10" orient="auto">
+    <path d="M 1 1 L 13 6 L 1 11 Z" fill="#ffffff" stroke="#1f2937" stroke-width="1.35"/>
+  </marker>
+  <marker id="gen-arr-amber" viewBox="0 0 14 12" refX="13" refY="6" markerWidth="12" markerHeight="10" orient="auto">
+    <path d="M 1 1 L 13 6 L 1 11 Z" fill="#ffffff" stroke="#b45309" stroke-width="1.35"/>
+  </marker>
+  <marker id="open-arr-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+    <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#b45309" stroke-width="1.3"/>
+  </marker>
+  <marker id="comp-dia" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="13" markerHeight="8.5" orient="auto">
+    <path d="M 0 5 L 8 1 L 16 5 L 8 9 Z" fill="#1f2937" stroke="#1f2937" stroke-width="1.1"/>
+  </marker>
+  <marker id="comp-dia-amber" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="13" markerHeight="8.5" orient="auto">
+    <path d="M 0 5 L 8 1 L 16 5 L 8 9 Z" fill="#b45309" stroke="#b45309" stroke-width="1.1"/>
+  </marker>
+  <marker id="aggr-dia" viewBox="0 0 16 10" refX="0" refY="5" markerWidth="13" markerHeight="8.5" orient="auto">
+    <path d="M 0 5 L 8 1 L 16 5 L 8 9 Z" fill="#ffffff" stroke="#1f2937" stroke-width="1.25"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="740" height="340" fill="#ffffff"/>
+<line x1="85" y1="50" x2="85" y2="322" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4"/>
+<rect x="37.0" y="14" width="96.0" height="36" fill="#f8fafc" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
+<text x="85" y="36" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="11" font-weight="700" fill="#111827">普通注册用户</text>
+<line x1="265" y1="50" x2="265" y2="322" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4"/>
+<rect x="211.9" y="14" width="106.2" height="36" fill="#f8fafc" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
+<text x="265" y="29" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" font-weight="700" fill="#111827">FoodItem &amp;</text>
+<text x="265" y="43" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" fill="#475569">RegisteredUser</text>
+<line x1="460" y1="50" x2="460" y2="322" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4"/>
+<rect x="411.6" y="14" width="96.8" height="36" fill="#f8fafc" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
+<text x="460" y="36" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="11" font-weight="700" fill="#111827">Recipe 菜谱库</text>
+<line x1="645" y1="50" x2="645" y2="322" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4"/>
+<rect x="597.0" y="14" width="96.0" height="36" fill="#f8fafc" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
+<text x="645" y="36" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="11" font-weight="700" fill="#111827">ShoppingItem</text>
+<rect x="30" y="218" width="685" height="96" fill="#f8fafc" fill-opacity="0.38" stroke="#334155" stroke-width="1.15"/>
+<rect x="80.5" y="72.0" width="9" height="230.0" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+<rect x="260.5" y="72.0" width="9" height="230.0" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+<rect x="455.5" y="100.0" width="9" height="104.0" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+<rect x="640.5" y="252.0" width="9" height="14.0" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+<polygon points="30,218 77,218 77,231 69,238 30,238" fill="#e2e8f0" stroke="#334155" stroke-width="1.1"/>
+<text x="38" y="232" font-family="Consolas, Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10" font-weight="700" fill="#0f172a">opt</text>
+<rect x="81.0" y="221.0" width="104.9" height="14" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="85" y="232" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.5" font-weight="600" fill="#334155">用户触发后续闭环联动</text>
+<line x1="90" y1="78" x2="260" y2="78" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="86.3" y="63.5" width="177.4" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="175.0" y="73.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">打开“今晚吃什么”(可选定1~3样菜)</text>
+<line x1="270" y1="106" x2="455" y2="106" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="289.8" y="91.5" width="145.4" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="362.5" y="101.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">传入在库/临期食材与忌口列表</text>
+<path d="M 465 124 L 494 124 L 494 140 L 465 140" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="497.0" y="124.5" width="184.4" height="14" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="500" y="135" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">剔除忌口；算命中率与临期×1.5加权分</text>
+<line x1="455" y1="168" x2="90" y2="168" stroke="#1f2937" stroke-width="1.15" stroke-dasharray="4,3" marker-end="url(#open-arr)"/>
+<rect x="181.1" y="153.5" width="182.9" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="272.5" y="163.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">返回排序菜谱(全命中0时放宽缺1~2料)</text>
+<line x1="90" y1="196" x2="455" y2="196" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="202.5" y="181.5" width="139.9" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="272.5" y="191.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">点击查看菜谱详细步骤与缺料</text>
+<line x1="90" y1="258" x2="640" y2="258" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="280.0" y="243.5" width="169.9" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="365.0" y="253.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">点击“缺失辅料一键加入采购清单”</text>
+<line x1="90" y1="294" x2="260" y2="294" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="85.0" y="279.5" width="179.9" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="175.0" y="289.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">做完点击“按菜谱扣减库存”写入流水</text>
+</svg>
