@@ -1,0 +1,30 @@
+@startuml
+left to right direction
+skinparam actorStyle stick
+skinparam shadowing false
+skinparam packageStyle folder
+skinparam defaultFontName "Microsoft YaHei"
+skinparam usecase {
+  BackgroundColor #F8FAFC
+  BorderColor #1E40AF
+}
+
+actor "游客" as Guest
+actor "普通注册用户" as User
+
+rectangle "鲜厨管家" {
+  package "菜谱规划与采购清单子系统" {
+    usecase "按现有/临期食材匹配菜谱\n(UC-07)" as UC07
+    usecase "缺料采购清单生成与管理\n(UC-08)" as UC08
+    usecase "AI 临期智能配菜\n(UC-09 · Iter 2)" as UC09 #FEFCE8;line:B45309
+  }
+}
+
+actor "大语言模型接口" as LLM <<Mock/API>>
+
+Guest -- UC07
+User -- UC07
+User -- UC08
+User -- UC09
+UC09 -- LLM
+@enduml

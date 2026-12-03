@@ -1,0 +1,28 @@
+@startuml
+left to right direction
+skinparam actorStyle stick
+skinparam shadowing false
+skinparam packageStyle folder
+skinparam defaultFontName "Microsoft YaHei"
+skinparam usecase {
+  BackgroundColor #F8FAFC
+  BorderColor #1E40AF
+}
+
+actor "游客" as Guest
+actor "普通注册用户" as User
+actor "内容管理员" as Mod
+
+rectangle "鲜厨管家" {
+  package "损耗分析与菜谱社区子系统" {
+    usecase "月度损耗评估报告与减量建议\n(UC-10)" as UC10
+    usecase "菜谱浏览、收藏与发帖\n(UC-11)" as UC11
+    usecase "菜谱内容审核与举报处理\n(UC-12)" as UC12
+  }
+}
+
+Guest -- UC11
+User -- UC10
+User -- UC11
+Mod -- UC12
+@enduml

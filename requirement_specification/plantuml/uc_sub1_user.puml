@@ -1,0 +1,31 @@
+@startuml
+left to right direction
+skinparam actorStyle stick
+skinparam shadowing false
+skinparam packageStyle folder
+skinparam defaultFontName "Microsoft YaHei"
+skinparam usecase {
+  BackgroundColor #F8FAFC
+  BorderColor #1E40AF
+}
+
+actor "游客" as Guest
+actor "普通注册用户" as User
+actor "系统管理员" as Admin
+
+rectangle "鲜厨管家" {
+  package "用户与权限管理子系统" {
+    usecase "注册与账号登录\n(UC-01)" as UC01
+    usecase "个人信息与饮食偏好设置\n(UC-02)" as UC02
+    usecase "账号风控与保质期字典管理\n(UC-03)" as UC03
+  }
+}
+
+actor "微信认证接口" as WX <<external>>
+
+Guest -- UC01
+User -- UC01
+User -- UC02
+Admin -- UC03
+UC01 -- WX
+@enduml

@@ -1,0 +1,71 @@
+@startuml
+left to right direction
+skinparam actorStyle stick
+skinparam shadowing false
+skinparam packageStyle folder
+skinparam defaultFontName "Microsoft YaHei"
+skinparam usecase {
+  BackgroundColor #F8FAFC
+  BorderColor #1E40AF
+}
+
+actor "游客" as Guest
+actor "普通注册用户" as User
+actor "内容管理员" as Mod
+actor "系统管理员" as Admin
+
+rectangle "鲜厨管家微信小程序（Iteration 1）" {
+  package "用户与权限管理子系统" {
+    usecase "注册与账号登录" as UC01
+    usecase "个人信息与饮食偏好设置" as UC02
+    usecase "账号风控与保质期字典管理" as UC03
+  }
+
+  package "冰箱库存与临期预警子系统" {
+    usecase "食材入库与状态管理" as UC04
+    usecase "扫码/生鲜账单批量导入" as UC05
+    usecase "临期分级预警与消息提醒" as UC06
+  }
+
+  package "菜谱规划与采购清单子系统" {
+    usecase "按现有/临期食材匹配菜谱" as UC07
+    usecase "缺料采购清单生成与管理" as UC08
+  }
+
+  package "损耗分析与菜谱社区子系统" {
+    usecase "月度损耗评估报告与减量建议" as UC10
+    usecase "浏览与收藏公开菜谱" as UC11
+    usecase "菜谱内容审核与举报处理" as UC12
+  }
+}
+
+actor "微信认证/消息接口" as WX <<external>>
+actor "条码/生鲜账单接口" as MockAPI <<Mock>>
+
+' 游客权限
+Guest -- UC01
+Guest -- UC07
+Guest -- UC11
+
+' 普通注册用户权限
+User -- UC01
+User -- UC02
+User -- UC04
+User -- UC05
+User -- UC06
+User -- UC07
+User -- UC08
+User -- UC10
+User -- UC11
+
+' 内容管理员权限
+Mod -- UC12
+
+' 系统管理员权限
+Admin -- UC03
+
+' 外部接口关联
+UC01 -- WX
+UC06 -- WX
+UC05 -- MockAPI
+@enduml

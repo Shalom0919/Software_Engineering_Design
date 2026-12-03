@@ -1,0 +1,765 @@
+% !TEX program = xelatex
+% 鲜厨管家需求分析规约（同济大学软件工程课程设计）
+% 编译方式：在 output/analysis/ 目录下使用 xelatex 编译三次
+\documentclass[a4paper,11pt,UTF8]{ctexart}
+
+\usepackage[top=2.2cm,bottom=2.2cm,left=2.0cm,right=2.0cm]{geometry}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{colortbl}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{xurl}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks,bookmarksnumbered=true]{hyperref}
+
+% ================= 配色方案（与需求规约保持一致） =================
+\definecolor{PrimaryBlue}{HTML}{1E3A8A}
+\definecolor{AccentBlue}{HTML}{2563EB}
+\definecolor{WarnAmber}{HTML}{B45309}
+\definecolor{SoftBg}{HTML}{F8FAFC}
+\definecolor{HeaderBg}{HTML}{EFF6FF}
+\definecolor{BorderGray}{HTML}{CBD5E1}
+\definecolor{TextDark}{HTML}{1E293B}
+\definecolor{TextMuted}{HTML}{475569}
+
+\color{TextDark}
+\linespread{1.28}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{2.5pt}
+\setlist{nosep, leftmargin=2em, topsep=2.5pt, itemsep=1.5pt}
+\captionsetup{font=small, labelfont=bf, skip=4pt}
+\setcounter{tocdepth}{3}
+
+% ================= 标题样式 =================
+\titleformat{\section}
+  {\Large\bfseries\color{PrimaryBlue}}
+  {\thesection}{0.8em}{}
+  [\vspace{2pt}\titlerule]
+\titleformat{\subsection}
+  {\large\bfseries\color{PrimaryBlue}}
+  {\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}
+  {\normalsize\bfseries\color{TextDark}}
+  {\thesubsubsection}{0.5em}{}
+\titleformat{\paragraph}[block]
+  {\normalsize\bfseries\color{PrimaryBlue}}
+  {}{0pt}{}
+\titlespacing*{\paragraph}{0pt}{7pt}{3pt}
+
+% ================= 页眉页脚 =================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{TextMuted} 需求分析规约}
+\fancyfoot[C]{\footnotesize\color{TextMuted} \thepage\ / \pageref{LastPage}\ }
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% ================= 建模辅助宏 =================
+% 用例分析小节条（不占用独立三级标题深度，保持目录简洁）
+\newcommand{\ucband}[2]{%
+  \vspace{5pt}\noindent%
+  \colorbox{HeaderBg}{%
+    \parbox{\dimexpr\textwidth-2\fboxsep\relax}{%
+      \textbf{\color{PrimaryBlue}#1}\hfill{\footnotesize\color{TextMuted}#2}%
+    }%
+  }\par\nopagebreak\vspace{2pt}%
+}
+
+% 并排双图（左活动图 + 右泳道图，底部对齐）
+\newcommand{\sidebysidefig}[4]{%
+  \begin{figure}[H]
+    \centering
+    \vspace{-3pt}
+    \begin{minipage}[b]{0.45\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.285\textheight,keepaspectratio]{#1}\\[1pt]
+      {\footnotesize\color{TextMuted}(a) 活动图}
+    \end{minipage}\hfill
+    \begin{minipage}[b]{0.53\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.285\textheight,keepaspectratio]{#2}\\[1pt]
+      {\footnotesize\color{TextMuted}(b) 泳道图}
+    \end{minipage}
+    \caption{#3}\label{#4}
+  \end{figure}
+}
+
+% 单幅全宽图
+\newcommand{\fullfig}[4]{%
+  \begin{figure}[H]
+    \centering
+    \vspace{-2pt}
+    \includegraphics[width=#3\textwidth,height=#4\textheight,keepaspectratio]{#1}
+    \caption{#2}
+  \end{figure}
+}
+
+% ================= 正文开始 =================
+\begin{document}
+
+% ---------- 标题与目录 ----------
+\begin{center}
+  {\LARGE\bfseries\color{PrimaryBlue} 『鲜厨管家』需求分析规约}\\[6pt]
+  {\normalsize\color{TextMuted} 居家冰箱食材管理与菜谱规划软件 }\\
+  {\normalsize\color{TextMuted} 赵崇治\hspace{0.5em} 桑治\hspace{0.5em} 李泽远\hspace{0.5em} 李柏言 }
+\end{center}
+
+\vspace{2pt}
+{\linespread{1.06}\selectfont\small\tableofcontents}
+\newpage
+
+% ============================================================
+\section{引言}
+
+\subsection{背景}
+本项目旨在开发一款名为\textbf{『鲜厨管家』}的居家冰箱食材管理与菜谱规划微信小程序。在日常居家饮食场景中，家庭负责买菜做饭的长辈、校外租房的大学生及独居上班族长期面临四类高频痛点：其一，菜市场散装青菜、肉蛋等无条码生鲜购回后逐条手动打字录入繁琐，且超市购物小票中往往混杂餐巾纸、洗洁精等非食材日用品，缺乏有效的预录入过滤机制；其二，家庭实际用餐人数会随子女离家或返家动态变化，沿用原有采买习惯容易导致大瓶鲜奶、绿叶蔬菜等在保质期内消耗不完；其三，冷藏室与冷冻室食材放入后缺乏按天动态推进的临期追踪，日常配菜与买前规划相互割裂；其四，月底难以同时看清家庭买菜与日用品总花销、入库食品占比以及过期浪费金额，无法形成消费复盘与采购减量闭环。
+
+本软件由赵崇治、桑治、李泽远、李柏言共同分析与研发，以微信小程序作为面向个人用户的轻量级客户端，并配套供内容管理员与系统管理员使用的后台管理工作台，依托云端关系型数据库、缓存及定时调度服务实现高可用数据存储与计算。系统通过三大标准化外部接口形成协同能力网络：（1）对接\textbf{微信认证与订阅消息接口}实现快捷身份认证与每日临期汇总提醒；（2）对接\textbf{商品条码、买菜支付账单与生鲜订单同步模拟接口}（Iteration 1 Mock）解决预包装商品与无条码散装菜的快速批量预录入；（3）于 Iteration 2 接入\textbf{多模态大语言模型接口}（Mock 与开放 API 双模式兼容），支持纸质购物小票拍照识别（经三层防幻觉校验进入预录入列表）与临期食材 AI 创意配菜及历史方案持久化留存。
+
+本文档在前置基线文档《鲜厨管家需求规约》的基础上，完成从用例规约向面向对象需求分析模型的系统转化，建立覆盖全部 13 个用例的功能模型（活动图与泳道图）、数据模型（Iteration 1 与 Iteration 2 分析类图及类字典）与行为模型（核心实体生命周期状态图与 UML 2.5 标准时序图），并细化非功能需求、3 年存储容量估算、开源压测验收方案及运行环境规定，作为后续体系结构设计、详细设计与系统验收的核心依据。
+
+\subsection{参考资料}
+\begin{enumerate}
+  \item \textbf{ISO/IEC/IEEE 29148:2018}：\emph{Systems and software engineering --- Life cycle processes --- Requirements engineering}，IEEE 与 ISO/IEC 联合发布的软件需求工程国际标准，用于规范本文档的需求分析建模方法与可追踪性要求。
+  \item \textbf{GB/T 8567-2006}：《计算机软件文档编制规范》，国家标准化管理委员会发布，用于指导本文档的章节编排、非功能需求指标项及运行环境说明格式。
+  \item \textbf{OMG UML 2.5.1 规范}：\emph{Unified Modeling Language (UML) Version 2.5.1}，用于规范本文档中活动图、泳道图、类图、状态机图及含 \texttt{alt}/\texttt{opt}/\texttt{loop} 组合片段的时序图语义。
+  \item \textbf{微信小程序官方开发文档}：腾讯微信开放文档平台（\url{https://developers.weixin.qq.com/miniprogram/dev/framework/}），参考微信 \texttt{code2Session} 登录鉴权、本地离线存储及订阅消息模板推送接口约束。
+  \item \textbf{开放多模态大语言模型 API 接口规范}：参考主流 OpenAI 兼容多模态推理接口（视觉小票结构化解析与文本 JSON Schema 结构化输出协议），用于约束 Iteration 2 的超时熔断与防幻觉校验边界。
+  \item \textbf{《鲜厨管家需求规约》}：本项目团队已通过需求评审的前置基线文档，本文档全部 13 个用例编号（UC-01$\sim$UC-12，含 UC-11a/UC-11b）、公式口径与参数化安全约束均与该规约保持 100\% 一致。
+\end{enumerate}
+
+\subsection{假定和约束}
+\begin{itemize}
+  \item \textbf{迭代周期约束}：项目按两阶段增量迭代交付。Iteration 1 完成用户认证与参数化风控、冰箱全分区库存与动态临期状态机、支付/生鲜账单预录入双轨分流、买前选菜与采购清单双向闭环及月度饮食消费损耗报告；Iteration 2 在不破坏基础闭环的前提下，平滑扩展多模态小票识别、AI 智能配菜留存及社区原创菜谱发帖与举报治理。
+  \item \textbf{单账号隔离与家庭人数建模假定}：本版本采用“个人账号独立管理冰箱台账 + 个人偏好中动态维护当前居家用餐人数（1$\sim$10 人）”的设计假定，暂不引入多人并发共享同一冰箱所带来的分布式写锁与权限冲突；同时在数据模型中预留家庭空间扩展字段，支持未来平滑演进。
+  \item \textbf{外部商业接口约束}：由于真实移动支付买菜账单与商业生鲜电商订单接口不对外开放，课程设计阶段通过独立可控的 Mock 服务模拟真实 JSON 数据结构，严禁越权抓取或访问真实用户支付隐私；多模态大模型接口封装为统一适配器，支持本地 Mock 与真实开放 API 无缝切换，并强制实施 8 秒超时熔断与降级策略。
+  \item \textbf{参数化安全与实测验收约束}：所有安全与预警阈值（登录最大错误次数 $K_{\max}$、锁定时长 $T_{\text{lock}}$、冷藏/冷冻分级预警天数、AI 每日调用上限、审计日志保留天数）均定义为可配置系统参数，严禁硬编码；全部性能与并发指标须在系统验收阶段使用开源压测工具（Apache JMeter、Locust 或 k6）在对应部署环境下实测产出报告。
+  \item \textbf{终端与弱网约束}：针对超市地下一层及农贸市场移动信号不稳定的真实场景，采购清单模块须具备本地离线缓存查看与勾选能力，恢复网络后自动完成云端状态同步。
+\end{itemize}
+
+\subsection{用户的特点}
+系统面向三类高频终端用户及两类后台运维人员，不同角色的知识背景与交互习惯直接决定了系统的易用性与安全设计重点，见表 \ref{tab:users}。
+
+\begin{table}[H]
+\centering
+\caption{鲜厨管家目标用户与维护人员特征分析表}
+\label{tab:users}
+\small
+\renewcommand{\arraystretch}{1.24}
+\begin{tabularx}{\textwidth}{|p{2.5cm}|p{2.3cm}|p{2.2cm}|X|}
+\hline
+\rowcolor{HeaderBg}
+\textbf{角色类别} & \textbf{技能与背景} & \textbf{使用频次} & \textbf{核心交互特征与分析约束} \\
+\hline
+\textbf{家庭做饭长辈} & 熟悉微信基础操作，不愿逐条打字录入，偏好字大色明 & 高频（每周买菜 2$\sim$3 次，每日看冰箱） & 强依赖小票拍照/支付账单批量预录入与自动剔除非食材（餐巾纸等）；需要绿/黄/红/灰四色直观预警、居家人数一键切换及清晰的月度买菜与日用账单汇总。 \\
+\hline
+\textbf{校外租房大学生} & 熟悉手机应用，厨艺偏基础，常在生鲜平台下单 & 中高频（每周 3$\sim$5 次） & 偏好生鲜订单快速同步、现有/临期零散食材智能配菜（含 AI 方案留存复查）以及快手家常菜谱社区浏览与分享。 \\
+\hline
+\textbf{独居上班族} & 熟练使用移动工具，时间碎片化，重视忌口与效率 & 中频（周末集中采购，下班顺路补货） & 强依赖“买前选菜 $\rightarrow$ 反向拆解清单”与地下超市弱网离线勾选，重视忌口/过敏原自动过滤与采购后一键入库。 \\
+\hline
+\textbf{内容管理员} & 具备社区内容审核经验，熟悉 Web 后台操作 & 每日定时巡检 & 负责平台公开菜谱上架、首页精选、保鲜常识维护以及 Iteration 2 用户投稿审核与举报工单处理；严禁接触任何用户的私人冰箱库存与消费账单。 \\
+\hline
+\textbf{系统管理员} & 熟悉云服务运维、参数配置与安全审计规范 & 按需维护与日志审计 & 负责异常账号封禁/解封、全局可配置系统参数（$K_{\max}$/$T_{\text{lock}}$/预警天数等）热更新、标准保质期与耗速字典维护及安全审计日志核查；须防自封禁且操作强制留痕。 \\
+\hline
+\end{tabularx}
+\end{table}
+
+\newpage
+% ============================================================
+\section{功能需求}
+
+\subsection{系统范围}
+『鲜厨管家』以“减少居家食材无故过期浪费、清晰掌控家庭买菜与日用花销、降低每日配菜与采购决策成本”为应用目标，将系统功能划分为 4 个高内聚、低耦合的子系统，覆盖 13 个核心用例（表 \ref{tab:scope}）。系统通过微信小程序与后台管理工作台提供服务，并与微信开放平台、条码/支付与生鲜账单模拟服务及多模态大语言模型服务协同交互。
+
+\begin{table}[H]
+\centering
+\caption{鲜厨管家 4 大子系统与 13 个核心用例范围追踪矩阵}
+\label{tab:scope}
+\small
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{|p{3.0cm}|p{1.3cm}|p{4.1cm}|p{1.8cm}|X|}
+\hline
+\rowcolor{HeaderBg}
+\textbf{所属子系统} & \textbf{编号} & \textbf{用例名称} & \textbf{所属迭代} & \textbf{核心分析职责与外部协同} \\
+\hline
+\multirow{3}{*}{用户与权限管理}
+ & UC-01 & 注册与账号登录 & Iter 1 & 账密/微信快捷登录，参数化失败锁定（$K_{\max}$/$T_{\text{lock}}$） \\
+\cline{2-5}
+ & UC-02 & 居家人数与饮食偏好设置 & Iter 1 & 维护当前居家人数（1$\sim$10）、忌口与每日提醒时间 \\
+\cline{2-5}
+ & UC-03 & 账号风控、系统参数与字典管理 & Iter 1 & 账号封禁解封、全局参数热配、标准保质期/耗速字典与审计 \\
+\hline
+\multirow{3}{*}{冰箱库存与临期预警}
+ & UC-04 & 食材入库与消耗状态管理 & Iter 1 & 全分区手录、居家人数耗速提示、部分扣减与浪费折算 \\
+\cline{2-5}
+ & UC-05 & 小票/账单智能识别与预录入管理 & Iter 1/2 & 扫码/账单同步、小票 OCR 防幻觉、预录入食材/日用双轨分流 \\
+\cline{2-5}
+ & UC-06 & 临期动态状态迁移与消息提醒 & Iter 1 & 覆盖冷藏/冷冻/常温定时迁移链、微信订阅汇总与站内横幅 \\
+\hline
+\multirow{3}{*}{菜谱规划与采购清单}
+ & UC-07 & 按现有/临期食材匹配菜谱 & Iter 1 & 剔除忌口、临期 $\times 1.5$ 加权排序、导缺料与扣库存 \\
+\cline{2-5}
+ & UC-08 & 买前选菜规划与采购清单管理 & Iter 1 & 选菜拆解主料调料、智能扣减已有、人数耗速+月报双预警、离线勾选 \\
+\cline{2-5}
+ & UC-09 & AI 临期智能配菜与方案留存 & Iter 2 & 脱敏调用大模型、8s 降级、结果持久化留存与复用反馈 \\
+\hline
+\multirow{4}{*}{消费损耗分析与社区}
+ & UC-10 & 月度饮食消费与损耗报告 & Iter 1 & 食品+日用双轨总花销、金额与份数双口径浪费率、减量反哺 \\
+\cline{2-5}
+ & UC-11a & 浏览公开菜谱与保鲜常识 & Iter 1 & 游客/用户浏览搜索公开菜谱与保鲜技巧、联动买前选菜 \\
+\cline{2-5}
+ & UC-11b & 收藏与发布菜谱帖 & Iter 2 & 收藏夹管理、原创菜谱投稿（待审核）与违规举报提交 \\
+\cline{2-5}
+ & UC-12 & 菜谱内容审核与举报处理 & Iter 1/2 & 官方菜谱上架精选、用户投稿审驳与社区举报工单下架 \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{系统总体流程}
+『鲜厨管家』围绕居家饮食“买前规划 $\rightarrow$ 买后预录入分流 $\rightarrow$ 在库动态保鲜预警 $\rightarrow$ 临期优先配菜消耗 $\rightarrow$ 月度消费损耗复盘反哺”构建完整业务闭环，总体流程如图 \ref{fig:act_overall} 所示：
+\begin{enumerate}
+  \item 用户通过账号密码或微信快捷方式登录小程序，在个人偏好或页面顶部快捷胶囊中维护当前居家用餐人数（如常住 2 人或返家 4 人）与忌口标签。
+  \item \textbf{买前规划分支}：用户可在采买前浏览公开菜谱并选定想做的菜（如“蚂蚁上树”），系统自动拆解全部主料与调料、比对冰箱已有库存并叠加人数耗速防过期提示与上月损耗减量建议，生成可离线勾选的采购清单。
+  \item \textbf{买后快捷预录入与双轨分流}：采购完成后，用户可通过扫码、同步买菜支付/生鲜订单（Iteration 1）或拍照识别纸质小票（Iteration 2，含三层防幻觉校验）批量送入\textbf{预录入列表}；确认后生鲜食材写入冰箱台账并计入食品支出，餐巾纸等非食材日用品严格剔除出冰箱但完整保留金额计入日用支出。
+  \item \textbf{全分区定时状态迁移与提醒}：后台调度任务每日按用户设定时段扫描冷藏室、冷冻室与常温区非终态食材，动态推进 \texttt{正常使用} $\rightarrow$ \texttt{接近临期} $\rightarrow$ \texttt{临期} $\rightarrow$ \texttt{超期 $N$ 天} 状态位，并对临期项触发微信订阅消息汇总推送或站内红点提醒。
+  \item \textbf{临期优先配菜与核销}：用户依据本地加权匹配或 Iteration 2 的 AI 智能配菜（结果自动持久化留存以便回看复用）完成烹饪，一键扣减库存或标记过期丢弃，写入含居家人数与浪费金额的流转流水。
+  \item \textbf{月度消费损耗复盘与反哺}：系统按自然月生成《月度饮食消费与损耗报告》，全景展示家庭买菜与日用总花销、入库食品占比及双口径浪费率，并对浪费率超过 20\% 的品类自动下发 0.8 减量系数反哺下月采购清单。
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.66\textwidth,height=0.48\textheight,keepaspectratio]{figures/act_overall.png}
+  \caption{鲜厨管家系统总体业务流程活动图}
+  \label{fig:act_overall}
+\end{figure}
+
+\newpage
+% ============================================================
+\subsection{需求分析建模}
+
+\subsubsection{功能建模}
+本节面向系统全部 13 个用例逐一建立\textbf{活动图}与\textbf{泳道图}。活动图重点刻画用例内部的控制流、判定分支与异常降级路径；泳道图进一步将业务动作划归至具体参与者与核心分析类（直接对应 2.3.2 节的 16 个分析类），明确职责边界与跨模块交互。其中逻辑紧凑的 8 个用例采用左右并排双图展示，业务分支丰富的 5 个核心旗舰用例（UC-04、UC-05、UC-06、UC-08、UC-10）采用全宽独立展示以保证高清晰度。
+
+% ---------- 子系统一 ----------
+\paragraph{一、用户与权限管理子系统}
+
+\ucband{（1）UC-01：注册与账号登录}{Iteration 1}
+用户进入认证页后可选择“账号密码登录/新用户注册”或“微信一键快捷登录”。系统首先从 \texttt{SystemConfig} 动态读取可配置安全阈值（连续错误上限 $K_{\max}$ 与锁定时长 $T_{\text{lock}}$），核验账号是否处于封禁或临时锁定倒计时内；微信登录通过 \texttt{WechatAuthService} 换取身份标识（超时 3 秒自动提示降级账密）；校验通过后清零失败计数、签发有效会话、写入登录审计日志并按角色跳转至对应首页或管理工作台。
+\sidebysidefig{figures/act_uc01.png}{figures/swim_uc01.png}{UC-01 注册与账号登录活动图与泳道图}{fig:uc01}
+
+\newpage
+\ucband{（2）UC-02：居家人数与饮食偏好设置}{Iteration 1}
+普通注册用户在“个人中心—偏好设置”或冰箱/采购页顶部人数胶囊中调整当前居家用餐人数（1$\sim$10 人）、昵称、忌口/过敏原（支持自定义忌口词）与每日提醒时段。前端完成基础长度与范围校验后，服务端对自定义忌口执行敏感词过滤并持久化更新 \texttt{User} 记录，同时立即触发待购清单食材预计消耗天数 $T_{\text{est}}$ 的实时重算，确保人数变动（如 4 人变为 2 人）即时反映至防过期预警。
+\sidebysidefig{figures/act_uc02.png}{figures/swim_uc02.png}{UC-02 居家人数与饮食偏好设置活动图与泳道图}{fig:uc02}
+
+\ucband{（3）UC-03：账号风控、系统参数与字典管理}{Iteration 1}
+系统管理员在管理工作台可执行三类运维操作：封禁/解封异常账号（强制填写不少于 5 字原因，拦截自封禁，解封时同步清零失败登录计数）、热更新全局系统安全与业务参数（$K_{\max}$、$T_{\text{lock}}$、冷藏/冷冻分级预警天数、AI 每日上限等）及维护标准食材保质期与单人日耗速字典。所有合法变更在更新数据库并刷新全局运行时缓存的同时，必须与不可篡改安全审计日志在同一事务中提交，日志写入失败则自动回滚变更。
+\sidebysidefig{figures/act_uc03.png}{figures/swim_uc03.png}{UC-03 账号风控、系统参数与字典管理活动图与泳道图}{fig:uc03}
+
+\newpage
+% ---------- 子系统二 ----------
+\paragraph{二、冰箱库存与临期预警子系统}
+
+\ucband{（4）UC-04：食材入库与消耗状态管理}{Iteration 1}
+普通注册用户可在冰箱页发起手动入库或对在库食材进行消耗/丢弃核销。入库时系统自动查询 \texttt{FoodDictItem} 补齐默认保质期与单人日消耗参考速率，结合用户当前居家人数 $N_{\text{curr}}$ 计算预计消耗天数 $T_{\text{est}}$（高于剩余保质期时弹出温和防过期提醒），落库写入 \texttt{FoodItem} 初始状态并同步记入当月 \texttt{FOOD} 食品支出；做饭扣减或过期丢弃时，系统校验扣减量不超余量，按比例折算消耗/浪费份数与浪费金额写入 \texttt{ConsumptionLog}（记录当时居家人数用于迭代个人耗速），进入终态后停止一切提醒。
+\fullfig{figures/act_uc04.png}{UC-04 食材入库与消耗状态管理活动图}{0.88}{0.32}
+\fullfig{figures/swim_uc04.png}{UC-04 食材入库与消耗状态管理泳道图}{0.92}{0.31}
+
+\newpage
+\ucband{（5）UC-05：小票/账单智能识别与预录入管理}{Iteration 1 / 2}
+针对农贸市场无条码生鲜、生鲜电商订单（Iteration 1 Mock）以及超市纸质购物小票拍照识别（Iteration 2 多模态大模型），本用例严格执行\textbf{“强制预录入隔离 + 双轨分流记账”}架构：任何外部同步或大模型识别结果严禁直接写入冰箱库存，Iteration 2 小票结果须先通过三层防幻觉校验（拦截负值乱码、总额偏差超 5\% 告警、置信度 $<0.85$ 或未命中字典项标黄），再统一进入 \texttt{PreEntryItem} 预录入列表自动分区为“待入冰箱食材”与“餐巾纸等非食材日用品”。用户复核确认后，系统在单一事务中实现双轨落库：生鲜食材入冰箱并累加当月食品账，非食材严禁入冰箱但其消费金额完整计入当月日用账。
+\fullfig{figures/act_uc05.png}{UC-05 小票/账单智能识别与预录入管理活动图}{0.86}{0.34}
+\fullfig{figures/swim_uc05.png}{UC-05 小票/账单智能识别与预录入管理泳道图}{0.92}{0.31}
+
+\newpage
+\ucband{（6）UC-06：临期动态状态迁移与消息提醒}{Iteration 1}
+系统将\textbf{冷藏室、冷冻室与常温区}全部非终态食材纳入按天定时推进的状态机管理。\texttt{ExpiryScheduler} 每日按用户设定时段（默认 09:00，含服务重启漏跑补偿）触发扫描，从 \texttt{SystemConfig} 读取分分区差异化阈值（冷藏/常温默认 3 天/1 天，冷冻室默认 7 天/3 天），逐条重算剩余天数 $D$ 并执行 \texttt{正常使用} $\rightarrow$ \texttt{接近临期} $\rightarrow$ \texttt{临期} $\rightarrow$ \texttt{超期 $N$ 天}（每日递增 $N+1$）的动态迁移与持久化；随后对当日处于 \texttt{临期} 状态的食材按授权情况合并发送 1 次微信订阅消息（失败重试 2 次仍败转站内日志）或展示小程序首页红点横幅与待清理置顶，直至用户核销为终态方终止提醒。
+\fullfig{figures/act_uc06.png}{UC-06 临期动态状态迁移与消息提醒活动图}{0.86}{0.34}
+\fullfig{figures/swim_uc06.png}{UC-06 临期动态状态迁移与消息提醒泳道图}{0.92}{0.31}
+
+\newpage
+% ---------- 子系统三 ----------
+\paragraph{三、菜谱规划与采购清单子系统}
+
+\ucband{（7）UC-07：按现有/临期食材匹配菜谱}{Iteration 1}
+用户进入“今晚吃什么”页面后，系统拉取当前有效在库食材（支持手动指定 1$\sim$3 样急需消耗的临期食材）及个人忌口/过敏原列表；若冰箱为空则引导推荐热门家常菜；否则自动剔除含忌口菜谱，按食材命中率及临期食材 $\times 1.5$ 加权分降序推荐（严格全命中为 0 时自动放宽至仅缺 1$\sim$2 样主料），并支持用户一键将缺失辅料导入采购清单或在做完菜后按菜谱快速扣减对应库存。
+\sidebysidefig{figures/act_uc07.png}{figures/swim_uc07.png}{UC-07 按现有/临期食材匹配菜谱活动图与泳道图}{fig:uc07}
+
+\newpage
+\ucband{（8）UC-08：买前选菜规划与采购清单管理}{Iteration 1}
+为补齐“买前规划—买后入库—临期消耗”双向闭环，用户既可在买菜前直接选定 1$\sim$N 道想做的目标菜谱（如“蚂蚁上树”），由系统自动拆解全部主料与调料、按当前居家人数缩放份量并比对冰箱库存执行“智能扣减已有（仅买缺料）”或“全量生成”，也可从配菜页导缺料或手填待购项。系统合并同名项后实时叠加双重源头防浪费提示：（1）基于当前居家人数与历史人均耗速的预计消耗天数超保质期提醒；（2）上月品类损耗超 20\% 的 0.8 减量建议。针对超市弱网场景支持本地离线缓存勾选，采购完毕一键转入冰箱并补录金额。
+\fullfig{figures/act_uc08.png}{UC-08 买前选菜规划与采购清单管理活动图}{0.86}{0.34}
+\fullfig{figures/swim_uc08.png}{UC-08 买前选菜规划与采购清单管理泳道图}{0.92}{0.31}
+
+\newpage
+\ucband{（9）UC-09：AI 临期智能配菜与方案留存}{Iteration 2}
+用户在配菜页勾选优先消耗的临期食材与最大烹饪时长后发起 AI 智能配菜。系统校验当日调用限额（由 \texttt{SystemConfig} 可配置，默认每日 10 次）未超限后，脱敏拼装食材、当前居家人数、忌口及历史负反馈调用 \texttt{LLMService}；若 8 秒内返回合法结构化菜谱，渲染 1$\sim$3 道创意方案并\textbf{自动持久化保存至 \texttt{AIRecipeRecord}}（杜绝阅后即焚），支持随时回看、复用导缺料、扣减库存与提交好用/不合适反馈；若超时或输出非法格式则自动熔断降级至本地规则匹配（UC-07）。
+\sidebysidefig{figures/act_uc09.png}{figures/swim_uc09.png}{UC-09 AI 临期智能配菜与方案留存活动图与泳道图}{fig:uc09}
+
+\newpage
+% ---------- 子系统四 ----------
+\paragraph{四、消费损耗分析与菜谱社区子系统}
+
+\ucband{（10）UC-10：月度饮食消费与损耗报告}{Iteration 1}
+系统于每月 1 日 02:00 自动归档上月月报，同时支持用户随时查阅本月实时动态快照。报表引擎并行汇总 \texttt{ExpenseRecord}（入库食品支出 $C_{\text{food}}$ 与预录入剔除出的餐巾纸等日用非食材支出 $C_{\text{nonfood}}$）及 \texttt{ConsumptionLog}（消耗/过期份数与折算浪费金额 $C_{\text{waste}}$），在数据非空校验通过后同时核算金额口径（总支出 $C_{\text{total}}$、食品占比 $P_{\text{food}}$、金额浪费率 $W_{\text{cost}}$）与无量纲份数口径（利用率 $U$、单品类损耗率 $L_k$、临期挽救率 $R_{\text{timely}}$、综合得分 $S$），提供可视化图表与明细下钻，并对满足 $L_k>20\%$ 或 $W_{\text{cost},k}>20\%$ 的超标品类输出 0.8 减量系数反哺下月采购清单。
+\fullfig{figures/act_uc10.png}{UC-10 月度饮食消费与损耗报告活动图}{0.86}{0.34}
+\fullfig{figures/swim_uc10.png}{UC-10 月度饮食消费与损耗报告泳道图}{0.92}{0.30}
+
+\newpage
+\ucband{（11）UC-11a：浏览公开菜谱与保鲜常识}{Iteration 1}
+游客与普通注册用户均可进入“发现菜谱”广场按菜名或核心食材检索、按分类标签筛选已发布公开菜谱，或切换至“食材保鲜常识”查看各类食材的冷藏/冷冻保存技巧。若用户点击“按此菜谱生成买菜清单”、收藏或发帖等写操作，权限校验拦截未登录游客并弹窗引导登录，对已登录普通用户则直接放行并联动 UC-08 拆解主料与调料进入买前采购规划。
+\sidebysidefig{figures/act_uc11a.png}{figures/swim_uc11a.png}{UC-11a 浏览公开菜谱与保鲜常识活动图与泳道图}{fig:uc11a}
+
+\ucband{（12）UC-11b：收藏与发布菜谱帖}{Iteration 2}
+已登录的普通注册用户可在公开菜谱详情页执行收藏/取消收藏维护个人菜谱夹；或填写标题（2$\sim$30 字）、原料与用量清单、分步做法及成品图（最多 3 张、单张 $\le 5\text{MB}$）发布原创菜谱帖，经前端与服务端合法性校验后置为 \texttt{待审核} 状态进入管理员队列（被驳回后可修改重提）；发现社区广告或虚假菜谱时可提交 \texttt{ReportTicket} 举报工单。
+\sidebysidefig{figures/act_uc11b.png}{figures/swim_uc11b.png}{UC-11b 收藏与发布菜谱帖活动图与泳道图}{fig:uc11b}
+
+\newpage
+\ucband{（13）UC-12：菜谱内容审核与举报处理}{Iteration 1 / 2}
+内容管理员登录审核工作台后，在 Iteration 1 负责平台官方公开菜谱上架、设为首页精选与保鲜常识维护，在 Iteration 2 扩展处理用户待审核投稿与社区违规举报工单。处理前通过版本号乐观锁防止多管理员并发重复审批；审核通过置为 \texttt{已发布}（或关闭不实举报工单），驳回或下架必须填写不少于 5 字的处理原因，状态落库后自动向原发帖人推送站内审核结果通知。
+\sidebysidefig{figures/act_uc12.png}{figures/swim_uc12.png}{UC-12 菜谱内容审核与举报处理活动图与泳道图}{fig:uc12}
+
+\newpage
+% ============================================================
+\subsubsection{数据建模}
+基于前述 13 个用例的功能模型与泳道职责划分，本节通过领域名词提取与职责归并，分别建立 Iteration 1（13 个核心分析类）与 Iteration 2（演进新增 3 个分析类，共 16 个类）的面向对象分析类图，并给出每个类的详细属性、核心方法及类间关联规约，为后续详细设计与数据库建表提供精确映射基础。
+
+\paragraph{一、Iteration 1 分析类图与核心类规范}
+Iteration 1 聚焦居家食材与消费损耗核心闭环，划分为三层 13 个分析类：顶层为用户认证、参数配置与标准字典层（\texttt{User}、\texttt{WechatAuthService}、\texttt{SystemConfig}、\texttt{FoodDictItem}）；中层为预录入分流、冰箱全分区库存与定时预警层（\texttt{BillImportService}、\texttt{PreEntryItem}、\texttt{FoodItem}、\texttt{ExpiryScheduler}）；底层为双轨账单、消费损耗月报、采购规划与公开菜谱层（\texttt{ExpenseRecord}、\texttt{MonthlyReport}、\texttt{ConsumptionLog}、\texttt{ShoppingItem}、\texttt{Recipe}），如图 \ref{fig:cls_iter1} 所示。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.99\textwidth,height=0.72\textheight,keepaspectratio]{figures/cls_iter1.png}
+  \caption{鲜厨管家分析类图（Iteration 1 · 13 个核心类）}
+  \label{fig:cls_iter1}
+\end{figure}
+
+\newpage
+表 \ref{tab:classes_iter1} 逐类说明 Iteration 1 全部 13 个分析类的职责、核心属性、主要方法及类间协作关系：
+
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.24}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{3.15cm}|>{\raggedright\arraybackslash}p{3.85cm}|>{\raggedright\arraybackslash}p{4.25cm}|>{\raggedright\arraybackslash}p{4.45cm}|}
+\caption{Iteration 1 分析类属性、方法与职责明细表}\label{tab:classes_iter1}\\
+\hline
+\rowcolor{HeaderBg}
+\textbf{分析类名称} & \textbf{关键属性} & \textbf{核心方法} & \textbf{职责与类间关系说明} \\
+\hline
+\endfirsthead
+\hline
+\rowcolor{HeaderBg}
+\textbf{分析类名称} & \textbf{关键属性} & \textbf{核心方法} & \textbf{职责与类间关系说明} \\
+\hline
+\endhead
+\textbf{User}\newline（用户） & \texttt{userId}, \texttt{username}, \texttt{role}, \texttt{householdSize} (1$\sim$10), \texttt{allergies}, \texttt{reminderTime}, \texttt{failedCount}, \texttt{lockUntil}, \texttt{accountStatus} & \texttt{login()}, \texttt{register()}, \texttt{updatePreference()}, \texttt{setHouseholdSize()}, \texttt{banOrUnban()} & 存储账号凭证、角色、居家人数与忌口偏好；依赖 \texttt{WechatAuthService} 与 \texttt{SystemConfig}，与 \texttt{PreEntryItem}、\texttt{FoodItem} 为 $1:0..*$ 拥有关系。 \\
+\hline
+\textbf{WechatAuthService}\newline（微信服务） & \texttt{appId}, \texttt{templateId} & \texttt{code2Session(code)}, \texttt{sendExpireMsg(openId, list)} & 封装微信快捷鉴权与每日临期汇总订阅消息推送，超时 3 秒执行降级或重试 2 次转站内日志。 \\
+\hline
+\textbf{SystemConfig}\newline（系统参数） & \texttt{maxLoginAttempts} ($K_{\max}$), \texttt{lockDurationMinutes} ($T_{\text{lock}}$), \texttt{fridgeNear / UrgentDays}, \texttt{freezerNear / UrgentDays}, \texttt{llmDailyLimit} & \texttt{getParam(key)}, \texttt{updateParam(key, val)}, \texttt{resetDefaults()} & 集中托管全部可配置安全与预警阈值，杜绝硬编码常量；变更时刷新缓存并强制写安全审计日志。 \\
+\hline
+\textbf{FoodDictItem}\newline（标准字典） & \texttt{dictId}, \texttt{stdName}, \texttt{itemType} (食材/非食材), \texttt{category}, \texttt{fridge / freezerDays}, \texttt{dailyRatePerPerson} & \texttt{matchByName(raw)}, \texttt{getDefaultShelfLife(zone)}, \texttt{saveDictItem()} & 提供常见食材默认冷藏/冷冻保质期、单人日消耗参考基准及非食材日用品（餐巾纸等）分类关键词。 \\
+\hline
+\textbf{BillImportService}\newline（账单模拟） & \texttt{mockEndpoint}, \texttt{timeoutSec} (3s) & \texttt{queryBarcode(ean13)}, \texttt{syncPaymentBill(json)}, \texttt{parseGroceryOrder(json)} & 封装 13 位 EAN 条码查询、无条码菜场买菜支付账单与生鲜订单模拟同步，输出全部送入 \texttt{PreEntryItem}。 \\
+\hline
+\textbf{PreEntryItem}\newline（预录入项） & \texttt{preId}, \texttt{rawName}, \texttt{itemType} (FOOD / NON\_FOOD), \texttt{quantity}, \texttt{price}, \texttt{processStatus} & \texttt{autoClassify()}, \texttt{switchItemType()}, \texttt{confirmSplitSave()} & 强制预录入隔离缓冲层：按字典初分食材与日用品，经用户复核后在事务内双轨分流至 \texttt{FoodItem} 与 \texttt{ExpenseRecord}。 \\
+\hline
+\textbf{FoodItem}\newline（冰箱食材） & \texttt{foodId}, \texttt{name}, \texttt{category}, \texttt{storageZone} (冷藏/冷冻/常温), \texttt{quantity / unit}, \texttt{price}, \texttt{expireDate}, \texttt{status}, \texttt{overdueDays} & \texttt{calcRemainDays()}, \texttt{transitStatus(cfg)}, \texttt{consume(qty, ppl)}, \texttt{markDiscarded()} & 冰箱全分区库存核心实体；支持按天动态状态迁移（正常$\rightarrow$接近临期$\rightarrow$临期$\rightarrow$超期 $N$ 天$\rightarrow$终态），与 \texttt{ConsumptionLog} 为 $1:0..*$ 关系。 \\
+\hline
+\textbf{ExpiryScheduler}\newline（定时调度） & \texttt{cronSchedule} & \texttt{scanActiveFoods()}, \texttt{updateOverdueCount()}, \texttt{triggerDailyAlerts()} & 每日按提醒时段扫描冷藏/冷冻/常温全分区非终态食材（含重启漏跑补偿），驱动状态迁移并触发微信汇总提醒。 \\
+\hline
+\textbf{ExpenseRecord}\newline（消费账单） & \texttt{expenseId}, \texttt{expenseType} (FOOD / NON\_FOOD), \texttt{category}, \texttt{amount}, \texttt{purchaseDate} & \texttt{recordExpense()}, \texttt{sumByMonth(ym)} & 双轨家庭消费账本：完整保留入库食品支出与剔除出冰箱的餐巾纸等日用非食材支出，供月报汇总。 \\
+\hline
+\textbf{ConsumptionLog}\newline（流转流水） & \texttt{logId}, \texttt{actionType} (CONSUME / WASTE), \texttt{portionRatio}, \texttt{wasteAmount}, \texttt{usedDays}, \texttt{householdSize} & \texttt{logFlow()}, \texttt{calcPerPersonRate(name)} & 记录每次部分/全部消耗与过期丢弃的份数、浪费金额及当时居家人数，既支撑月报损耗核算又动态更新人均耗速 $\bar{v}_i$。 \\
+\hline
+\textbf{MonthlyReport}\newline（消费损耗报） & \texttt{reportMonth}, \texttt{total / food / nonFoodCost}, \texttt{wasteCost / wasteRate}, \texttt{utilRate(U)}, \texttt{timelyRate}, \texttt{score(S)} & \texttt{generateMonthly()}, \texttt{calcCategoryLoss(k)}, \texttt{pushReduceAdvice()} & 按自然月归档与实时快照核算家庭总花销、浪费率与综合得分，并将超标品类 0.8 减量系数反哺至 \texttt{ShoppingItem}。 \\
+\hline
+\textbf{ShoppingItem}\newline（采购清单） & \texttt{itemId}, \texttt{ingredientName}, \texttt{quantity}, \texttt{estimatedDays}, \texttt{reduceSuggest}, \texttt{buyStatus} & \texttt{genFromRecipes(list)}, \texttt{checkRateWarning(ppl)}, \texttt{convertToFridge()} & 承载买前选菜拆解清单与离线勾选；实时比对冰箱已有库存、叠加人数耗速预警与月报减量建议，支持一键转入冰箱。 \\
+\hline
+\textbf{Recipe}\newline（公开菜谱） & \texttt{recipeId}, \texttt{title}, \texttt{ingredients}, \texttt{steps}, \texttt{auditStatus}, \texttt{isFeatured} & \texttt{matchByFridge(foods)}, \texttt{extractIngredients()}, \texttt{publishOrFeature()} & 维护公开菜谱库与保鲜常识；支持“按库存临期 $\times 1.5$ 加权匹配”与“买前先选菜反向拆解主料调料”双向能力。 \\
+\hline
+\end{longtable}
+\end{center}
+
+\newpage
+\paragraph{二、Iteration 2 分析类图演进}
+在 Iteration 1 稳定闭环的基础上，Iteration 2 面向“多模态小票识别、AI 智能配菜持久化留存、用户原创菜谱社区治理”三项增量能力，在类图底部平滑扩展 3 个分析类（图 \ref{fig:cls_iter2} 中琥珀色高亮部分），原有 13 个核心类结构保持高度稳定，体现了良好的开闭原则与松耦合设计。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.99\textwidth,height=0.76\textheight,keepaspectratio]{figures/cls_iter2.png}
+  \caption{鲜厨管家分析类图（Iteration 2 演进 · 共 16 个分析类）}
+  \label{fig:cls_iter2}
+\end{figure}
+
+\newpage
+表 \ref{tab:classes_iter2} 说明 Iteration 2 新增 3 个分析类及 \texttt{Recipe} 类的演进扩展：
+
+\begin{table}[H]
+\centering
+\caption{Iteration 2 新增与演进分析类说明表}
+\label{tab:classes_iter2}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.26}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.9cm}|>{\raggedright\arraybackslash}p{3.9cm}|>{\raggedright\arraybackslash}p{3.7cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\rowcolor{HeaderBg}
+\textbf{分析类名称} & \textbf{新增/扩展属性} & \textbf{核心方法} & \textbf{Iteration 2 演进职责与依赖关系} \\
+\hline
+\textbf{LLMService}\newline（大模型接口） & \texttt{mode} (MOCK / API), \texttt{timeoutSec} (8s) & \texttt{recognizeReceipt(img)}, \texttt{generateRecipes(ctx)} & 统一适配本地 Mock 与开放多模态大模型接口；向 \texttt{PreEntryItem} 输出待防幻觉校验的小票候选条目，向 \texttt{AIRecipeRecord} 输出结构化创意菜谱。 \\
+\hline
+\textbf{AIRecipeRecord}\newline（AI 配菜留存） & \texttt{recordId}, \texttt{inputUrgentSnapshot}, \texttt{householdSize}, \texttt{recipesJson}, \texttt{feedback} (好用/不合适) & \texttt{saveHistory()}, \texttt{reuseToShopping()}, \texttt{submitFeedback(tag)} & 持久化保存每次 AI 临期配菜的输入快照、人数与推荐方案（绝不阅后即焚），支持历史回看、一键复用导缺料至 \texttt{ShoppingItem} 及负反馈闭环优化。 \\
+\hline
+\textbf{ReportTicket}\newline（社区举报工单） & \texttt{ticketId}, \texttt{reporterId}, \texttt{reason}, \texttt{ticketStatus}, \texttt{handleNote} & \texttt{submitReport()}, \texttt{handleTakedown(note)} & 与 \texttt{Recipe} 为 $0..*:1$ 关联，承载用户社区违规举报工单及内容管理员核实下架/驳回记录（强制原因 $\ge 5$ 字）。 \\
+\hline
+\textbf{Recipe}\newline（演进扩展） & 扩展作者编号、投稿配图列表（$\le 3$ 张）与驳回原因字段 & 新增 \texttt{submitUserRecipe()}, \texttt{auditOrTakedown()} & 由 Iteration 1 仅运营上架扩展为支持普通用户原创投稿、驳回修改重提与违规举报下架的全周期社区实体。 \\
+\hline
+\end{tabularx}
+\end{table}
+
+\newpage
+% ============================================================
+\subsubsection{行为建模}
+行为建模从\textbf{对象内部状态演化（状态图）}与\textbf{跨对象时间序列消息协作（时序图）}两个维度刻画系统动态行为，确保每条状态迁移均可直接映射为服务端状态位、定时任务或事务校验逻辑。
+
+\paragraph{一、核心实体生命周期状态图（5 张）}
+区别于将“增删改查菜单项”误作状态的常见误区，本文档严格选取系统中具备真实多阶段状态流转与明确守护条件（Guard）的 5 个核心业务实体构建 UML 状态机图：
+
+\textbf{（1）\texttt{FoodItem}（冰箱食材）生命周期动态状态图}：完整覆盖冷藏室、冷冻室与常温区全分区食材。入库后进入 \texttt{正常使用}，每日由 \texttt{ExpiryScheduler} 根据剩余天数 $D$ 与对应分区可配置阈值 $(T_{\text{near}}, T_{\text{urgent}})$ 自动推进至 \texttt{接近临期}、\texttt{临期} 及 \texttt{超期 $N$ 天}（超期后每日自循环执行 $N_{\text{over}}\!+\!+$）；用户在任意在库状态点击核销或抛弃后迁入终态 \texttt{已消耗} 或 \texttt{已丢弃}，立即终止后续提醒。
+\fullfig{figures/state_fooditem.png}{FoodItem（冰箱食材）全分区动态生命周期状态图}{0.95}{0.32}
+
+\textbf{（2）\texttt{PreEntryItem}（预录入条目）防幻觉校验与分流状态图}：刻画支付账单同步及 Iteration 2 小票大模型识别条目的隔离流转。未通过三层防幻觉校验（置信度 $<0.85$、总额偏差 $>5\%$ 或未命中标准字典）的条目先迁入 \texttt{待人工复核（标黄）}，经用户修正后进入 \texttt{待用户确认}，最终按商品属性分流至 \texttt{已入冰箱 + 记食品账}、\texttt{剔除冰箱·仅记日用账} 或 \texttt{已删除} 三类终态。
+\fullfig{figures/state_preentry.png}{PreEntryItem（预录入条目）防幻觉校验与双轨分流状态图}{0.94}{0.28}
+
+\textbf{（3）\texttt{User}（用户账号）安全认证与参数化风控状态图}：刻画账号从 \texttt{未注册} 建号进入 \texttt{正常状态} 后的安全风控流转。连续输错密码达到当前配置参数 $K_{\max}$ 次后自动迁入 \texttt{临时锁定}，持续 $T_{\text{lock}}$ 分钟到期自动解锁恢复正常；若触发违规由系统管理员迁入 \texttt{管理员封禁}，解封时同步清零失败计数并写审计日志。
+\fullfig{figures/state_user.png}{User（用户账号）安全认证与参数化风控状态图}{0.90}{0.26}
+
+\textbf{（4）\texttt{ShoppingItem}（采购清单项）全周期状态图}：刻画待购食材由买前选菜拆解或手动添加进入 \texttt{待采购}（叠加人数耗速与月报减量提示），在超市弱网环境下离线勾选为 \texttt{已购待入库}，采购归来点击一键入库后迁入 \texttt{已转入冰箱}，或随时左滑迁入 \texttt{已移除} 终态。
+\fullfig{figures/state_shopping.png}{ShoppingItem（采购清单项）全周期状态图}{0.88}{0.25}
+
+\textbf{（5）\texttt{Recipe}（社区公开菜谱）发布与审核状态图}：刻画菜谱从 \texttt{编辑草稿} 提交进入 \texttt{待审核} 队列后的内容治理流转。审核通过迁入 \texttt{已发布}（全员可见并可设精选），驳回后迁入 \texttt{已驳回}（附原因通知作者并支持修改重提返回 \texttt{待审核}）；Iteration 2 中若经社区举报核实违规，则由 \texttt{已发布} 迁入 \texttt{已下架}。
+\fullfig{figures/state_recipe.png}{Recipe（社区公开菜谱）发布与审核状态图（含 Iteration 2 举报下架）}{0.92}{0.27}
+
+\newpage
+\paragraph{二、全部 13 个用例 UML 2.5 标准时序图}
+以下按 4 大子系统依次给出全部 13 个用例的时序图。各图严格采用标准 UML 2.5 组合片段：\texttt{alt} 表示互斥条件分支、\texttt{opt} 表示可选触发流程、\texttt{loop} 表示循环遍历操作，同步消息用实线实心箭头、返回消息用虚线开口箭头表示，杜绝在互斥分支中误用并行片段 \texttt{par}。
+
+% --- 子系统一 时序图 ---
+\ucband{时序图 1：UC-01 注册与账号登录}{Iteration 1}
+展示“账号密码/新用户注册”与“微信快捷登录”两类互斥分支（\texttt{alt}），以及连续错达可配阈值 $K_{\max}$ 触发锁定 $T_{\text{lock}}$ 分钟的可选片段（\texttt{opt}）。
+\fullfig{figures/seq_uc01.png}{UC-01 注册与账号登录时序图}{0.95}{0.39}
+
+\ucband{时序图 2：UC-02 居家人数与饮食偏好设置}{Iteration 1}
+展示用户调整偏好后的前后端校验持久化流程，以及当居家人数发生变化（如 4 人切换为 2 人）时实时重算待购食材预计消耗天数 $T_{\text{est}}$ 的联动片段（\texttt{opt}）。
+\fullfig{figures/seq_uc02.png}{UC-02 居家人数与饮食偏好设置时序图}{0.90}{0.34}
+
+\newpage
+\ucband{时序图 3：UC-03 账号风控、系统参数与字典管理}{Iteration 1}
+展示系统管理员封禁/解封账号与热更新全局参数/食材字典两类分支（\texttt{alt}），以及审计日志写入失败时自动触发事务回滚以保障一致性的容错机制（\texttt{opt}）。
+\fullfig{figures/seq_uc03.png}{UC-03 账号风控、系统参数与字典管理时序图}{0.95}{0.38}
+
+% --- 子系统二 时序图 ---
+\ucband{时序图 4：UC-04 食材入库与消耗状态管理}{Iteration 1}
+展示手动入库（查字典补保质期、算人数耗速 $T_{\text{est}}$、落库存并同步记当月食品账）与部分扣减/过期丢弃核销（折算份数浪费额并刷新历史耗速）两大互斥流程（\texttt{alt}）。
+\fullfig{figures/seq_uc04.png}{UC-04 食材入库与消耗状态管理时序图}{0.92}{0.39}
+
+\newpage
+\ucband{时序图 5：UC-05 小票/账单智能识别与预录入管理}{Iteration 1 / 2}
+完整呈现 Iteration 1 扫码/无条码账单同步与 Iteration 2 纸质小票多模态识别（含三层防幻觉校验）两类接入分支（\texttt{alt}），以及用户确认后事务循环（\texttt{loop}）内嵌食材与餐巾纸等非食材双轨分流落库（\texttt{alt}）的核心交互。
+\fullfig{figures/seq_uc05.png}{UC-05 小票/账单智能识别与预录入管理时序图}{0.88}{0.36}
+
+\ucband{时序图 6：UC-06 临期动态状态迁移与消息提醒}{Iteration 1}
+呈现 \texttt{ExpiryScheduler} 每日 09:00 触发（含重启补偿）后读取分分区可配置阈值，循环（\texttt{loop}）扫描冷藏/冷冻/常温全分区食材执行状态位迁移，并按用户微信订阅授权状态执行合并推送或站内横幅（\texttt{alt}）的完整时序。
+\fullfig{figures/seq_uc06.png}{UC-06 临期动态状态迁移与消息提醒时序图}{0.88}{0.31}
+
+\newpage
+% --- 子系统三 时序图 ---
+\ucband{时序图 7：UC-07 按现有/临期食材匹配菜谱}{Iteration 1}
+呈现加载在库/临期清单与个人忌口、执行临期 $\times 1.5$ 加权匹配排序，以及用户按需触发缺失辅料导采购清单或做完扣减库存的可选闭环联动（\texttt{opt}）。
+\fullfig{figures/seq_uc07.png}{UC-07 按现有/临期食材匹配菜谱时序图}{0.90}{0.35}
+
+\ucband{时序图 8：UC-08 买前选菜规划与采购清单管理}{Iteration 1}
+呈现“买前选菜反向拆解主料调料（如蚂蚁上树）”与“缺料导入/手动添加”两类清单生成分支（\texttt{alt}），随后比对冰箱已有库存、查询人均耗速与月报减量系数生成双防浪费提示，并支持超市离线勾选后一键入库（\texttt{opt}）。
+\fullfig{figures/seq_uc08.png}{UC-08 买前选菜规划与采购清单管理时序图}{0.94}{0.43}
+
+\newpage
+\ucband{时序图 9：UC-09 AI 临期智能配菜与方案留存}{Iteration 2}
+呈现校验当日调用限额、脱敏调用 \texttt{LLMService}，并在 8 秒阈值下区分“成功生成并自动持久化保存至 \texttt{AIRecipeRecord}”与“超时或格式非法自动降级至本地匹配（UC-07）”的容错分支（\texttt{alt}）。
+\fullfig{figures/seq_uc09.png}{UC-09 AI 临期智能配菜与方案留存时序图}{0.92}{0.38}
+
+% --- 子系统四 时序图 ---
+\ucband{时序图 10：UC-10 月度饮食消费与损耗报告}{Iteration 1}
+呈现按自然月并行拉取双轨消费账（$C_{\text{food}}$、$C_{\text{nonfood}}$）与消耗丢弃流水（$C_{\text{waste}}$），统一核算金额与份数双口径指标，并在存在超标品类（$L_k>20\%$ 或金额浪费率 $>20\%$）时将 0.8 减量系数反哺写入采购清单策略（\texttt{opt}）。
+\fullfig{figures/seq_uc10.png}{UC-10 月度饮食消费与损耗报告时序图}{0.96}{0.39}
+
+\newpage
+\ucband{时序图 11：UC-11a 浏览公开菜谱与保鲜常识}{Iteration 1}
+呈现公开菜谱检索与保鲜常识查看流程，以及用户触发“按此菜谱生成买菜清单”时对未登录游客拦截引导登录、对注册用户放行联动 UC-08 的权限判定分支（\texttt{alt}）。
+\fullfig{figures/seq_uc11a.png}{UC-11a 浏览公开菜谱与保鲜常识时序图}{0.90}{0.34}
+
+\ucband{时序图 12：UC-11b 收藏与发布菜谱帖}{Iteration 2}
+呈现已登录普通用户在社区中执行收藏夹维护、原创菜谱投稿（含单图 $\le 5\text{MB}$ 与 $\le 3$ 张校验，提交置 \texttt{待审核}）及违规菜谱提交举报工单三类互斥操作（\texttt{alt}）。
+\fullfig{figures/seq_uc11b.png}{UC-11b 收藏与发布菜谱帖时序图}{0.86}{0.38}
+
+\newpage
+\ucband{时序图 13：UC-12 菜谱内容审核与举报处理}{Iteration 1 / 2}
+呈现内容管理员拉取官方上架或用户投稿/举报队列（含并发乐观锁校验），并按合规通过（置 \texttt{已发布} 或关闭不实工单）与违规驳回/下架（强制填写 $\ge 5$ 字原因并通知原发帖作者）执行裁决的分支时序（\texttt{alt}）。
+\fullfig{figures/seq_uc12.png}{UC-12 菜谱内容审核与举报处理时序图}{0.92}{0.38}
+
+% ============================================================
+\section{非功能需求}
+
+\subsection{性能要求}
+
+\subsubsection{精度}
+为确保家庭消费账单金额无浮点舍入误差、跨单位损耗率与人数耗速预估可准确复现，系统对关键输入与输出数据的数值精度作如下统一规定（表 \ref{tab:precision}）：
+
+\begin{table}[H]
+\centering
+\caption{鲜厨管家输入与输出核心数据精度要求表}
+\label{tab:precision}
+\small
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{|p{3.0cm}|p{2.3cm}|p{2.6cm}|X|}
+\hline
+\rowcolor{HeaderBg}
+\textbf{数据类别} & \textbf{存储与计算类型} & \textbf{精度与舍入要求} & \textbf{业务约束与说明} \\
+\hline
+\textbf{消费与浪费金额} & 定点十进制数（BigDecimal） & 精确至小数点后 2 位（0.01 元），四舍五入 & 涵盖入库单价、小票总额、食品/日用分账支出（$C_{\text{food}}, C_{\text{nonfood}}, C_{\text{total}}$）与过期折算浪费金额 $C_{\text{waste}}$，严禁使用二进制浮点数累加。 \\
+\hline
+\textbf{食材与采购数量} & 十进制数值 & 支持小数点后 2 位（如 0.5 斤、250.00 g） & 范围 $0 < \text{qty} \le 99999$，兼容克、毫升、个、瓶、盒等常见居家计量单位。 \\
+\hline
+\textbf{日期、余天与超期} & 日期 / 整型 & 日期至天（YYYY-MM-DD）；天数精确至 1 天 & 剩余天数 $D$ 与超期天数 $N_{\text{over}}$ 按用户本地自然日零点对齐计算；每日提醒时间精确至分钟（HH:mm）。 \\
+\hline
+\textbf{耗速与预计天数} & 双精度浮点计算，展示保留 1 位 & 预计消耗天数 $T_{\text{est}}$ 展示精确至 0.5 天或 0.1 天 & 历史人均日耗速 $\bar{v}_i$ 与 $T_{\text{est}} = Q_{\text{buy}}/(N_{\text{curr}}\cdot \bar{v}_i)$ 内部保留 4 位小数，面向用户提示取整或保留 1 位小数增强可读性。 \\
+\hline
+\textbf{月报比率与得分} & 百分比 / 数值 & 占比与浪费率精确至 0.1\%；综合得分 $S$ 保留 1 位小数 & 涵盖 $P_{\text{food}}, W_{\text{cost}}, U, L_k, R_{\text{timely}} \in [0, 1]$ 及得分 $S \in [0, 100]$；当分母为 0 时直接跳过除法并友好提示。 \\
+\hline
+\textbf{大模型识别置信度} & 浮点数值 & 区间 $[0.00, 1.00]$，精确至 0.01 & 置信度 $< 0.85$ 的小票识别条目自动触发防幻觉标黄，强制用户人工复核确认。 \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsubsection{时间特性要求与开源压测验收方案}
+系统各项核心业务响应时间、并发容量及容错重试时限要求见表 \ref{tab:time_perf}。根据需求答辩评审意见，\textbf{全部性能与并发指标均须在系统实现与验收阶段使用开源压力测试工具（如 Apache JMeter、Locust 或 k6）在对应部署环境下执行实际并发压测验证}，不得仅停留在纸面估算，须输出包含并发线程数、吞吐量（TPS）、平均/P95/P99 响应时间及错误率的实测压测报告作为答辩验收依据。
+
+\begin{table}[H]
+\centering
+\caption{时间特性指标与开源压测验收方案汇总表}
+\label{tab:time_perf}
+\small
+\renewcommand{\arraystretch}{1.24}
+\begin{tabularx}{\textwidth}{|p{2.9cm}|p{2.7cm}|p{2.6cm}|X|}
+\hline
+\rowcolor{HeaderBg}
+\textbf{业务场景 / 指标项} & \textbf{平均响应 / 目标} & \textbf{P95 / 上限约束} & \textbf{开源压测脚本场景与验收口径（JMeter / Locust / k6）} \\
+\hline
+\textbf{常规业务接口}（库存 CRUD、预录入确认、采购清单） & $\le 1.5\text{s}$ & P95 $\le 2.5\text{s}$ & 200 并发虚拟用户持续施压 5 分钟（混合读写比 7:3），单用户压测集含 500 条在库食材与 1000 条月度账单，要求错误率 $< 1\%$、TPS $\ge 80$。 \\
+\hline
+\textbf{本地菜谱匹配与月报查询}（UC-07 / UC-10） & $\le 1.5\text{s}$ & P95 $\le 2.5\text{s}$ & 200 并发下同时执行忌口过滤、临期 $\times 1.5$ 加权排序及当月消费损耗实时聚合，验证数据库索引与缓存命中效果，错误率 $< 1\%$。 \\
+\hline
+\textbf{条码与账单同步接口}（UC-05 Mock） & $\le 1.8\text{s}$ & 硬超时阈值 $3.0\text{s}$ & 模拟上游延时注入（$>3\text{s}$），验证熔断拦截与自动降级至手动入库表单，不阻断记账主流程。 \\
+\hline
+\textbf{微信认证与订阅推送}（UC-01 / UC-06） & $\le 1.5\text{s}$ & 硬超时 $3.0\text{s}$；失败 5s 内重试 2 次 & 模拟推送超时故障，验证 2 次自动重试与失败后无缝转为站内红点预警及告警日志落盘。 \\
+\hline
+\textbf{多模态小票识别与 AI 配菜}（Iter 2） & $\le 5.0\text{s}$ & 硬超时阈值 $8.0\text{s}$ & 压测并发限流与每日调用配额拦截（默认 10 次/日）；注入 $>8\text{s}$ 延迟与非法输出，验证 100\% 触发三层防幻觉拦截或降级 UC-07 本地匹配。 \\
+\hline
+\textbf{定时临期状态迁移任务}（UC-06） & 1000 活跃用户批处理 $\le 30\text{s}$ & 服务重启后 5 分钟内完成漏跑补偿 & 通过模拟日历时钟推进测试冷藏（3/1 天）与冷冻（7/3 天）全状态链迁移准确率 100\%。 \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsubsection{输入输出数据要求}
+系统输入与输出均采用标准化结构约束与前置校验，避免非法脏数据污染冰箱库存或消费账本，具体数据格式、范围与示例见表 \ref{tab:io_spec}。
+
+\begin{table}[H]
+\centering
+\caption{系统输入与输出数据类型、格式及校验范围规范表}
+\label{tab:io_spec}
+\small
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{|p{1.2cm}|p{2.4cm}|p{2.3cm}|p{3.6cm}|X|}
+\hline
+\rowcolor{HeaderBg}
+\textbf{方向} & \textbf{数据类别} & \textbf{媒体 / 协议格式} & \textbf{合法范围与精度} & \textbf{校验要求与典型示例} \\
+\hline
+\multirow{5}{*}{输入}
+ & 账号与文本类（用户名、食材名、忌口、原因） & UTF-8 字符串 & 用户名 4$\sim$16 位（字母/数字/下划线）；密码 8$\sim$20 位（含大小写+数字）；食材名 1$\sim$20 字；封禁/驳回原因 $\ge 5$ 字 & 前端实时拦截空串、越界与 XSS 特殊标签，自定义忌口经敏感词过滤；示例：“巴氏鲜奶”、“香菜”。 \\
+\cline{2-5}
+ & 数值与金额类（人数、数量、金额） & 整型 / 定点小数 & 居家人数 $1\sim 10$ 整数；数量 $(0, 99999]$；金额 $[0, 99999]$ 精确到 0.01 元 & 拦截负值、零数量与超上限值；示例：人数“2”、数量“950.00 ml”、金额“19.80 元”。 \\
+\cline{2-5}
+ & 日期与时间类 & ISO 日期 / 24h 时间 & 日期 \texttt{YYYY-MM-DD}（购买日 $\le$ 当日且过期日 $>$ 购买日）；提醒时间 \texttt{HH:mm} & 精确至日与分钟；示例：购买日“2026-12-01”、过期日“2026-12-07”、提醒“09:00”。 \\
+\cline{2-5}
+ & 条码与模拟账单 & 13 位数字串 / 结构化数组 & EAN-13 严格 13 位纯数字；账单明细单笔 $\le 200$ 项 & 渠道枚举为“支付账单模拟/生鲜订单模拟”，单品含原始名、数量、单位与金额。 \\
+\cline{2-5}
+ & 图像文件（小票与菜谱图） & JPG / PNG 图像 & 小票单张 $\le 5\text{MB}$；原创菜谱最多 3 张且单张 $\le 5\text{MB}$ & 校验真实文件魔数防伪装后缀，建议分辨率不超过 $3000\times 3000\text{px}$。 \\
+\hline
+\multirow{5}{*}{输出}
+ & 库存与预警状态响应 & HTTPS 结构化数据 & 含分区枚举、剩余天数 $D$、超期天数 $N_{\text{over}}$ 与 4 级色彩态 & 状态位与数据库强一致；示例：“冷藏 · 巴氏鲜奶 · 临期（红，余 1 天）”。 \\
+\cline{2-5}
+ & 预录入防幻觉分流列表 & 结构化分区列表 & 区分生鲜食材区与非食材日用区；标黄位置信度 $<0.85$ & 含总额偏差 $>5\%$ 提示标识；示例：“餐巾纸 3 提，24.90 元（日用品，不入冰箱）”。 \\
+\cline{2-5}
+ & 菜谱匹配与 AI 留存方案 & 结构化菜谱数组 & 1$\sim$3 道菜名、预计时长、在库命中项、缺料清单与分步做法 & 同步返回留存记录编号，支持后续随时拉取历史列表与复用导缺料。 \\
+\cline{2-5}
+ & 月度消费损耗报告与图表 & 结构化汇总 + 前端矢量渲染图 & 金额精度 0.01 元、比率 0.1\%、综合得分 $S \in [0,100]$ & 输出食品 vs 日用消费饼图、品类损耗柱状图、Top 3 与减量建议；示例：“总花销 5000.00 元（食品 3000.00 元，日用 2000.00 元）”。 \\
+\cline{2-5}
+ & 状态与异常降级回执 & 统一错误码与中文提示 & 预定义业务状态码（成功 / 参数越界 / 锁定时长 / 外部超时降级） & 禁止暴露后端堆栈或数据库字段名；示例：“智能推荐服务繁忙，已为您切换本地推荐结果”。 \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{数据管理能力要求}
+系统需支持中长期持续稳定运行，按照单用户“每年入库约 360 批食材、年消费账单约 450 条、月报 12 份、AI 配菜留存约 120 条、上传小票/菜谱图约 60 张（压缩后均值约 400 KB）”的典型居家高频画像，以初期 1,000 名活跃用户、3 年内扩展至 10,000 名活跃用户（含冗余索引与每日增量备份空间系数 $1.5\times$）为基准，表 \ref{tab:storage} 给出结构化数据库与对象存储的容量规划：
+
+\begin{table}[H]
+\centering
+\caption{系统数据实体初期（1,000 用户）与 3 年（10,000 用户）存储容量估算表}
+\label{tab:storage}
+\small
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{|p{3.0cm}|p{2.1cm}|p{2.6cm}|p{2.5cm}|X|}
+\hline
+\rowcolor{HeaderBg}
+\textbf{数据表 / 存储对象} & \textbf{单条均值大小} & \textbf{初期年增量（1k 用户）} & \textbf{3 年累计（10k 用户）} & \textbf{索引与生命周期管理策略} \\
+\hline
+用户账号、偏好与系统参数字典 & $\approx 1.2\text{ KB}$ & $\approx 1.5\text{ MB}$ & $\approx 15\text{ MB}$ & 用户名与 OpenID 建唯一索引；全局参数常驻内存缓存，变更即时失效刷新。 \\
+\hline
+冰箱食材库存与预录入明细 & $\approx 0.8\text{ KB}$ & $\approx 300\text{ MB}$ & $\approx 8.8\text{ GB}$ & 按（用户 ID, 状态位, 过期日）建联合索引；预录入已确认记录保留 180 天后归档。 \\
+\hline
+双轨消费账单与流转耗速流水 & $\approx 0.5\text{ KB}$ & $\approx 420\text{ MB}$ & $\approx 12.6\text{ GB}$ & 按（用户 ID, 账单月, 食品/日用类型）建索引，支撑月报毫秒级聚合与下钻。 \\
+\hline
+月度消费损耗归档报告 & $\approx 4.0\text{ KB}$ & $\approx 48\text{ MB}$ & $\approx 1.4\text{ GB}$ & 每月 1 日 02:00 定时固化上月快照，避免重复扫描历史大表。 \\
+\hline
+公开菜谱、AI 配菜留存与举报工单 & $\approx 6.0\text{ KB}$ & $\approx 750\text{ MB}$ & $\approx 21.5\text{ GB}$ & 菜谱建全文与分类索引；AI 配菜留存按用户与生成时间倒序分页读取。 \\
+\hline
+安全审计与推送告警日志 & $\approx 0.6\text{ KB}$ & $\approx 180\text{ MB}$ & $\approx 5.2\text{ GB}$ & 追加只读不可篡改存储，保留天数按系统参数配置（默认 $\ge 90$ 天）到期冷归档。 \\
+\hline
+小票识别与菜谱配图（对象存储） & $\approx 400\text{ KB}$ & $\approx 24\text{ GB}$ & $\approx 720\text{ GB}$ & 接入云对象存储（OSS/COS）并开启压缩与 CDN 缓存；小票原图识别确认 30 天后可按策略清理。 \\
+\hline
+\textbf{合计（含 $1.5\times$ 冗余备份）} & --- & \textbf{关系库 $\approx 2.6\text{ GB}$\newline 对象存储 $\approx 36\text{ GB}$} & \textbf{关系库 $\approx 75\text{ GB}$\newline 对象存储 $\approx 1.1\text{ TB}$} & 数据库磁盘建议起步 50 GB SSD、3 年扩容至 200 GB SSD；每日凌晨 03:00 自动全量/增量备份。 \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{安全及保密性要求}
+\begin{enumerate}
+  \item \textbf{参数化身份认证与防暴力破解}：用户密码须满足 8$\sim$20 位且同时包含大小写字母与数字，服务端采用加盐不可逆哈希算法（如 BCrypt / Argon2）加密存储，严禁明文落盘与日志打印。登录连续失败最大允许次数 $K_{\max}$（默认 5 次，可配范围 3$\sim$10 次）与锁定时长 $T_{\text{lock}}$（默认 15 分钟，可配范围 5$\sim$120 分钟）严格从 \texttt{SystemConfig} 读取，支持系统管理员动态调整，防范针对个人家庭账本的口令撞库攻击。
+  \item \textbf{传输加密与会话安全}：小程序前端、管理工作台与后端服务及所有外部接口之间的通信全程强制启用 HTTPS（TLS 1.2 及以上协议），防止明文窃听与中间人篡改；登录令牌设置合理过期时间与失效注销机制，账号被管理员封禁后立即吊销既有在线会话。
+  \item \textbf{严格角色权限隔离（RBAC）与越权防护}：服务端在每一个写/读接口层强制校验当前会话角色与资源归属权（水平与垂直越权双重防护）：普通注册用户仅可操作本人 \texttt{userId} 下的冰箱库存、预录入项、消费账单与 AI 历史记录；内容管理员严禁访问任何用户的私人库存与消费报表；系统管理员仅操作风控、系统参数与全局字典，且禁止封禁自身账号。
+  \item \textbf{注入防护与大模型内容安全}：后端数据库访问统一使用参数化预编译语句杜绝 SQL 注入，用户提交的菜谱步骤、忌口词与举报内容实施 HTML/脚本转义与敏感词校验防范 XSS 与 CSRF；调用外部多模态大模型时仅传递脱敏后的小票图像与食材/人数/忌口列表，严禁外泄用户手机号、账号名或 OpenID，并对大模型输出强制执行三层防幻觉校验与预录入隔离。
+  \item \textbf{不可篡改审计与容灾恢复}：异常登录尝试、账号封禁/解封、全局参数调整及保质期字典维护必须强制写入安全审计日志（保留天数可配，默认不少于 90 天）；系统每日凌晨自动备份数据库，并定期演练数据恢复，保障全年可用率 $\ge 99.5\%$。
+\end{enumerate}
+
+\subsection{灵活性要求}
+\begin{itemize}
+  \item \textbf{业务参数动态热配}：安全锁定阈值、冷藏/冷冻分级预警天数、AI 每日调用上限及食材标准保质期/单人日耗速均可通过管理工作台实时修改并立即生效，无需重启服务或重新发版小程序。
+  \item \textbf{多入口操作灵活}：支持买前选菜与买后入库双入口并行；居家用餐人数既可在个人中心设置，也可在冰箱首页与采购清单顶部一键快捷切换并实时刷新全部耗速预警。
+  \item \textbf{多端兼容与弱网脱机运行}：界面响应式适配不同分辨率的 iOS 与 Android 智能手机及常见微信基础库版本；在地下超市、菜市场等弱网/无网环境下，采购清单自动切换至本地离线缓存供查看与勾选，联网后平滑增量同步。
+  \item \textbf{外部接口可插拔与架构可扩展}：微信服务、条码/支付账单服务与多模态大模型均通过独立适配器解耦，后续无需改动核心领域模型即可由 Mock 模拟平滑切换为真实商业接口；库存实体预留家庭空间标识字段，支持未来演进为家庭多人并发共享冰箱。
+\end{itemize}
+
+\subsection{其他专门要求}
+\begin{itemize}
+  \item \textbf{适老化与极简交互规范}：充分响应访谈中家庭做饭长辈的真实诉求，库存列表采用绿（正常）/黄（接近临期）/红（临期）/灰（超期 $N$ 天）四色高对比度角标清晰区分紧急程度；入库、消耗扣减、配菜匹配、人数切换等高频核心操作点击路径不超过 3 步；新用户首次进入提供 3 步轻量化交互引导。
+  \item \textbf{可维护性与可测试性}：核心状态迁移规则、人均耗速公式、月度消费损耗双口径核算及三层防幻觉过滤器须保持独立无状态计算模块，便于编写高覆盖率单元测试，并支持在测试环境通过时间注入与 Mock 桩验证边界场景。
+\end{itemize}
+
+\newpage
+% ============================================================
+\section{运行环境规定}
+
+\subsection{设备}
+为保障『鲜厨管家』小程序客户端与云端服务的稳定运行及后续开源压测验收，表 \ref{tab:hardware} 规定了服务端与客户端的硬件及通信设备最低与推荐配置。
+
+\begin{table}[H]
+\centering
+\caption{系统服务端与客户端运行设备规定表}
+\label{tab:hardware}
+\small
+\renewcommand{\arraystretch}{1.24}
+\begin{tabularx}{\textwidth}{|p{2.6cm}|p{3.6cm}|X|}
+\hline
+\rowcolor{HeaderBg}
+\textbf{设备分类} & \textbf{型号 / 关键规格} & \textbf{数量与运行用途说明} \\
+\hline
+\textbf{云端应用与数据库服务器} & 最低 2 核 CPU / 4 GB 内存 / 50 GB SSD；推荐 4 核 CPU / 8 GB 内存 / 200 GB SSD（3 年扩容） & 1$\sim$2 台云服务器（支持容器化弹性横向扩展），部署后端 API 服务、定时预警调度器、关系型数据库与内存缓存，并挂载云对象存储存放小票与菜谱图片。 \\
+\hline
+\textbf{移动端客户端主机} & 智能手机（iOS / Android），内存 $\ge 2\text{ GB}$，可用本地缓存空间 $\ge 200\text{ MB}$ & 面向全体终端用户运行微信小程序，支持本地存储缓存采购清单离线数据与基础字典缓存。 \\
+\hline
+\textbf{输入与输出设备} & 多点触控电容屏；显示屏分辨率 $\ge 720\text{p}$（$1280\times 720$）；后台管理端配标准键鼠与 1080p 显示器 & 移动端支持触摸点击、左滑删除与扫码/拍照输入；同时支持联机实时同步与超市弱网/脱机离线勾选采购清单。 \\
+\hline
+\textbf{数据通信设备} & 支持 Wi-Fi（IEEE 802.11 a/b/g/n/ac/ax）及 4G / 5G 移动蜂窝网络；云端公网带宽 $\ge 5\text{ Mbps}$ & 保障小票图片上传、账单同步及 200 并发下常规接口平均响应 $\le 1.5\text{s}$。 \\
+\hline
+\textbf{专用硬件要求} & 后置自动对焦摄像头（像素 $\ge 800\text{ 万}$） & 用于 UC-05 扫描预包装食品 13 位 EAN 商品条码及 Iteration 2 拍摄清晰纸质购物小票供多模态大模型识别。 \\
+\hline
+\end{tabularx}
+\end{table}
+
+\newpage
+\subsection{支持软件}
+系统开发、运行、测试与性能压测验收所依赖的支撑软件环境见表 \ref{tab:software}：
+
+\begin{table}[H]
+\centering
+\caption{系统开发、运行与压测支持软件清单}
+\label{tab:software}
+\small
+\renewcommand{\arraystretch}{1.24}
+\begin{tabularx}{\textwidth}{|p{2.7cm}|p{3.8cm}|X|}
+\hline
+\rowcolor{HeaderBg}
+\textbf{软件类别} & \textbf{推荐软件与版本} & \textbf{主要作用说明} \\
+\hline
+\textbf{客户端运行平台} & Android 8.0+ / iOS 12.0+；微信客户端及最新版微信小程序基础库 & 保障微信小程序渲染兼容性、本地离线缓存接口、相机扫码拍照与订阅消息授权能力。 \\
+\hline
+\textbf{服务端操作系统与运行时} & Linux（Ubuntu 22.04 LTS / Alibaba Cloud Linux）；Java 17（Spring Boot 3）或 Node.js 20 LTS & 提供稳定的 RESTful API 服务、定时任务调度（\texttt{ExpiryScheduler} 与月报归档任务）及外部接口超时熔断控制。 \\
+\hline
+\textbf{数据库与缓存平台} & MySQL 8.0+（InnoDB）；Redis 7.0+；云对象存储（OSS/COS） & MySQL 持久化存储 16 个核心业务实体与不可篡改审计日志；Redis 托管登录会话、全局系统参数热缓存与每日调用限额计数；对象存储托管小票与菜谱图片。 \\
+\hline
+\textbf{开发与构建工具} & 微信开发者工具、VS Code / IntelliJ IDEA、Maven / npm & 用于微信小程序界面调试、后端业务模块化编译构建及前后端联调。 \\
+\hline
+\textbf{功能测试与开源压测工具} & JUnit / Jest（单元测试）、Postman / Apifox（接口测试）、\textbf{Apache JMeter / Locust / k6}（开源压测） & 覆盖核心算法单元测试、外部接口异常注入测试，并在部署环境下实际执行 200 并发压测产出验收报告。 \\
+\hline
+\textbf{版本控制与协作} & Git（GitHub / GitLab） & 支持 4 人研发团队按 Iteration 1 / Iteration 2 分支策略协同开发、代码评审与文档基线追踪。 \\
+\hline
+\end{tabularx}
+\end{table}
+
+\newpage
+\subsection{接口约定}
+系统所有内外部数据交互均遵循 HTTPS 加密传输与统一 RESTful 风格，数据载体采用 UTF-8 编码的结构化消息体。表 \ref{tab:ext_if} 汇总了三大外部系统接口的协议约定、适配模式、超时阈值与降级保障策略，确保任何外部依赖抖动均不破坏核心本地业务闭环。
+
+\begin{table}[H]
+\centering
+\caption{外部系统接口协议与容错降级约定汇总表}
+\label{tab:ext_if}
+\small
+\renewcommand{\arraystretch}{1.24}
+\begin{tabularx}{\textwidth}{|p{2.9cm}|p{1.9cm}|p{2.3cm}|p{1.9cm}|X|}
+\hline
+\rowcolor{HeaderBg}
+\textbf{外部接口名称} & \textbf{所属迭代} & \textbf{通信协议与模式} & \textbf{超时阈值} & \textbf{核心交换内容与降级保障约定} \\
+\hline
+\textbf{微信认证与订阅消息接口} & Iteration 1 & HTTPS REST（真实微信开放接口 / 本地 Mock 鉴权） & $3.0\text{s}$ & 交换临时登录凭证与 OpenID，推送每日合并红色临期预警卡片；认证超时自动降级账密登录，推送失败 5 秒内重试 2 次仍败则转站内红点预警并写告警日志。 \\
+\hline
+\textbf{条码、支付账单与生鲜订单同步接口} & Iteration 1 & HTTPS REST（独立标准 Mock 服务模拟） & $3.0\text{s}$ & 按 EAN-13 查预包装食品默认保质期，或模拟拉取无条码菜场买菜支付账单与生鲜订单明细；结果强制送入预录入列表分流，未命中或超时自动切手动表单并保留已扫条码或账单总额。 \\
+\hline
+\textbf{多模态大语言模型识别与配菜接口} & Iteration 2 & HTTPS REST（本地 Mock 与开放大模型 API 双模式兼容） & $8.0\text{s}$ & 脱敏传输小票图像（$\le 5\text{MB}$）或临期食材/人数/忌口上下文，返回结构化小票明细（强制三层防幻觉过滤进预录入列表）或 1$\sim$3 道创意菜谱（自动持久化留存）；超时或输出非法时小票切手动/账单导入、配菜自动降级至 UC-07 本地规则匹配。 \\
+\hline
+\end{tabularx}
+\end{table}
+
+\end{document}

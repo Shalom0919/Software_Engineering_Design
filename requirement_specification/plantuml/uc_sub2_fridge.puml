@@ -1,0 +1,30 @@
+@startuml
+left to right direction
+skinparam actorStyle stick
+skinparam shadowing false
+skinparam packageStyle folder
+skinparam defaultFontName "Microsoft YaHei"
+skinparam usecase {
+  BackgroundColor #F8FAFC
+  BorderColor #1E40AF
+}
+
+actor "普通注册用户" as User
+
+rectangle "鲜厨管家" {
+  package "冰箱库存与临期预警子系统" {
+    usecase "食材入库与状态管理\n(UC-04)" as UC04
+    usecase "扫码/生鲜账单批量导入\n(UC-05)" as UC05
+    usecase "临期分级预警与消息提醒\n(UC-06)" as UC06
+  }
+}
+
+actor "条码/生鲜账单接口" as MockAPI <<Mock>>
+actor "微信订阅消息接口" as WXM <<external>>
+
+User -- UC04
+User -- UC05
+User -- UC06
+UC05 -- MockAPI
+UC06 -- WXM
+@enduml

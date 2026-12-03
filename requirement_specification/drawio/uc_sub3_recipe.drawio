@@ -1,0 +1,15 @@
+<mxfile host="app.diagrams.net"><diagram name="UML Use Case" id="uc1"><mxGraphModel dx="760" dy="344" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="760" pageHeight="344"><root>
+  <mxCell id="0"/>
+  <mxCell id="1" parent="0"/>
+  <mxCell id="sys" value="鲜厨管家微信小程序" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#fcfcfd;strokeColor=#1f2937;fontStyle=1;fontSize=14;spacingTop=6;" vertex="1" parent="1"><mxGeometry x="184" y="18" width="392" height="304" as="geometry"/></mxCell>
+  <mxCell id="pkg_0" value="菜谱规划与采购清单子系统" style="shape=folder;fontStyle=1;spacingTop=12;tabWidth=116;tabHeight=15;tabPosition=left;html=1;whiteSpace=wrap;verticalAlign=top;fillColor=#ffffff;strokeColor=#1f2937;shadow=1;fontSize=13;" vertex="1" parent="1"><mxGeometry x="210" y="59" width="340" height="245" as="geometry"/></mxCell>
+  <mxCell id="uc_uc07" value="按现有/临期食材匹配菜谱" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1f2937;shadow=1;fontStyle=1;fontSize=12;" vertex="1" parent="1"><mxGeometry x="272" y="118" width="216" height="40" as="geometry"/></mxCell>
+  <mxCell id="uc_uc08" value="买前选菜与采购清单管理" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1f2937;shadow=1;fontStyle=1;fontSize=12;" vertex="1" parent="1"><mxGeometry x="270" y="182" width="220" height="40" as="geometry"/></mxCell>
+  <mxCell id="uc_uc09" value="AI 临期配菜与留存（Iter 2）" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1f2937;shadow=1;fontStyle=1;fontSize=12;" vertex="1" parent="1"><mxGeometry x="266" y="246" width="228" height="40" as="geometry"/></mxCell>
+  <mxCell id="act_user" value="普通注册用户" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#ffffff;strokeColor=#1f2937;fontStyle=1;fontSize=12;" vertex="1" parent="1"><mxGeometry x="78" y="174" width="28" height="54" as="geometry"/></mxCell>
+  <mxCell id="act_llm" value="大语言模型接口&lt;br&gt;«Mock/API»" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#ffffff;strokeColor=#1f2937;fontStyle=1;fontSize=12;" vertex="1" parent="1"><mxGeometry x="654" y="238" width="28" height="54" as="geometry"/></mxCell>
+  <mxCell id="e_0" style="endArrow=none;html=1;strokeColor=#374151;" edge="1" parent="1" source="act_user" target="uc_uc07"><mxGeometry relative="1" as="geometry"/></mxCell>
+  <mxCell id="e_1" style="endArrow=none;html=1;strokeColor=#374151;" edge="1" parent="1" source="act_user" target="uc_uc08"><mxGeometry relative="1" as="geometry"/></mxCell>
+  <mxCell id="e_2" style="endArrow=none;html=1;strokeColor=#374151;" edge="1" parent="1" source="act_user" target="uc_uc09"><mxGeometry relative="1" as="geometry"/></mxCell>
+  <mxCell id="e_3" style="endArrow=none;html=1;strokeColor=#374151;" edge="1" parent="1" source="act_llm" target="uc_uc09"><mxGeometry relative="1" as="geometry"/></mxCell>
+</root></mxGraphModel></diagram></mxfile>
