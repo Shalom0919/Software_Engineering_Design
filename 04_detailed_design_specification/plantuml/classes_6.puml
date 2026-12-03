@@ -1,0 +1,48 @@
+@startuml
+!include style.iuml
+left to right direction
+package recipe as p_recipe {
+class RecipeController
+interface RecipeService {
++ match(userId, query): List<MatchView>
+}
+class RecipeServiceImpl
+interface RecipeMapper
+class Recipe
+RecipeMapper ..> Recipe
+RecipeController --> RecipeService
+RecipeServiceImpl ..|> RecipeService
+RecipeServiceImpl --> RecipeMapper
+}
+package shopping as p_shopping {
+class ShoppingController
+interface ShoppingService {
++ transfer(actor, cmd): BatchView
+}
+class ShoppingServiceImpl
+interface ShoppingItemMapper
+class ShoppingItem
+ShoppingItemMapper ..> ShoppingItem
+ShoppingController --> ShoppingService
+ShoppingServiceImpl ..|> ShoppingService
+ShoppingServiceImpl --> ShoppingItemMapper
+}
+package aichef as p_aichef {
+class AiChefController
+interface AiChefService {
++ generate(actor, cmd): AiPlanView
+}
+class AiChefServiceImpl
+interface AIRecipeRecordMapper
+class AIRecipeRecord
+AIRecipeRecordMapper ..> AIRecipeRecord
+AiChefController --> AiChefService
+AiChefServiceImpl ..|> AiChefService
+AiChefServiceImpl --> AIRecipeRecordMapper
+}
+ShoppingServiceImpl --> RecipeService
+ShoppingServiceImpl --> AiChefService
+AiChefServiceImpl --> RecipeService
+p_recipe -[hidden]down-> p_shopping
+p_shopping -[hidden]down-> p_aichef
+@enduml

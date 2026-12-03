@@ -1,0 +1,19 @@
+@startuml
+!include style.iuml
+top to bottom direction
+class Controller
+interface ModuleService
+class ServiceImpl
+class DomainRule
+interface ModuleMapper
+interface Gateway
+class RealAdapter
+class MockAdapter
+Controller --> ModuleService
+ServiceImpl ..|> ModuleService
+ServiceImpl --> DomainRule
+ServiceImpl --> ModuleMapper
+ServiceImpl --> Gateway
+RealAdapter ..|> Gateway
+MockAdapter ..|> Gateway
+@enduml

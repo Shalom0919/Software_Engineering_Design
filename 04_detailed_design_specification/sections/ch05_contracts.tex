@@ -1,0 +1,52 @@
+\section{控制器与对象契约}
+\subsection{请求处理规则}
+控制器用 Bean Validation 校验必填、范围和枚举，再调用服务。写入者和查询者身份由 Actor 提供。内部任务采用受限 SystemActor，公共请求不得构造它。返回体固定 code、message、data、traceId，成功业务码为 0；失败 HTTP 大类沿用 D6。
+
+账号安全、管理员修改等敏感动作重新读取账号状态。匿名白名单只包括登录、注册、微信登录、已发布菜谱列表/搜索/详情和保鲜常识列表/详情。带了无效令牌不静默降为游客。
+\subsection{关键命令与返回对象}
+{\small\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{6.2cm}>{\raggedright\arraybackslash}p{6cm}@{}}
+\toprule
+对象 & 字段与类型 & 语义\\\midrule
+\endfirsthead
+\toprule
+对象 & 字段与类型 & 语义\\\midrule
+\endhead
+Actor & userId: Long; role: Role; traceId: String & 仅服务端创建，用户请求不提供角色\\
+LoginCommand & username/password: String; client: ClientType & 密码不写日志；客户端类型仍需服务端验证\\
+FoodCommand & name/unit: String; quantity/price: BigDecimal; zone/expireDate/purchaseDate & 购买金额为批次总价，数量按基本单位计算\\
+ConfirmBatch\allowbreak Command & batchId/contentRevision: Long; reviewedTotal: Boolean & 批次 id 本身是确认幂等键，必须已逐条完成复核\\
+ConfirmationView & batchId: Long; foodIds/expenseIds: List<Long>; confirmedAt & 同一批次重试返回原确认结果\\
+ConsumeCommand & foodId: Long; quantity: BigDecimal; operationId: String & 唯一操作标识需绑定请求摘要，禁止换载荷重放\\
+DeductionPlan & lines: List<DeductionLine>; sourceRef; operationId & 行包含 foodId、数量、快照修订/余量；确认时重验\\
+CheckedSync\allowbreak Command & changes: List<CheckedChange> & 每项含 itemId、baseRevision、desiredChecked；仅布尔勾选\\
+AiGenerate\allowbreak Command & requestId: String; selectedFoodIds: List<Long> & 人数、忌口、库存从服务端查询，防止输入越权\\
+AiPlanView & recordId: Long?; dishes: List<AiDish>; source: AI/LOCAL & LOCAL 降级可无历史 id，明确标注结果来源\\
+AuditRecipe\allowbreak Command & recipeId: Long; version: Integer; decision; reason & 服务端验证允许的状态转换\\
+PageQuery / Page<T> & page/size: Integer; list: List<T>; total: Long & 建议 page>=1，size 1～100，作为应用配置而非硬编码\\
+\bottomrule\end{longtable}}
+\subsection{HTTP 契约对齐方式}
+本版以第 4 章控制器操作归属作为路由清单输入。最终 API 编号、方法、路径与全部字段仍由概要设计 3.1 统一维护，随后按 Controller 映射回本章。路径使用 /api/v1/模块，管理员使用 /api/v1/admin/模块，文件上传固定 /api/v1/common/files。
+
+“加入采购清单”入口统一归 shopping；按公开菜谱扣减由 recipe 编排调用 inventory，按 AI 方案扣减由 aichef 编排调用 inventory，保持 inventory 不反向依赖 recipe/aichef。保鲜常识维护归 recipe，举报工单归 community。
+\subsection{幂等与错误映射}
+{\small\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.1cm}>{\raggedright\arraybackslash}p{2cm}>{\raggedright\arraybackslash}p{9.4cm}@{}}
+\toprule
+候选业务码 & HTTP & 场景与提示\\\midrule
+\endfirsthead
+\toprule
+候选业务码 & HTTP & 场景与提示\\\midrule
+\endhead
+10001 / 10002 & 400 / 404 & 参数不合法 / 资源不存在或不属于当前用户\\
+10003 & 409 & 同操作键不同载荷；请刷新后重试\\
+20001 / 20002 / 20003 & 401 / 403 / 403 & 凭据错误 / 账号锁定 / 账号封禁\\
+20004 & 409 & 微信或用户名已绑定其他账号\\
+30001 / 30002 & 409 / 400 & 库存不足或状态已变化 / 单位不兼容\\
+31001 / 31002 & 409 / 400 & 批次修订冲突 / 尚有未复核条目或总额告警\\
+41001 & 409 & 清单同步冲突，返回当前状态供用户重试\\
+42001 & 429 & 当日模型额度不足\\
+40001 / 52001 & 409 & 菜谱或举报审核版本冲突\\
+90001 / 91001 / 92001 / 93001 & 503 & 微信、账单、模型、存储不可用且没有替代结果\\
+\bottomrule\end{longtable}}
+上述为关键流程错误码候选，覆盖本版说明的方法。全部接口的错误码枚举将在 HTTP 契约定稿时补齐，避免为尚未定义的接口提前冻结编号。

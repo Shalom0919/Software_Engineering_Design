@@ -2,6 +2,15 @@
 
 本目录为『鲜厨管家』（居家冰箱食材管理与菜谱规划微信小程序）的独立完整项目文件夹，所有 LaTeX 源码、PDF 成品、画图脚本与矢量图源文件均已采用**相对路径**自包含组织，可直接整体复制到任意新目录或新工作区使用。
 
+## 设计阶段分工
+
+| 交付物 | 负责人 | 工作范围 |
+|---|---|---|
+| 概要设计规约 | 桑治、李泽远、李柏言 | 按既有章节分工完成架构、接口、界面、数据库与运行机制设计 |
+| 详细设计规约 | **赵崇治** | 负责整份规约第 1～8 章、实现级 UML 图、主文件整合、构建检查及 PDF 交付 |
+
+赵崇治负责将概要设计细化为实体类型、数据访问与服务方法、控制器与 DTO、关键算法、事务与并发、异常恢复及验证方案，并与概要设计负责人核对接口、字段和模块边界。详细任务与交付范围见 [详细设计分工](04_detailed_design_specification/README.md#负责人及工作范围)。
+
 ## 目录结构
 
 ```text
@@ -29,20 +38,27 @@ Software_Engineering_Design/
 │       ├── gen_analysis_figs_2.py             # 13 个用例活动图 + 13 张泳道图源码（共 26 张）
 │       ├── gen_analysis_figs_3.py             # 13 个用例 UML 2.5 标准时序图源码（共 13 张）
 │       └── inspect_analysis_pdf.py            # PDF 页数、目录书签与版面密度巡检脚本
-└── 03_high_level_design_specification/        # 第三阶段：概要设计规约（编写中）
-    ├── 鲜厨管家概要设计规约.tex                 # 主文件（当前为编写骨架）
-    ├── 鲜厨管家概要设计规约.pdf                 # 编译后的骨架 PDF
-    ├── preamble.tex                           # 公共导言区与样式
-    ├── sections/                              # 按三人分工拆分的 13 个章节文件
-    ├── plantuml/style.iuml                     # UML 公共样式
-    ├── figures/ui/                            # 图表与界面原型输出目录
-    ├── drawio/                                # 架构图与部署图源文件目录
-    ├── scripts/build.py                       # 三遍编译及日志检查
-    ├── checks/                                # 迁移明细与基线文件摘要
-    ├── 核对记录.md                             # 基线、迁移与构建结果
-    ├── 编写与构建说明.md                       # 编辑分工与构建方法
-    ├── 下一阶段工作计划.md                     # T0–T6 工作顺序与验收
-    └── 设计基线决策.md                         # 统一设计口径（D1–D7、U1–U30）
+├── 03_high_level_design_specification/        # 第三阶段：概要设计规约（编写中）
+│   ├── 鲜厨管家概要设计规约.tex                 # 主文件（当前为编写骨架）
+│   ├── 鲜厨管家概要设计规约.pdf                 # 编译后的骨架 PDF
+│   ├── preamble.tex                           # 公共导言区与样式
+│   ├── sections/                              # 按三人分工拆分的 13 个章节文件
+│   ├── plantuml/style.iuml                     # UML 公共样式
+│   ├── figures/ui/                            # 图表与界面原型输出目录
+│   ├── drawio/                                # 架构图与部署图源文件目录
+│   ├── scripts/build.py                       # 三遍编译及日志检查
+│   ├── checks/                                # 迁移明细与基线文件摘要
+│   ├── 核对记录.md                             # 基线、迁移与构建结果
+│   ├── 编写与构建说明.md                       # 编辑分工与构建方法
+│   ├── 下一阶段工作计划.md                     # T0–T6 工作顺序与验收
+│   └── 设计基线决策.md                         # 统一设计口径（D1–D7、U1–U30）
+└── 04_detailed_design_specification/          # 第四阶段：详细设计规约（第一版评审稿）
+    ├── 鲜厨管家详细设计规约.tex / .pdf         # 主文档与编译成品
+    ├── sections/                              # 8 章正文
+    ├── plantuml/、figures/                     # 6 张 UML 图源与 PNG
+    ├── scripts/                               # 编译与图表生成脚本
+    ├── checks/                                # 覆盖清单与验证记录
+    └── README.md                              # 编写状态、构建方法与评审重点
 ```
 
 ## 常用命令
@@ -87,3 +103,11 @@ python 03_high_level_design_specification/scripts/build.py
 ```
 
 脚本自动编译三遍并检查缺字、未定义引用和版面溢出；成功后更新概要设计目录下的 PDF。章节分工与操作方法见 [编写与构建说明](03_high_level_design_specification/编写与构建说明.md)，检查结论见 [核对记录](03_high_level_design_specification/核对记录.md)。
+
+### 4. 编译详细设计初稿
+
+```powershell
+python 04_detailed_design_specification/scripts/build.py
+```
+
+当前为覆盖 15 个模块、24 张表对应实体、89 个服务方法的评审初稿。新增实现选择与待对齐事项见 [详细设计说明](04_detailed_design_specification/README.md) 和规约第 8 章。

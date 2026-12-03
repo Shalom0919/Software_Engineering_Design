@@ -1,0 +1,8 @@
+skinparam monochrome true
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 17
+skinparam classAttributeIconSize 0
+hide empty members
+scale 2400 width

@@ -1,0 +1,408 @@
+\section{实体与数据访问设计}
+
+\subsection{公共属性与类型}
+
+24 张表的持久化对象均包含 createdAt、updatedAt（LocalDateTime）；可由用户删除的数据对象按基线带 deleted（Boolean）。下表列本轮业务属性候选，物理字段长度、索引和可空约束需与概要设计第 6 章对齐。以“建议”标记本轮新增字段。枚举代码沿用基线，不使用序号持久化；集合和快照由显式 JSON 类型处理器序列化。
+
+金额入库保留两位小数；计算中使用高精度中间量，最终 HALF\_UP。数量持久化两位、人均日耗速四位；涉及份数分摊时保留更高精度并在末次扣减归集尾差。Long 输出的安全整数边界列入第 8 章。
+
+\par\noindent\begin{minipage}{\linewidth}
+\subsection{AccountRow / User}
+
+所属模块：\texttt{auth}；对应表：\texttt{user\_account}。
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{6.7cm}@{}}
+\toprule
+属性 & Java 类型 & 说明\\\midrule
+userId & Long & 主键；领域三种用户共享\\
+username / passwordHash / openId & String & 账密或微信凭据可空，username/openId 至少一个存在\\
+role / accountStatus & Role / AccountStatus & 基线三角色、三账号状态\\
+failedCount / lockUntil & Integer / LocalDateTime & 连续密码错误与锁定到期\\
+sessionVersion & Long & 建议新增：撤销会话的版本栅栏，详见第 6 章\\
+\bottomrule\end{tabular}}
+\end{minipage}\par\vspace{5pt}
+
+\par\noindent\begin{minipage}{\linewidth}
+\subsection{UserProfile}
+
+所属模块：\texttt{profile}；对应表：\texttt{user\_profile}。
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{6.7cm}@{}}
+\toprule
+属性 & Java 类型 & 说明\\\midrule
+id / userId & Long & userId 唯一，仅普通用户\\
+nickname / householdSize & String / Integer & 昵称与 1～10 人\\
+allergies & List<String> & 应用层集合，持久化采用 JSON 类型处理器\\
+reminderTime & LocalTime & 提醒时间；默认 09:00\\
+\bottomrule\end{tabular}}
+\end{minipage}\par\vspace{5pt}
+
+\par\noindent\begin{minipage}{\linewidth}
+\subsection{SystemConfig}
+
+所属模块：\texttt{sysadmin}；对应表：\texttt{system\_config}。
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{6.7cm}@{}}
+\toprule
+属性 & Java 类型 & 说明\\\midrule
+id / configKey / configValue & Long / String / String & 每个键唯一；在 ConfigReader 中转为类型化值\\
+valueType & ConfigValueType & 建议 INT/DECIMAL/TEXT，限制允许参数键\\
+description & String & 参数用途和范围\\
+\bottomrule\end{tabular}}
+\end{minipage}\par\vspace{5pt}
+
+\par\noindent\begin{minipage}{\linewidth}
+\subsection{FoodDictItem}
+
+所属模块：\texttt{sysadmin}；对应表：\texttt{food\_dict\_item}。
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{6.7cm}@{}}
+\toprule
+属性 & Java 类型 & 说明\\\midrule
+dictId / stdName & Long / String & 标准词条\\
+itemType / category & ItemType / Category & 共用品类枚举\\
+defaultZone & StorageZone & 采购保质期参考分区\\
+fridgeDefaultDays / freezerDefaultDays / ambientDefaultDays & Integer & 1～365；常温默认值允许缺省\\
+baseUnit / dailyRatePerPerson & Unit / BigDecimal & 基本单位与四位小数人均日耗速\\
+\bottomrule\end{tabular}}
+\end{minipage}\par\vspace{5pt}
+
+\par\noindent\begin{minipage}{\linewidth}
+\subsection{FoodItem}
+
+所属模块：\texttt{inventory}；对应表：\texttt{food\_item}。
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{6.7cm}@{}}
+\toprule
+属性 & Java 类型 & 说明\\\midrule
+foodId / userId / dictId & Long & 用户私有；字典关联可空\\
+familySpaceId & Long & 本期恒为空，不进入 DTO\\
+name / category / storageZone & String / Category / StorageZone & 用户校对后的名称与分区\\
+quantity / initialQuantity / price & BigDecimal & 当前余量、建议新增原始数量、批次总购买金额\\
+unit / expireDate / purchaseDate & Unit / LocalDate / LocalDate & 统一基本单位；购买日确定记账月份\\
+status / overdueDays & FoodStatus / Integer & 终态不再迁移；超期天数由日期差计算\\
+firstWarnedAt & LocalDateTime & 首次进入黄/红时写入，之后不改\\
+preEntryItemId & Long & 可空；唯一关联来源条目，防止重复入库\\
+\bottomrule\end{tabular}}
+\end{minipage}\par\vspace{5pt}
+
+\par\noindent\begin{minipage}{\linewidth}
+\subsection{ConsumptionLog}
+
+所属模块：\texttt{inventory}；对应表：\texttt{consumption\_log}。
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{6.7cm}@{}}
+\toprule
+属性 & Java 类型 & 说明\\\midrule
+logId / userId / foodId & Long & 用户与库存批次\\
+actionType & FlowType & CONSUME / WASTE\\
+quantity / portionRatio / wasteAmount & BigDecimal & 本次基本单位数量、标准份数、冻结浪费金额\\
+usedDays / householdSize & Integer & 本次消耗区间天数与当时人数\\
+operationId / occurredAt & String / LocalDateTime & 建议操作幂等键与发生时间\\
+priceSnapshot / warnedSnapshot / expireDateSnapshot & BigDecimal / Boolean / LocalDate & 建议统计快照，避免后续修改污染旧流水\\
+\bottomrule\end{tabular}}
+\end{minipage}\par\vspace{5pt}
+
+\par\noindent\begin{minipage}{\linewidth}
+\subsection{PreEntryBatch}
+
+所属模块：\texttt{preentry}；对应表：\texttt{pre\_entry\_batch}。
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{6.7cm}@{}}
+\toprule
+属性 & Java 类型 & 说明\\\midrule
+id / userId & Long & 批次身份与归属\\
+source / sourceRef & PreEntrySource / String & 外部批次或用户导入请求标识\\
+totalAmount / filteredCount & BigDecimal / Integer & 原始总额可空；过滤行数\\
+totalWarning / totalReviewed & Boolean & 总额偏差告警与人工核对确认\\
+confirmedAt / receiptObjectKey & LocalDateTime / String & 确认时间与小票对象键均可空\\
+contentRevision & Long & 建议编辑修订号，确认时校验\\
+\bottomrule\end{tabular}}
+\end{minipage}\par\vspace{5pt}
+
+\par\noindent\begin{minipage}{\linewidth}
+\subsection{PreEntryItem}
+
+所属模块：\texttt{preentry}；对应表：\texttt{pre\_entry\_item}。
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{6.7cm}@{}}
+\toprule
+属性 & Java 类型 & 说明\\\midrule
+preId / userId / batchId / dictId & Long & 字典可空；条目归属批次\\
+rawName / itemType / category & String / ItemType / Category & 分类由用户最终确认\\
+quantity / price / confidence & BigDecimal & 数量、行总价、可空置信度\\
+unit / storageZone / expireDate & Unit / StorageZone / LocalDate & 非食材允许无分区与到期日\\
+processStatus & PreEntryStatus & REVIEW/PENDING/两个确认终态/DELETED\\
+shoppingItemId & Long & 来源清单项可空，通知携带该标识\\
+\bottomrule\end{tabular}}
+\end{minipage}\par\vspace{5pt}
+
+\par\noindent\begin{minipage}{\linewidth}
+\subsection{Recipe}
+
+所属模块：\texttt{recipe}；对应表：\texttt{recipe}。
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{6.7cm}@{}}
+\toprule
+属性 & Java 类型 & 说明\\\midrule
+recipeId / authorId & Long & 用户投稿作者或官方维护者\\
+title / steps / imageKeys & String / List<String> / List<String> & 步骤与最多三张图片对象键\\
+servings / source / auditStatus & Integer / RecipeSource / AuditStatus & 基准份数默认 2；官方或投稿\\
+isFeatured / rejectReason / version & Boolean / String / Integer & 精选、处理原因与乐观锁\\
+\bottomrule\end{tabular}}
+\end{minipage}\par\vspace{5pt}
+
+\par\noindent\begin{minipage}{\linewidth}
+\subsection{RecipeIngredient}
+
+所属模块：\texttt{recipe}；对应表：\texttt{recipe\_ingredient}。
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{6.7cm}@{}}
+\toprule
+属性 & Java 类型 & 说明\\\midrule
+id / recipeId / dictId & Long & 字典匹配允许为空\\
+name / quantity / unit & String / BigDecimal / Unit & quantity 可空代表适量\\
+mainIngredient & Boolean & 建议新增：区分主料与辅料以支持缺主料筛选\\
+\bottomrule\end{tabular}}
+\end{minipage}\par\vspace{5pt}
+
+\par\noindent\begin{minipage}{\linewidth}
+\subsection{FreshnessTip}
+
+所属模块：\texttt{recipe}；对应表：\texttt{freshness\_tip}。
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{6.7cm}@{}}
+\toprule
+属性 & Java 类型 & 说明\\\midrule
+id / dictId & Long & 字典关联可空\\
+title / content / published & String / String / Boolean & 内容管理员维护；仅发布内容可匿名读取\\
+\bottomrule\end{tabular}}
+\end{minipage}\par\vspace{5pt}
+
+\par\noindent\begin{minipage}{\linewidth}
+\subsection{ShoppingItem}
+
+所属模块：\texttt{shopping}；对应表：\texttt{shopping\_item}。
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{6.7cm}@{}}
+\toprule
+属性 & Java 类型 & 说明\\\midrule
+itemId / userId / dictId & Long & 用户与标准词条\\
+ingredientName / quantity / unit & String / BigDecimal / Unit & 无法换算的单位不合并\\
+buyStatus / source & ShoppingStatus / ShoppingSource & 采购状态与来源\\
+aiRecordId / preEntryBatchId & Long & 可空；来源 AI 记录与当前转入批次\\
+syncRevision & Long & 建议新增：离线勾选冲突检测；estimatedDays 只在视图计算\\
+\bottomrule\end{tabular}}
+\end{minipage}\par\vspace{5pt}
+
+\par\noindent\begin{minipage}{\linewidth}
+\subsection{ShoppingItemRecipe}
+
+所属模块：\texttt{shopping}；对应表：\texttt{shopping\_item\_recipe}。
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{6.7cm}@{}}
+\toprule
+属性 & Java 类型 & 说明\\\midrule
+id / userId / shoppingItemId / recipeId & Long & 清单与菜谱贡献关系\\
+contributionQuantity & BigDecimal & 同基本单位下的贡献量；删除菜谱时回减\\
+\bottomrule\end{tabular}}
+\end{minipage}\par\vspace{5pt}
+
+\par\noindent\begin{minipage}{\linewidth}
+\subsection{AIRecipeRecord}
+
+所属模块：\texttt{aichef}；对应表：\texttt{ai\_recipe\_record}。
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{6.7cm}@{}}
+\toprule
+属性 & Java 类型 & 说明\\\midrule
+recordId / userId & Long & 历史归属\\
+urgentSnapshot / recipesContent & List<FoodSnapshot> / List<AiDish> & 结构化输入食材和菜品；JSON 类型处理器\\
+householdSize / feedback & Integer / AiFeedback & 生成时人数和反馈\\
+requestId & String & 建议新增并唯一约束用户内请求，用于保存和响应重试\\
+\bottomrule\end{tabular}}
+\end{minipage}\par\vspace{5pt}
+
+\par\noindent\begin{minipage}{\linewidth}
+\subsection{ExpenseRecord}
+
+所属模块：\texttt{ledger}；对应表：\texttt{expense\_record}。
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{6.7cm}@{}}
+\toprule
+属性 & Java 类型 & 说明\\\midrule
+expenseId / userId / foodId / preEntryItemId & Long & foodId、preEntryItemId 可空，关联来源应唯一\\
+expenseType / category & ItemType / Category & 食品与日用双轨\\
+amount / purchaseDate & BigDecimal / LocalDate & 金额和固定记账月份\\
+sourceKey & String & 建议唯一业务来源键，用于幂等补建\\
+\bottomrule\end{tabular}}
+\end{minipage}\par\vspace{5pt}
+
+\par\noindent\begin{minipage}{\linewidth}
+\subsection{MonthlyReport}
+
+所属模块：\texttt{report}；对应表：\texttt{monthly\_report}。
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{6.7cm}@{}}
+\toprule
+属性 & Java 类型 & 说明\\\midrule
+reportId / userId / reportMonth & Long / Long / YearMonth & 用户和月份唯一；YearMonth 映射月份首日\\
+totalCost / foodCost / nonFoodCost / wasteCost & BigDecimal & 双轨支出与浪费金额\\
+costWasteRate / utilRate / timelyRate / score & BigDecimal & 无数据指标可空；展示百分比前保留四位\\
+categoryMetrics / archivedAt & List<CategoryMetric> / LocalDateTime & 品类明细与归档时点\\
+\bottomrule\end{tabular}}
+\end{minipage}\par\vspace{5pt}
+
+\par\noindent\begin{minipage}{\linewidth}
+\subsection{ReduceAdvice}
+
+所属模块：\texttt{report}；对应表：\texttt{reduce\_advice}。
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{6.7cm}@{}}
+\toprule
+属性 & Java 类型 & 说明\\\midrule
+id / userId / applicableMonth & Long / Long / YearMonth & 建议生效月\\
+category / factor / status & Category / BigDecimal / AdviceStatus & 默认系数 0.8；建议/应用/忽略\\
+\bottomrule\end{tabular}}
+\end{minipage}\par\vspace{5pt}
+
+\par\noindent\begin{minipage}{\linewidth}
+\subsection{RecipeFavorite}
+
+所属模块：\texttt{community}；对应表：\texttt{recipe\_favorite}。
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{6.7cm}@{}}
+\toprule
+属性 & Java 类型 & 说明\\\midrule
+id / userId / targetType & Long / Long / FavoriteType & 公开菜谱或 AI 菜品\\
+recipeId / aiRecordId / dishKey & Long / Long / String & 按对象类型选择关联标识\\
+dishSnapshot & AiDish & AI 收藏保存独立快照；历史删除后仍可读取\\
+\bottomrule\end{tabular}}
+\end{minipage}\par\vspace{5pt}
+
+\par\noindent\begin{minipage}{\linewidth}
+\subsection{ReportTicket}
+
+所属模块：\texttt{community}；对应表：\texttt{report\_ticket}。
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{6.7cm}@{}}
+\toprule
+属性 & Java 类型 & 说明\\\midrule
+ticketId / userId / recipeId & Long & userId 对应举报人\\
+reason / ticketStatus / handleNote & String / TicketStatus / String & 原因、处理状态与说明\\
+handlerId / handledAt / version & Long / LocalDateTime / Integer & 处理者、时间和乐观锁\\
+\bottomrule\end{tabular}}
+\end{minipage}\par\vspace{5pt}
+
+\par\noindent\begin{minipage}{\linewidth}
+\subsection{Notification}
+
+所属模块：\texttt{notify}；对应表：\texttt{notification}。
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{6.7cm}@{}}
+\toprule
+属性 & Java 类型 & 说明\\\midrule
+id / userId / businessKey & Long / Long / String & 建议唯一业务键避免重复站内通知\\
+title / content / readAt & String / String / LocalDateTime & 显示文本与可空已读时间\\
+\bottomrule\end{tabular}}
+\end{minipage}\par\vspace{5pt}
+
+\par\noindent\begin{minipage}{\linewidth}
+\subsection{MsgSubscription}
+
+所属模块：\texttt{notify}；对应表：\texttt{msg\_subscription}。
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{6.7cm}@{}}
+\toprule
+属性 & Java 类型 & 说明\\\midrule
+id / userId / templateId / openId & Long / Long / String / String & 由可信登录绑定事件同步收件人；不得接收任意客户端 OpenID\\
+remainingCount / reservedCount & Integer & 剩余授权；建议预留计数防止并发超发\\
+\bottomrule\end{tabular}}
+\end{minipage}\par\vspace{5pt}
+
+\par\noindent\begin{minipage}{\linewidth}
+\subsection{PushLog}
+
+所属模块：\texttt{notify}；对应表：\texttt{push\_log}。
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{6.7cm}@{}}
+\toprule
+属性 & Java 类型 & 说明\\\midrule
+id / userId / businessDate & Long / Long / LocalDate & 每日合并通知的用户与日期\\
+requestKey / result / attempts & String / PushResult / Integer & 投递标识、SUCCESS/FAILED/NO\_QUOTA、尝试数\\
+providerCode / completedAt & String / LocalDateTime & 上游错误码与处理时间\\
+\bottomrule\end{tabular}}
+\end{minipage}\par\vspace{5pt}
+
+\par\noindent\begin{minipage}{\linewidth}
+\subsection{AuditLog}
+
+所属模块：\texttt{common}；对应表：\texttt{audit\_log}。
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{6.7cm}@{}}
+\toprule
+属性 & Java 类型 & 说明\\\midrule
+id / operatorId / traceId & Long / Long / String & 匿名失败登录允许 operatorId 为空\\
+action / target / beforeValue / afterValue & String & 动作、对象、脱敏前后值\\
+result / occurredAt & String / LocalDateTime & 结果与时间；只允许追加和查询\\
+\bottomrule\end{tabular}}
+\end{minipage}\par\vspace{5pt}
+
+\par\noindent\begin{minipage}{\linewidth}
+\subsection{JobRunLog}
+
+所属模块：\texttt{common}；对应表：\texttt{job\_run\_log}。
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{6.7cm}@{}}
+\toprule
+属性 & Java 类型 & 说明\\\midrule
+id / jobKey / businessDate & Long / String / LocalDate & 任务和逻辑业务日唯一\\
+status / cursor / attempt & JobStatus / String / Integer & 建议任务运行状态、分页进度、重试次数\\
+startedAt / completedAt / summary & LocalDateTime / LocalDateTime / String & 执行时间与脱敏结果摘要\\
+\bottomrule\end{tabular}}
+\end{minipage}\par\vspace{5pt}
+
+\Needspace{23\baselineskip}\subsection{Mapper 与查询约束}
+
+每张业务表对应同名 Mapper（例如 FoodItemMapper），只由所属模块调用。选择性更新必须显式列可修改字段，禁止将客户端对象整体覆盖到数据库。跨模块读操作返回快照 DTO，避免暴露可变实体。
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{5.7cm}>{\raggedright\arraybackslash}p{9.8cm}@{}}
+\toprule
+专用查询/更新 & 用途与并发条件\\\midrule
+\endfirsthead
+\toprule
+专用查询/更新 & 用途与并发条件\\\midrule
+\endhead
+AccountMapper.lockById / lockByUsername & 登录风控和封禁对账号行加锁；用户名不存在时审计后返回统一凭据错误\\
+FoodItemMapper.lockOwned / decreaseIfEnough & 按 userId 和 id 查询；扣减条件含非终态和 quantity >= 请求数量\\
+PreEntryBatchMapper.lockOwned & 确认、编辑、删除条目均先锁所属批次；使用同一锁序\\
+ShoppingItemMapper.\allowbreak updateChecked & WHERE user\_id、id、sync\_revision、可勾选状态；成功递增修订号\\
+RecipeMapper.updateAudit / ReportTicketMapper.updateHandle & WHERE id、version、原状态；影响行数为 0 代表冲突\\
+MonthlyReportMapper.\allowbreak insertArchived & UNIQUE(user\_id, report\_month)；重复归档返回既有快照\\
+AuditLogWriter.append & 写入与被审计变更共用事务；不继承可修改/删除的业务 Repository 接口\\
+\bottomrule\end{longtable}}

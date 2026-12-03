@@ -1,0 +1,33 @@
+@startuml
+!include style.iuml
+participant "PreEntryService" as P
+participant "InventoryService" as I
+participant "LedgerService" as L
+participant "EventPublisher" as E
+participant "ShoppingListener" as S
+database MySQL as D
+P -> D : BEGIN; lock batch; validate
+alt already confirmed
+ P -> D : read saved result
+else pending
+ loop each confirmed item
+  alt FOOD
+   P -> I : acceptConfirmed(item)
+   I -> D : insert food_item
+   I -> L : record(FOOD)
+  else NON_FOOD
+   P -> L : record(NON_FOOD)
+  end
+  L -> D : insert expense_record
+ end
+ P -> D : mark items and batch confirmed
+ P -> E : publish(BatchConfirmed)
+ E -> S : synchronous listener
+ S -> D : update shopping_item
+ alt all succeeded
+  P -> D : COMMIT
+ else any exception
+  P -> D : ROLLBACK all changes
+ end
+end
+@enduml

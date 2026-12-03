@@ -1,0 +1,45 @@
+@startuml
+!include style.iuml
+left to right direction
+package inventory as p_inventory {
+class InventoryController
+interface InventoryService {
++ consume(actor, cmd): FlowView
+}
+class InventoryServiceImpl
+interface FoodItemMapper
+class FoodItem
+FoodItemMapper ..> FoodItem
+InventoryController --> InventoryService
+InventoryServiceImpl ..|> InventoryService
+InventoryServiceImpl --> FoodItemMapper
+}
+package preentry as p_preentry {
+class PreEntryController
+interface PreEntryService {
++ confirm(actor, cmd): ConfirmationView
+}
+class PreEntryServiceImpl
+interface PreEntryBatchMapper
+class PreEntryBatch
+PreEntryBatchMapper ..> PreEntryBatch
+PreEntryController --> PreEntryService
+PreEntryServiceImpl ..|> PreEntryService
+PreEntryServiceImpl --> PreEntryBatchMapper
+}
+package expiry as p_expiry {
+class ExpiryController
+interface ExpiryService {
++ migrateDay(day): void
+}
+class ExpiryServiceImpl
+ExpiryController --> ExpiryService
+ExpiryServiceImpl ..|> ExpiryService
+}
+interface JobLogPort <<common>>
+ExpiryServiceImpl --> JobLogPort
+PreEntryServiceImpl --> InventoryService
+ExpiryServiceImpl --> InventoryService
+p_inventory -[hidden]down-> p_preentry
+p_preentry -[hidden]down-> p_expiry
+@enduml

@@ -1,0 +1,46 @@
+@startuml
+!include style.iuml
+left to right direction
+package ledger as p_ledger {
+class LedgerController
+interface LedgerService {
++ record(cmd): ExpenseView
+}
+class LedgerServiceImpl
+interface ExpenseRecordMapper
+class ExpenseRecord
+ExpenseRecordMapper ..> ExpenseRecord
+LedgerController --> LedgerService
+LedgerServiceImpl ..|> LedgerService
+LedgerServiceImpl --> ExpenseRecordMapper
+}
+package report as p_report {
+class ReportController
+interface ReportService {
++ archive(userId, month): MonthlyReport
+}
+class ReportServiceImpl
+interface MonthlyReportMapper
+class MonthlyReport
+MonthlyReportMapper ..> MonthlyReport
+ReportController --> ReportService
+ReportServiceImpl ..|> ReportService
+ReportServiceImpl --> MonthlyReportMapper
+}
+package community as p_community {
+class CommunityController
+interface CommunityService {
++ handle(actor, cmd): void
+}
+class CommunityServiceImpl
+interface ReportTicketMapper
+class ReportTicket
+ReportTicketMapper ..> ReportTicket
+CommunityController --> CommunityService
+CommunityServiceImpl ..|> CommunityService
+CommunityServiceImpl --> ReportTicketMapper
+}
+ReportServiceImpl --> LedgerService
+p_ledger -[hidden]down-> p_report
+p_report -[hidden]down-> p_community
+@enduml

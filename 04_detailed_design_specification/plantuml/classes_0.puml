@@ -1,0 +1,47 @@
+@startuml
+!include style.iuml
+left to right direction
+package auth as p_auth {
+class AuthController
+interface AuthService {
++ login(cmd): SessionView
+}
+class AuthServiceImpl
+interface AccountMapper
+class AccountRow
+AccountMapper ..> AccountRow
+AuthController --> AuthService
+AuthServiceImpl ..|> AuthService
+AuthServiceImpl --> AccountMapper
+}
+package profile as p_profile {
+class ProfileController
+interface ProfileService {
++ update(actor, cmd): ProfileView
+}
+class ProfileServiceImpl
+interface UserProfileMapper
+class UserProfile
+UserProfileMapper ..> UserProfile
+ProfileController --> ProfileService
+ProfileServiceImpl ..|> ProfileService
+ProfileServiceImpl --> UserProfileMapper
+}
+package sysadmin as p_sysadmin {
+class SystemAdminController
+interface SystemAdminService {
++ updateConfig(actor, cmd): ConfigSnapshot
+}
+class SystemAdminServiceImpl
+interface SystemConfigMapper
+class SystemConfig
+SystemConfigMapper ..> SystemConfig
+SystemAdminController --> SystemAdminService
+SystemAdminServiceImpl ..|> SystemAdminService
+SystemAdminServiceImpl --> SystemConfigMapper
+}
+SystemAdminServiceImpl --> AuthService
+AuthServiceImpl --> ProfileService
+p_auth -[hidden]down-> p_profile
+p_profile -[hidden]down-> p_sysadmin
+@enduml

@@ -1,0 +1,39 @@
+\section{软件结构与实现约定}
+\subsection{分层与包结构}
+项目根包暂定 \codename{cn.freshchef}，下设 auth、profile、sysadmin、inventory、preentry、expiry、recipe、shopping、aichef、ledger、report、community、notify、integration、common。各业务模块内分 api、application、domain、infrastructure 四层。
+
+Controller 执行身份提取、参数校验与统一响应转换；ServiceImpl 编排业务并定义事务；领域对象与规则类执行状态和计算规则；Mapper 只访问本模块拥有的表。模块间依赖 api 下的服务接口和不可变 DTO，禁止引用对方 Mapper。integration 实现微信、账单、大模型与文件存储端口，Mock 与真实实现按配置装配。
+\designfig{figures/layers.png}{模块内部依赖与外部适配器}{fig:layers}
+\subsection{事务与异常约定}
+同一数据源使用 Spring 声明式事务，业务写入与审计失败均回滚。外部 HTTP 请求在数据库事务外执行；事务内仅执行校验、数据库变更和本地同步事件。只读跨模块查询经过公开服务接口。
+
+Mapper 默认继承 BaseMapper；audit\_log 使用独立只读查询/追加接口，避免暴露更新与删除方法。普通用户私有查询均包含 userId；未命中与不属于当前用户统一返回 404。业务异常统一携带业务码和可公开提示，堆栈仅写服务日志。
+\subsection{领域对象与持久化映射}
+User 为抽象领域基类，RegisteredUser、ContentAdmin、SystemAdmin 继承其身份与风控状态。MyBatis 使用 AccountRow 映射单表 user\_account，由 AccountAssembler 按 role 构造领域子类；RegisteredUser 的偏好由 profile 服务独立查询。管理员 adminId 复用 userId，不增加另一套主键。
+
+SystemConfig 的分析模型参数集合在数据库中按键值行保存，业务通过 ConfigReader 读取类型化 ConfigSnapshot。WechatAuthService、LLMService 的外部访问职责对应 WechatGateway、LlmGateway。涉及外部调用的领域分析方法由应用服务实现，实体本身不发起 HTTP。
+\subsection{允许的模块调用}
+{\small\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3cm}>{\raggedright\arraybackslash}p{12.5cm}@{}}
+\toprule
+调用模块 & 允许的被调用模块\\\midrule
+\endfirsthead
+\toprule
+调用模块 & 允许的被调用模块\\\midrule
+\endhead
+auth & profile、integration\\
+profile & 无\\
+sysadmin & auth\\
+inventory & profile、sysadmin、ledger\\
+preentry & inventory、ledger、sysadmin、integration\\
+expiry & inventory、profile、notify\\
+recipe & inventory、profile\\
+shopping & recipe、aichef、inventory、preentry、report、profile、sysadmin\\
+aichef & inventory、profile、recipe、integration\\
+ledger & 无\\
+report & ledger、inventory\\
+community & recipe、aichef、notify\\
+notify & integration\\
+integration & 无\\
+\bottomrule\end{longtable}}
+上表省略所有模块到 common 的调用。ConfigReader 和 FileStore 定义在 common，分别由 sysadmin 和 integration 实现。事件类型定义在 common，生产者仅发布事件；订阅者通过自身服务更新数据，不引入反向的模块直接依赖。
