@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>发现</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1F6B45;text-decoration:none}a:hover{color:#164F33}
+button,input{font-family:inherit}
+button{cursor:pointer}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:#5B6470;text-decoration:none;padding-top:8px}
+.tab.on{color:#1F6B45;font-weight:700}
+</style>
+</helmet>
+<div style="width:375px;height:812px;position:relative;display:flex;flex-direction:column;background:#F3F5F2;font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;color:#1E2A24;overflow:hidden">
+  <header style="padding:20px 20px 8px;display:flex;align-items:flex-end;justify-content:space-between">
+    <h1 style="margin:0;font-size:24px;font-weight:700">发现</h1>
+    <button type="button" onClick="{{publish}}" style="height:36px;padding:0 12px;border-radius:10px;border:1px solid #1F6B45;background:#fff;color:#1F6B45;font-size:13px;font-weight:700">+ 发布菜谱</button>
+  </header>
+
+  <div style="flex:1;overflow-y:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:12px">
+    <label style="display:flex;align-items:center;gap:8px;height:44px;border-radius:12px;background:#fff;padding:0 12px;border:1px solid #D5DAD3">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B6470" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+      <span style="position:absolute;left:-9999px">搜索菜谱</span>
+      <input type="search" placeholder="搜菜名或食材，如：豆腐" style="flex:1;border:0;font-size:14px;background:transparent;height:40px">
+    </label>
+
+    <div role="tablist" aria-label="菜谱分类" style="display:flex;gap:8px;overflow-x:auto">
+      <sc-for list="{{cats}}" as="c" hint-placeholder-count="5">
+        <button type="button" role="tab" aria-selected="{{c.on}}" onClick="{{c.pick}}" style="{{c.style}}">{{c.label}}</button>
+      </sc-for>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+      <sc-for list="{{recipes}}" as="r" hint-placeholder-count="4">
+        <a href="Recipe.dc.html" style="background:#fff;border-radius:14px;overflow:hidden;color:#1E2A24;text-decoration:none;display:flex;flex-direction:column">
+          <span style="height:96px;background:{{r.bg}};display:flex;align-items:center;justify-content:center;font-size:12px;color:#3E5A4A">[ 成品图 ]</span>
+          <span style="padding:10px 10px 12px;display:flex;flex-direction:column;gap:4px">
+            <span style="font-size:15px;font-weight:700">{{r.name}}</span>
+            <span style="font-size:12px;color:#5B6470">{{r.meta}}</span>
+          </span>
+        </a>
+      </sc-for>
+    </div>
+
+    <section aria-label="保鲜常识" style="background:#fff;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+      <h2 style="margin:0;font-size:15px;font-weight:700">保鲜常识</h2>
+      <p style="margin:0;font-size:13px;line-height:1.65;color:#33413A"><b>西兰花</b>：用保鲜袋装好竖放冷藏，3～5 天内吃完；焯水后可冷冻 1 个月。</p>
+      <p style="margin:0;font-size:13px;line-height:1.65;color:#33413A;border-top:1px solid #EEF0EC;padding-top:8px"><b>巴氏鲜奶</b>：开封后冷藏并在 2 天内喝完，不要常温放置。</p>
+    </section>
+  </div>
+
+  <nav aria-label="主导航" style="height:64px;display:flex;background:#fff;border-top:1px solid #E3E6E1">
+    <a class="tab" href="Main.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"></rect><path d="M5 10h14M8 6v2M8 13v3"></path></svg>冰箱</a>
+    <a class="tab" href="Tonight.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11h18a9 9 0 0 1-18 0z"></path><path d="M8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4"></path></svg>今晚吃什么</a>
+    <a class="tab" href="Shopping.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"></path><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"></path></svg>采购清单</a>
+    <a class="tab on" href="Discover.dc.html" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15.5 8.5l-2 5-5 2 2-5z"></path></svg>发现</a>
+    <a class="tab" href="Me.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg>我的</a>
+  </nav>
+
+  <sc-if value="{{toast}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position:absolute;left:50%;top:46%;transform:translateX(-50%);background:rgba(20,28,24,.88);color:#fff;font-size:14px;padding:10px 16px;border-radius:10px;white-space:nowrap">{{toast}}</div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":375,"height":812}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { cat: '全部', toast: '' };
+  }
+  renderVals() {
+    const all = [
+      { name: '西兰花炒虾仁', tags: ['快手菜', '家常菜'], meta: '官方 · 15 分钟', bg: '#DCEBDF' },
+      { name: '番茄炒蛋', tags: ['快手菜', '下饭菜', '家常菜'], meta: '官方 · 10 分钟', bg: '#F6E1D6' },
+      { name: '蚂蚁上树', tags: ['下饭菜', '家常菜'], meta: '官方 · 20 分钟', bg: '#EFE6D2' },
+      { name: '西兰花豆腐汤', tags: ['汤羹', '素菜'], meta: '用户投稿 · 15 分钟', bg: '#E2ECE4' },
+      { name: '凉拌菠菜', tags: ['素菜', '快手菜'], meta: '用户投稿 · 8 分钟', bg: '#DDEBD9' },
+      { name: '红烧肉', tags: ['下饭菜', '家常菜'], meta: '官方 · 60 分钟', bg: '#F1DED6' }
+    ];
+    const cur = this.state.cat;
+    const cats = ['全部', '快手菜', '家常菜', '下饭菜', '素菜', '汤羹'].map((c) => ({
+      label: c, on: c === cur ? 'true' : 'false',
+      style: 'flex:none;height:34px;padding:0 14px;border-radius:999px;font-size:13px;' + (c === cur ? 'border:0;background:#1F6B45;color:#fff;font-weight:700' : 'border:1px solid #D5DAD3;background:#fff;color:#33413A'),
+      pick: () => this.setState({ cat: c })
+    }));
+    const recipes = all.filter((r) => cur === '全部' || r.tags.indexOf(cur) > -1);
+    return {
+      cats, recipes, toast: this.state.toast,
+      publish: () => {
+        this.setState({ toast: '演示：投稿后进入待审核，通过后公开' });
+        clearTimeout(this._t);
+        this._t = setTimeout(() => this.setState({ toast: '' }), 1800);
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

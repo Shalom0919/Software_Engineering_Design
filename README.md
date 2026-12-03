@@ -4,10 +4,12 @@
 
 ## 设计阶段分工
 
+截止日期：**2026-12-11（周五）**，两份规约一并交付；两份封面均四人署名。
+
 | 交付物 | 负责人 | 工作范围 |
 |---|---|---|
 | 概要设计规约 | 桑治、李泽远、李柏言 | 按既有章节分工完成架构、接口、界面、数据库与运行机制设计 |
-| 详细设计规约 | **赵崇治** | 负责整份规约第 1～8 章、实现级 UML 图、主文件整合、构建检查及 PDF 交付 |
+| 详细设计规约 | **赵崇治** | 负责整份规约第 1～8 章、实现级 UML 图、主文件整合、构建检查及 PDF 交付；桑治、李泽远、李柏言分章评审 |
 
 赵崇治负责将概要设计细化为实体类型、数据访问与服务方法、控制器与 DTO、关键算法、事务与并发、异常恢复及验证方案，并与概要设计负责人核对接口、字段和模块边界。详细任务与交付范围见 [详细设计分工](04_detailed_design_specification/README.md#负责人及工作范围)。
 
@@ -44,13 +46,15 @@ Software_Engineering_Design/
 │   ├── preamble.tex                           # 公共导言区与样式
 │   ├── sections/                              # 按三人分工拆分的 13 个章节文件
 │   ├── plantuml/style.iuml                     # UML 公共样式
-│   ├── figures/ui/                            # 图表与界面原型输出目录
+│   ├── figures/ui/                            # 界面原型 PNG（小程序 11 页，375×812）
+│   ├── prototype/                             # 可点击小程序原型：screens/ 页面源文件 + 离线网页
 │   ├── drawio/                                # 架构图与部署图源文件目录
 │   ├── scripts/build.py                       # 三遍编译及日志检查
+│   ├── scripts/build_prototype.py             # 打包离线原型网页、导出每页 PNG
 │   ├── checks/                                # 迁移明细与基线文件摘要
 │   ├── 核对记录.md                             # 基线、迁移与构建结果
 │   ├── 编写与构建说明.md                       # 编辑分工与构建方法
-│   ├── 下一阶段工作计划.md                     # T0–T6 工作顺序与验收
+│   ├── 下一阶段工作计划.md                     # T0–T7 日程（12-04～12-11）与验收
 │   └── 设计基线决策.md                         # 统一设计口径（D1–D7、U1–U30）
 └── 04_detailed_design_specification/          # 第四阶段：详细设计规约（第一版评审稿）
     ├── 鲜厨管家详细设计规约.tex / .pdf         # 主文档与编译成品
@@ -63,7 +67,7 @@ Software_Engineering_Design/
 
 ## 常用命令
 
-下一阶段以完成《概要设计规约》为目标，工作顺序、三人分工与验收清单见 [下一阶段工作计划](03_high_level_design_specification/下一阶段工作计划.md)，设计口径见 [设计基线决策](03_high_level_design_specification/设计基线决策.md)。
+下一阶段以完成《概要设计规约》为目标，每日排期、分工与验收清单见 [下一阶段工作计划](03_high_level_design_specification/下一阶段工作计划.md)，设计口径见 [设计基线决策](03_high_level_design_specification/设计基线决策.md)。
 
 ### 1. 重新生成图表（需 Python + Playwright Chromium）
 ```powershell
@@ -102,7 +106,15 @@ xelatex 鲜厨管家需求分析规约.tex
 python 03_high_level_design_specification/scripts/build.py
 ```
 
-脚本自动编译三遍并检查缺字、未定义引用和版面溢出；成功后更新概要设计目录下的 PDF。章节分工与操作方法见 [编写与构建说明](03_high_level_design_specification/编写与构建说明.md)，检查结论见 [核对记录](03_high_level_design_specification/核对记录.md)。
+脚本自动编译三遍并检查缺字、未定义引用和版面溢出；成功后更新概要设计目录下的 PDF。
+
+修改 `prototype/screens/` 下的原型页面后，重新打包离线网页并导出每页 PNG（需 Playwright Chromium）：
+
+```powershell
+python 03_high_level_design_specification/scripts/build_prototype.py --png
+```
+
+章节分工与操作方法见 [编写与构建说明](03_high_level_design_specification/编写与构建说明.md)，检查结论见 [核对记录](03_high_level_design_specification/核对记录.md)。
 
 ### 4. 编译详细设计初稿
 

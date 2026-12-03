@@ -1,0 +1,1385 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>鲜厨管家小程序原型</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<style>
+html,body{margin:0;background:#E9ECE7;font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;color:#1E2A24}
+.wrap{display:flex;flex-wrap:wrap;gap:32px;justify-content:center;align-items:flex-start;padding:32px 16px}
+.side{flex:0 1 240px;display:flex;flex-direction:column;gap:6px}
+.side h1{font-size:20px;margin:0 0 4px}
+.side p{font-size:13px;color:#55615A;margin:0 0 12px;line-height:1.6}
+.side h2{font-size:12px;color:#55615A;margin:12px 0 2px;font-weight:700}
+.side button{font:inherit;font-size:14px;text-align:left;padding:8px 12px;border-radius:10px;border:1px solid #CDD3CB;background:#fff;color:#1E2A24;cursor:pointer}
+.side button[aria-current=page]{background:#1F6B45;border-color:#1F6B45;color:#fff;font-weight:700}
+.device{padding:12px;border-radius:44px;background:#1E2A24;box-shadow:0 18px 40px rgba(0,0,0,.18)}
+#phone{width:375px;height:812px;border-radius:32px;overflow:hidden;background:#F3F5F2;position:relative}
+body.shot .side{display:none}
+body.shot .wrap{padding:0}
+body.shot .device{padding:0;border-radius:0;box-shadow:none;background:none}
+body.shot #phone{border-radius:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="side" aria-label="页面列表">
+    <h1>鲜厨管家小程序原型</h1>
+    <p>375×812，示例数据，无后端。页面里的按钮和底部 TabBar 都能点击跳转；也可以在这里直接切换页面。</p>
+    <h2>冰箱库存与入库</h2>
+    <button type="button" data-go="Login">登录</button>
+    <button type="button" data-go="Main">冰箱首页</button>
+    <button type="button" data-go="AddItem">手动入库</button>
+    <button type="button" data-go="PreEntry">预录入复核</button>
+    <h2>菜谱规划与采购清单</h2>
+    <button type="button" data-go="Tonight">今晚吃什么</button>
+    <button type="button" data-go="Recipe">菜谱详情</button>
+    <button type="button" data-go="AiChef">AI 配菜</button>
+    <button type="button" data-go="Shopping">采购清单</button>
+    <h2>发现、我的与月报</h2>
+    <button type="button" data-go="Discover">发现</button>
+    <button type="button" data-go="Me">我的</button>
+    <button type="button" data-go="Report">月度报告</button>
+  </nav>
+  <div class="device"><div id="phone"></div></div>
+</div>
+<template id="tpl-Login"><style>
+body{margin:0}
+a{color:#1F6B45;text-decoration:none}a:hover{color:#164F33}
+button{font-family:inherit;cursor:pointer}
+input{font-family:inherit}
+</style>
+<div style="width:375px;height:812px;position:relative;display:flex;flex-direction:column;background:#F3F5F2;font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;color:#1E2A24;overflow:hidden">
+  <div style="padding:72px 28px 28px;display:flex;flex-direction:column;gap:10px">
+    <div style="width:64px;height:64px;border-radius:18px;background:#1F6B45;display:flex;align-items:center;justify-content:center">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"></rect><path d="M5 10h14M8 6v2M8 13v3"></path></svg>
+    </div>
+    <h1 style="margin:10px 0 0;font-size:28px;font-weight:700">鲜厨管家</h1>
+    <p style="margin:0;font-size:15px;color:#5B6470;line-height:1.6">管好冰箱里的每一样食材，少扔一点，少买一点。</p>
+  </div>
+
+  <div style="margin:0 20px;background:#fff;border-radius:18px;padding:18px 18px 20px;display:flex;flex-direction:column;gap:14px">
+    <div role="tablist" aria-label="登录方式" style="display:flex;background:#F0F2EE;border-radius:12px;padding:4px">
+      <button type="button" role="tab" aria-selected="{{wxSel}}" onClick="{{toWx}}" style="{{wxTab}}">微信登录</button>
+      <button type="button" role="tab" aria-selected="{{pwSel}}" onClick="{{toPw}}" style="{{pwTab}}">账号密码</button>
+    </div>
+
+    <sc-if value="{{isWx}}" hint-placeholder-val="{{ true }}">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <a href="Main.dc.html" style="height:50px;border-radius:12px;background:#07A35A;color:#fff;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="M8 4C4.7 4 2 6.2 2 9c0 1.6.9 3 2.3 4L4 15l2.4-1.2c.5.1 1 .2 1.6.2"></path><path d="M15 9c3.9 0 7 2.5 7 5.5 0 1.6-.9 3-2.3 4l.3 2-2.4-1.2c-.8.2-1.7.4-2.6.4-3.9 0-7-2.5-7-5.5S11.1 9 15 9z"></path></svg>
+          微信一键登录
+        </a>
+        <p style="margin:0;font-size:12px;color:#5B6470;line-height:1.6">首次登录自动建号。若微信认证超时，设过密码的账号可改用账号密码登录。</p>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isPw}}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#33413A">手机号或用户名
+          <input type="text" placeholder="请输入账号" style="height:46px;border-radius:10px;border:1px solid #CCD3CC;padding:0 12px;font-size:15px">
+        </label>
+        <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#33413A">密码
+          <input type="password" placeholder="请输入密码" style="height:46px;border-radius:10px;border:1px solid #CCD3CC;padding:0 12px;font-size:15px">
+        </label>
+        <sc-if value="{{showErr}}" hint-placeholder-val="{{ false }}">
+          <p role="alert" style="margin:0;font-size:12px;color:#B42318;background:#FDE4E1;border-radius:8px;padding:8px 10px">密码错误，还可尝试 {{left}} 次；连续错误 5 次将锁定 15 分钟。</p>
+        </sc-if>
+        <div style="display:flex;gap:8px">
+          <button type="button" onClick="{{fail}}" style="flex:1;height:48px;border-radius:12px;border:1px solid #CCD3CC;background:#fff;color:#33413A;font-size:14px">演示：输错一次</button>
+          <a href="Main.dc.html" style="flex:1;height:48px;border-radius:12px;background:#1F6B45;color:#fff;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center">登录</a>
+        </div>
+        <p style="margin:0;font-size:12px;color:#5B6470">没有账号？<a href="Main.dc.html">注册</a></p>
+      </div>
+    </sc-if>
+  </div>
+
+  <div style="margin-top:auto;padding:20px 28px 32px;display:flex;flex-direction:column;align-items:center;gap:12px">
+    <a href="Discover.dc.html" style="font-size:14px;padding:10px 16px">先逛逛公开菜谱 ›</a>
+    <p style="margin:0;font-size:11px;color:#6B7480;text-align:center;line-height:1.6">游客可浏览公开菜谱和保鲜常识；收藏、生成清单等需登录。管理员请使用电脑端管理工作台登录。</p>
+  </div>
+</div>
+</template>
+<template id="tpl-Main"><style>
+body{margin:0}
+a{color:#1F6B45;text-decoration:none}a:hover{color:#164F33}
+button{font-family:inherit;cursor:pointer}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:#5B6470;text-decoration:none;padding-top:8px}
+.tab.on{color:#1F6B45;font-weight:700}
+.qa{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:12px;background:#fff;color:#1E2A24;font-size:12px;text-decoration:none;min-height:44px}
+</style>
+<div style="width:375px;height:812px;position:relative;display:flex;flex-direction:column;background:#F3F5F2;font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;color:#1E2A24;overflow:hidden">
+
+  <header style="padding:20px 20px 10px;display:flex;align-items:flex-end;justify-content:space-between">
+    <div>
+      <h1 style="margin:0;font-size:24px;font-weight:700">我的冰箱</h1>
+      <p style="margin:2px 0 0;font-size:13px;color:#5B6470">居家 2 人 · 在库 {{total}} 件</p>
+    </div>
+    <a href="Me.dc.html" style="font-size:13px;color:#1F6B45;padding:8px 0">提醒 09:00</a>
+  </header>
+
+  <div style="flex:1;overflow-y:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:12px">
+
+    <a href="Tonight.dc.html" style="display:flex;gap:10px;align-items:center;background:#FDE4E1;border-radius:14px;padding:12px 14px;color:#8F1D14;text-decoration:none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l10 18H2z"></path><path d="M12 10v5"></path><path d="M12 18h.01"></path></svg>
+      <span style="flex:1;font-size:14px;line-height:1.5"><b>{{urgentCount}} 件食材临期</b>，{{urgentNames}}<br><span style="font-size:12px;color:#A1352B">微信提醒未授权，已改在首页展示</span></span>
+      <span style="font-size:13px;font-weight:700;white-space:nowrap">去配菜 ›</span>
+    </a>
+
+    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">
+      <a class="qa" href="AddItem.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1F6B45" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>手动入库</a>
+      <a class="qa" href="PreEntry.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1F6B45" stroke-width="2" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M9 8h6M9 12h6M9 16h3"></path></svg>同步账单</a>
+      <a class="qa" href="PreEntry.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1F6B45" stroke-width="2" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"></rect><circle cx="12" cy="13.5" r="3.5"></circle><path d="M9 7l1.5-3h3L15 7"></path></svg>拍小票</a>
+      <a class="qa" href="AddItem.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1F6B45" stroke-width="2" aria-hidden="true"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3M7 9v6M10 9v6M13 9v6M17 9v6"></path></svg>扫码入库</a>
+    </div>
+
+    <div role="tablist" aria-label="存放分区" style="display:flex;gap:6px">
+      <sc-for list="{{zones}}" as="z" hint-placeholder-count="4">
+        <button type="button" role="tab" aria-selected="{{z.on}}" onClick="{{z.pick}}" style="{{z.style}}">{{z.label}}</button>
+      </sc-for>
+    </div>
+
+    <section aria-label="在库食材" style="background:#fff;border-radius:14px;padding:4px 0">
+      <sc-for list="{{active}}" as="it" hint-placeholder-count="6">
+        <button type="button" onClick="{{it.open}}" style="width:100%;display:flex;align-items:center;gap:12px;padding:12px 14px;border:0;background:transparent;text-align:left;border-bottom:1px solid #EEF0EC;min-height:56px">
+          <span style="width:8px;height:36px;border-radius:4px;background:{{it.bar}}" aria-hidden="true"></span>
+          <span style="flex:1;min-width:0">
+            <span style="display:block;font-size:15px;font-weight:500;color:#1E2A24">{{it.name}}</span>
+            <span style="display:block;font-size:12px;color:#5B6470;margin-top:2px">{{it.meta}}</span>
+          </span>
+          <span style="font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:{{it.tagBg}};color:{{it.tagFg}};white-space:nowrap">{{it.tag}}</span>
+        </button>
+      </sc-for>
+      <sc-if value="{{noActive}}" hint-placeholder-val="{{ false }}">
+        <p style="margin:0;padding:20px;text-align:center;font-size:13px;color:#5B6470">这个分区还没有食材</p>
+      </sc-if>
+    </section>
+
+    <sc-if value="{{hasOverdue}}" hint-placeholder-val="{{ true }}">
+      <section aria-label="待清理" style="background:#fff;border-radius:14px;padding:4px 0">
+        <h2 style="margin:0;padding:10px 14px 4px;font-size:13px;color:#5B6470;font-weight:700">待清理（已超期）</h2>
+        <sc-for list="{{overdue}}" as="it" hint-placeholder-count="2">
+          <button type="button" onClick="{{it.open}}" style="width:100%;display:flex;align-items:center;gap:12px;padding:12px 14px;border:0;background:transparent;text-align:left;border-top:1px solid #EEF0EC;min-height:56px">
+            <span style="width:8px;height:36px;border-radius:4px;background:#9AA3AD" aria-hidden="true"></span>
+            <span style="flex:1;min-width:0">
+              <span style="display:block;font-size:15px;color:#5B6470">{{it.name}}</span>
+              <span style="display:block;font-size:12px;color:#6B7480;margin-top:2px">{{it.meta}}</span>
+            </span>
+            <span style="font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:#ECEEF1;color:#4A525C;white-space:nowrap">{{it.tag}}</span>
+          </button>
+        </sc-for>
+      </section>
+    </sc-if>
+  </div>
+
+  <nav aria-label="主导航" style="height:64px;display:flex;background:#fff;border-top:1px solid #E3E6E1">
+    <a class="tab on" href="Main.dc.html" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"></rect><path d="M5 10h14M8 6v2M8 13v3"></path></svg>冰箱</a>
+    <a class="tab" href="Tonight.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11h18a9 9 0 0 1-18 0z"></path><path d="M8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4"></path></svg>今晚吃什么</a>
+    <a class="tab" href="Shopping.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"></path><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"></path></svg>采购清单</a>
+    <a class="tab" href="Discover.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15.5 8.5l-2 5-5 2 2-5z"></path></svg>发现</a>
+    <a class="tab" href="Me.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg>我的</a>
+  </nav>
+
+  <sc-if value="{{sheet}}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;inset:0;background:rgba(20,28,24,.45);display:flex;flex-direction:column;justify-content:flex-end">
+      <button type="button" aria-label="关闭" onClick="{{close}}" style="flex:1;border:0;background:transparent"></button>
+      <div role="dialog" aria-label="食材操作" style="background:#fff;border-radius:18px 18px 0 0;padding:18px 20px 24px;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline">
+          <h2 style="margin:0;font-size:18px">{{sel.name}}</h2>
+          <span style="font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:{{sel.tagBg}};color:{{sel.tagFg}}">{{sel.tag}}</span>
+        </div>
+        <p style="margin:0;font-size:13px;color:#5B6470">{{sel.meta}} · 购入 {{sel.price}}</p>
+        <div style="display:flex;align-items:center;justify-content:space-between;background:#F3F5F2;border-radius:12px;padding:8px 12px">
+          <span style="font-size:14px">扣减数量</span>
+          <span style="display:flex;align-items:center;gap:10px">
+            <button type="button" aria-label="减少" onClick="{{dec}}" style="width:36px;height:36px;border-radius:10px;border:1px solid #CCD3CC;background:#fff;font-size:18px">−</button>
+            <span style="min-width:48px;text-align:center;font-size:15px;font-weight:700">{{use}} {{sel.unit}}</span>
+            <button type="button" aria-label="增加" onClick="{{inc}}" style="width:36px;height:36px;border-radius:10px;border:1px solid #CCD3CC;background:#fff;font-size:18px">+</button>
+          </span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+          <button type="button" onClick="{{consume}}" style="height:46px;border-radius:12px;border:0;background:#1F6B45;color:#fff;font-size:14px;font-weight:700">扣减</button>
+          <button type="button" onClick="{{finish}}" style="height:46px;border-radius:12px;border:1px solid #1F6B45;background:#fff;color:#1F6B45;font-size:14px;font-weight:700">全部用完</button>
+          <button type="button" onClick="{{waste}}" style="height:46px;border-radius:12px;border:1px solid #D9A39C;background:#fff;color:#B42318;font-size:14px;font-weight:700">过期丢弃</button>
+        </div>
+        <p style="margin:0;font-size:12px;color:#5B6470">丢弃时按剩余比例折算浪费份数和金额，计入本月损耗。</p>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{toast}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position:absolute;left:50%;top:46%;transform:translateX(-50%);background:rgba(20,28,24,.88);color:#fff;font-size:14px;padding:10px 16px;border-radius:10px;white-space:nowrap">{{toast}}</div>
+  </sc-if>
+</div>
+</template>
+<template id="tpl-AddItem"><style>
+body{margin:0}
+a{color:#1F6B45;text-decoration:none}a:hover{color:#164F33}
+button,input,select{font-family:inherit}
+button{cursor:pointer}
+.f{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 14px;border-bottom:1px solid #EEF0EC;font-size:15px}
+.f>span:first-child{width:76px;color:#33413A;flex:none}
+.in{flex:1;min-width:0;height:40px;border:0;font-size:15px;color:#1E2A24;background:transparent;text-align:right}
+</style>
+<div style="width:375px;height:812px;position:relative;display:flex;flex-direction:column;background:#F3F5F2;font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;color:#1E2A24;overflow:hidden">
+  <header style="height:52px;display:flex;align-items:center;padding:0 8px;gap:4px">
+    <a href="Main.dc.html" aria-label="返回冰箱" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#1E2A24"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 style="margin:0;font-size:17px;font-weight:700">手动入库</h1>
+  </header>
+
+  <div style="flex:1;overflow-y:auto;padding:4px 16px 16px;display:flex;flex-direction:column;gap:12px">
+    <div style="background:#fff;border-radius:14px;overflow:hidden">
+      <label class="f"><span>食材名称</span><input class="in" type="text" value="巴氏鲜奶" maxlength="20"></label>
+      <label class="f"><span>品类</span>
+        <select class="in" style="direction:rtl">
+          <option>蔬菜</option><option>水果</option><option>肉类</option><option>水产</option><option selected>蛋奶</option><option>豆制品</option><option>主食</option><option>调料</option><option>零食饮品</option><option>其他食材</option>
+        </select>
+      </label>
+      <label class="f"><span>数量</span><input class="in" type="number" value="1"><span style="color:#5B6470">盒</span></label>
+      <label class="f"><span>购买金额</span><input class="in" type="number" value="12.80" placeholder="选填，默认 0"><span style="color:#5B6470">元</span></label>
+    </div>
+
+    <div style="background:#fff;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+      <span style="font-size:15px;color:#33413A">存放分区</span>
+      <div role="radiogroup" aria-label="存放分区" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+        <sc-for list="{{zones}}" as="z" hint-placeholder-count="3">
+          <button type="button" role="radio" aria-checked="{{z.on}}" onClick="{{z.pick}}" style="{{z.style}}">{{z.label}}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="background:#fff;border-radius:14px;overflow:hidden">
+      <label class="f"><span>购买日期</span><input class="in" type="text" value="2026-12-03"></label>
+      <label class="f" style="border-bottom:0"><span>过期日期</span><input class="in" type="text" value="{{due}}"></label>
+      <p style="margin:0;padding:0 14px 12px;font-size:12px;color:#5B6470">{{dueHint}}</p>
+    </div>
+
+    <div role="note" style="background:#FFF6DD;border-radius:14px;padding:12px 14px;display:flex;gap:10px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7A4E00" stroke-width="2" style="flex:none;margin-top:2px" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg>
+      <p style="margin:0;font-size:13px;line-height:1.65;color:#5C3D00">{{tip}}</p>
+    </div>
+  </div>
+
+  <div style="padding:12px 16px 24px;background:#fff;border-top:1px solid #E3E6E1;display:flex;gap:10px">
+    <a href="PreEntry.dc.html" style="height:48px;padding:0 16px;border-radius:12px;border:1px solid #CCD3CC;color:#33413A;font-size:14px;display:flex;align-items:center">扫码入库</a>
+    <a href="Main.dc.html" style="flex:1;height:48px;border-radius:12px;background:#1F6B45;color:#fff;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center">确认入库</a>
+  </div>
+</div>
+</template>
+<template id="tpl-PreEntry"><style>
+body{margin:0}
+a{color:#1F6B45;text-decoration:none}a:hover{color:#164F33}
+button,input{font-family:inherit}
+button{cursor:pointer}
+.sw{height:32px;padding:0 10px;border-radius:8px;border:1px solid #CCD3CC;background:#fff;color:#33413A;font-size:12px;white-space:nowrap}
+</style>
+<div style="width:375px;height:812px;position:relative;display:flex;flex-direction:column;background:#F3F5F2;font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;color:#1E2A24;overflow:hidden">
+  <header style="height:52px;display:flex;align-items:center;padding:0 8px;gap:4px">
+    <a href="Main.dc.html" aria-label="返回冰箱" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#1E2A24"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 style="margin:0;font-size:17px;font-weight:700;flex:1">预录入复核</h1>
+    <span style="font-size:12px;color:#5B6470;padding-right:12px">来源：生鲜订单（Mock）</span>
+  </header>
+
+  <div style="flex:1;overflow-y:auto;padding:4px 16px 16px;display:flex;flex-direction:column;gap:12px">
+    <p style="margin:0;font-size:12px;color:#5B6470;line-height:1.6">外部结果不会直接进冰箱。核对后点底部按钮：食材入冰箱并记食品账，日用品只记日用账。</p>
+
+    <div role="alert" style="background:#FFF1CC;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+      <p style="margin:0;font-size:13px;line-height:1.6;color:#5C3D00"><b>总额对不上：</b>明细合计 {{sum}} 元，订单总额 74.00 元，相差 {{dev}}%（超过 5%）。请对照订单核对。</p>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#5C3D00;min-height:32px">
+        <input type="checkbox" checked="{{checked}}" onChange="{{toggleCheck}}" style="width:18px;height:18px;accent-color:#1F6B45">已核对总额，差额是运费
+      </label>
+    </div>
+
+    <section aria-label="待入冰箱食材" style="background:#fff;border-radius:14px;padding:6px 0">
+      <h2 style="margin:0;padding:8px 14px;font-size:14px;font-weight:700">待入冰箱食材 · {{foodCount}} 项</h2>
+      <sc-for list="{{food}}" as="it" hint-placeholder-count="3">
+        <div style="{{it.row}}">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="flex:1;font-size:15px;font-weight:500">{{it.name}}</span>
+            <span style="font-size:14px;font-weight:700">{{it.price}} 元</span>
+          </div>
+          <p style="margin:0;font-size:12px;color:#5B6470">{{it.meta}}</p>
+          <sc-if value="{{it.review}}" hint-placeholder-val="{{ false }}">
+            <p style="margin:0;font-size:12px;color:#7A4E00">识别置信度 0.72，且未命中食材字典，请确认名称和品类</p>
+          </sc-if>
+          <div style="display:flex;gap:8px;justify-content:flex-end">
+            <button type="button" class="sw" onClick="{{it.move}}">改为日用品</button>
+            <sc-if value="{{it.review}}" hint-placeholder-val="{{ false }}">
+              <button type="button" class="sw" onClick="{{it.ok}}" style="border-color:#1F6B45;color:#1F6B45;font-weight:700">确认无误</button>
+            </sc-if>
+          </div>
+        </div>
+      </sc-for>
+    </section>
+
+    <section aria-label="非食材日用品" style="background:#fff;border-radius:14px;padding:6px 0">
+      <h2 style="margin:0;padding:8px 14px;font-size:14px;font-weight:700">日用品 · 只记账不入冰箱 · {{nonCount}} 项</h2>
+      <sc-for list="{{non}}" as="it" hint-placeholder-count="2">
+        <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid #EEF0EC">
+          <span style="flex:1;font-size:15px;color:#33413A">{{it.name}} <span style="font-size:12px;color:#5B6470">{{it.qty}}</span></span>
+          <span style="font-size:14px">{{it.price}} 元</span>
+          <button type="button" class="sw" onClick="{{it.move}}">改为食材</button>
+        </div>
+      </sc-for>
+    </section>
+  </div>
+
+  <div style="padding:12px 16px 24px;background:#fff;border-top:1px solid #E3E6E1;display:flex;flex-direction:column;gap:6px">
+    <sc-if value="{{blocked}}" hint-placeholder-val="{{ true }}">
+      <p style="margin:0;font-size:12px;color:#7A4E00;text-align:center">{{blockReason}}</p>
+    </sc-if>
+    <button type="button" onClick="{{confirm}}" disabled="{{blocked}}" style="{{btn}}">确认分流入库与记账</button>
+  </div>
+
+  <sc-if value="{{done}}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;inset:0;background:rgba(20,28,24,.45);display:flex;align-items:center;justify-content:center;padding:24px">
+      <div role="dialog" aria-label="入库结果" style="background:#fff;border-radius:18px;padding:24px 20px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;width:100%">
+        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#1F6B45" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M7 12l3 3 7-7"></path></svg>
+        <h2 style="margin:0;font-size:18px">成功入库 {{foodCount}} 项食材，同步记账 {{nonCount}} 项日用消费</h2>
+        <p style="margin:0;font-size:13px;color:#5B6470">食品支出 +{{foodSum}} 元，日用支出 +{{nonSum}} 元</p>
+        <a href="Main.dc.html" style="margin-top:6px;width:100%;height:46px;border-radius:12px;background:#1F6B45;color:#fff;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center">回到冰箱</a>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</template>
+<template id="tpl-Tonight"><style>
+body{margin:0}
+a{color:#1F6B45;text-decoration:none}a:hover{color:#164F33}
+button{font-family:inherit;cursor:pointer}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:#5B6470;text-decoration:none;padding-top:8px}
+.tab.on{color:#1F6B45;font-weight:700}
+</style>
+<div style="width:375px;height:812px;position:relative;display:flex;flex-direction:column;background:#F3F5F2;font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;color:#1E2A24;overflow:hidden">
+  <header style="padding:20px 20px 8px">
+    <h1 style="margin:0;font-size:24px;font-weight:700">今晚吃什么</h1>
+    <p style="margin:2px 0 0;font-size:13px;color:#5B6470">优先用掉临期食材 · 已过滤忌口：香菜</p>
+  </header>
+
+  <div style="flex:1;overflow-y:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:12px">
+    <section aria-label="选择想用掉的食材" style="background:#fff;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <h2 style="margin:0;font-size:14px;font-weight:700">只想用掉这几样（最多 3 样）</h2>
+        <button type="button" onClick="{{clear}}" style="border:0;background:transparent;color:#1F6B45;font-size:13px;padding:6px 0;min-height:32px">清空</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <sc-for list="{{chips}}" as="c" hint-placeholder-count="6">
+          <button type="button" aria-pressed="{{c.on}}" onClick="{{c.pick}}" style="{{c.style}}">{{c.label}}</button>
+        </sc-for>
+      </div>
+    </section>
+
+    <a href="AiChef.dc.html" style="display:flex;align-items:center;gap:12px;background:#1F6B45;border-radius:14px;padding:14px;color:#fff;text-decoration:none">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3z"></path><path d="M18 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"></path></svg>
+      <span style="flex:1">
+        <span style="display:block;font-size:15px;font-weight:700">AI 创意配菜</span>
+        <span style="display:block;font-size:12px;color:#D4EBDD">按临期食材生成 1～3 道菜 · 今日剩余 8/10 次</span>
+      </span>
+      <span style="font-size:20px" aria-hidden="true">›</span>
+    </a>
+
+    <h2 style="margin:4px 2px 0;font-size:14px;font-weight:700;color:#33413A">按冰箱现有食材匹配 · {{count}} 道</h2>
+    <sc-for list="{{recipes}}" as="r" hint-placeholder-count="4">
+      <a href="Recipe.dc.html" style="display:flex;flex-direction:column;gap:8px;background:#fff;border-radius:14px;padding:14px;color:#1E2A24;text-decoration:none">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="flex:1;font-size:16px;font-weight:700">{{r.name}}</span>
+          <span style="font-size:13px;color:#5B6470">{{r.time}}</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          <sc-if value="{{r.urgent}}" hint-placeholder-val="{{ true }}">
+            <span style="font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:#FDE4E1;color:#9B1C12">用掉临期 · 权重 ×1.5</span>
+          </sc-if>
+          <span style="font-size:12px;padding:2px 8px;border-radius:999px;background:#E3F3E8;color:#1E6B3F">命中 {{r.hit}}</span>
+          <span style="font-size:12px;padding:2px 8px;border-radius:999px;background:#F0F2EE;color:#33413A">匹配分 {{r.score}}</span>
+        </div>
+        <p style="margin:0;font-size:13px;color:#5B6470">用到：{{r.uses}} · <span style="color:#7A4E00">缺 {{r.miss}}</span></p>
+      </a>
+    </sc-for>
+    <sc-if value="{{none}}" hint-placeholder-val="{{ false }}">
+      <p style="margin:0;background:#fff;border-radius:14px;padding:18px;font-size:13px;color:#5B6470;text-align:center">没有同时用到这几样的菜谱，已为你放宽到“只缺 1～2 样主料”，试试少选一样。</p>
+    </sc-if>
+  </div>
+
+  <nav aria-label="主导航" style="height:64px;display:flex;background:#fff;border-top:1px solid #E3E6E1">
+    <a class="tab" href="Main.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"></rect><path d="M5 10h14M8 6v2M8 13v3"></path></svg>冰箱</a>
+    <a class="tab on" href="Tonight.dc.html" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11h18a9 9 0 0 1-18 0z"></path><path d="M8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4"></path></svg>今晚吃什么</a>
+    <a class="tab" href="Shopping.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"></path><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"></path></svg>采购清单</a>
+    <a class="tab" href="Discover.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15.5 8.5l-2 5-5 2 2-5z"></path></svg>发现</a>
+    <a class="tab" href="Me.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg>我的</a>
+  </nav>
+</div>
+</template>
+<template id="tpl-Recipe"><style>
+body{margin:0}
+a{color:#1F6B45;text-decoration:none}a:hover{color:#164F33}
+button{font-family:inherit;cursor:pointer}
+.st{width:36px;height:36px;border-radius:10px;border:1px solid #CCD3CC;background:#fff;font-size:18px}
+</style>
+<div style="width:375px;height:812px;position:relative;display:flex;flex-direction:column;background:#F3F5F2;font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;color:#1E2A24;overflow:hidden">
+  <header style="height:52px;display:flex;align-items:center;padding:0 8px;gap:4px">
+    <a href="Tonight.dc.html" aria-label="返回" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#1E2A24"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 style="margin:0;font-size:17px;font-weight:700;flex:1">菜谱详情</h1>
+    <button type="button" aria-pressed="{{favOn}}" onClick="{{fav}}" aria-label="收藏" style="width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="{{favFill}}" stroke="#B4561F" stroke-width="2" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"></path></svg>
+    </button>
+  </header>
+
+  <div style="flex:1;overflow-y:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:12px">
+    <div style="height:150px;border-radius:14px;background:#DCEBDF;display:flex;align-items:center;justify-content:center;color:#3E6B50;font-size:13px">[ 成品图 ]</div>
+    <div>
+      <h2 style="margin:0;font-size:22px;font-weight:700">西兰花炒虾仁</h2>
+      <p style="margin:4px 0 0;font-size:13px;color:#5B6470">官方菜谱 · 快手菜 · 15 分钟 · 能用掉 1 样临期食材</p>
+    </div>
+
+    <section aria-label="食材" style="background:#fff;border-radius:14px;padding:6px 0">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 14px">
+        <h3 style="margin:0;font-size:15px;font-weight:700">食材</h3>
+        <span style="display:flex;align-items:center;gap:8px;font-size:13px">
+          <button type="button" class="st" aria-label="减少份量" onClick="{{less}}">−</button>
+          <span style="min-width:44px;text-align:center;font-weight:700">{{servings}} 人份</span>
+          <button type="button" class="st" aria-label="增加份量" onClick="{{more}}">+</button>
+        </span>
+      </div>
+      <sc-for list="{{ings}}" as="g" hint-placeholder-count="5">
+        <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid #EEF0EC">
+          <span style="flex:1;font-size:15px">{{g.name}}</span>
+          <span style="font-size:14px;color:#33413A">{{g.amt}}</span>
+          <span style="font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:{{g.bg}};color:{{g.fg}};min-width:64px;text-align:center">{{g.state}}</span>
+        </div>
+      </sc-for>
+    </section>
+
+    <section aria-label="做法" style="background:#fff;border-radius:14px;padding:12px 14px">
+      <h3 style="margin:0 0 8px;font-size:15px;font-weight:700">做法</h3>
+      <ol style="margin:0;padding-left:20px;font-size:14px;line-height:1.8;color:#33413A">
+        <li>虾仁解冻，用少许盐和淀粉抓匀；西兰花切小朵焯水 1 分钟。</li>
+        <li>热锅凉油，蒜末炒香，下虾仁炒至变色盛出。</li>
+        <li>下西兰花翻炒，倒回虾仁，加盐调味即可。</li>
+      </ol>
+    </section>
+  </div>
+
+  <div style="padding:12px 16px 24px;background:#fff;border-top:1px solid #E3E6E1;display:flex;gap:10px">
+    <button type="button" onClick="{{addMiss}}" style="flex:1;height:48px;border-radius:12px;border:1px solid #1F6B45;background:#fff;color:#1F6B45;font-size:14px;font-weight:700">缺料加入采购清单</button>
+    <button type="button" onClick="{{openDeduct}}" style="flex:1;height:48px;border-radius:12px;border:0;background:#1F6B45;color:#fff;font-size:14px;font-weight:700">做完了，扣减库存</button>
+  </div>
+
+  <sc-if value="{{sheet}}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;inset:0;background:rgba(20,28,24,.45);display:flex;flex-direction:column;justify-content:flex-end">
+      <button type="button" aria-label="关闭" onClick="{{closeDeduct}}" style="flex:1;border:0;background:transparent"></button>
+      <div role="dialog" aria-label="扣减预览" style="background:#fff;border-radius:18px 18px 0 0;padding:18px 20px 24px;display:flex;flex-direction:column;gap:10px">
+        <h2 style="margin:0;font-size:18px">扣减预览（{{servings}} 人份）</h2>
+        <p style="margin:0;font-size:12px;color:#5B6470">同一食材有多批时，先扣过期早的那批。“适量”的调料不扣。</p>
+        <sc-for list="{{deduct}}" as="d" hint-placeholder-count="2">
+          <div style="display:flex;justify-content:space-between;font-size:14px;padding:8px 0;border-bottom:1px solid #EEF0EC">
+            <span>{{d.name}}</span><span style="color:#33413A">{{d.text}}</span>
+          </div>
+        </sc-for>
+        <button type="button" onClick="{{doDeduct}}" style="margin-top:6px;height:48px;border-radius:12px;border:0;background:#1F6B45;color:#fff;font-size:15px;font-weight:700">确认扣减</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{toast}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position:absolute;left:50%;top:46%;transform:translateX(-50%);background:rgba(20,28,24,.88);color:#fff;font-size:14px;padding:10px 16px;border-radius:10px;white-space:nowrap">{{toast}}</div>
+  </sc-if>
+</div>
+</template>
+<template id="tpl-AiChef"><style>
+body{margin:0}
+a{color:#1F6B45;text-decoration:none}a:hover{color:#164F33}
+button{font-family:inherit;cursor:pointer}
+.sb{height:36px;padding:0 12px;border-radius:9px;border:1px solid #CCD3CC;background:#fff;color:#33413A;font-size:13px}
+</style>
+<div style="width:375px;height:812px;position:relative;display:flex;flex-direction:column;background:#F3F5F2;font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;color:#1E2A24;overflow:hidden">
+  <header style="height:52px;display:flex;align-items:center;padding:0 8px;gap:4px">
+    <a href="Tonight.dc.html" aria-label="返回" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#1E2A24"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 style="margin:0;font-size:17px;font-weight:700;flex:1">AI 创意配菜</h1>
+    <a href="Me.dc.html" style="font-size:13px;padding:10px 12px">历史记录</a>
+  </header>
+
+  <div style="flex:1;overflow-y:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:12px">
+    <div style="background:#fff;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:4px">
+      <p style="margin:0;font-size:13px;color:#33413A">本次输入：<b>巴氏鲜奶、西兰花</b>（临期）+ 鸡蛋、冻虾仁 · 2 人 · 忌口香菜</p>
+      <p style="margin:0;font-size:12px;color:#5B6470">只发送食材名和人数，不发送账号信息。今日剩余 <b style="color:#1F6B45">{{quota}}/10</b> 次（小票识别共用）。</p>
+    </div>
+
+    <sc-if value="{{degraded}}" hint-placeholder-val="{{ false }}">
+      <a href="Tonight.dc.html" role="alert" style="display:block;background:#FFF1CC;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.6;color:#5C3D00;text-decoration:none">智能推荐服务繁忙，已为你切换本地推荐结果，本次不扣次数。<b>查看本地匹配 ›</b></a>
+    </sc-if>
+
+    <sc-if value="{{showPlan}}" hint-placeholder-val="{{ true }}">
+      <p style="margin:0 2px;font-size:12px;color:#1E6B3F">✓ 方案已自动保存到“AI 配菜历史”</p>
+      <sc-for list="{{dishes}}" as="d" hint-placeholder-count="2">
+        <article style="background:#fff;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;align-items:baseline;gap:8px">
+            <h2 style="margin:0;flex:1;font-size:17px;font-weight:700">{{d.name}}</h2>
+            <span style="font-size:13px;color:#5B6470">{{d.time}}</span>
+          </div>
+          <p style="margin:0;font-size:13px;line-height:1.7;color:#33413A">{{d.steps}}</p>
+          <p style="margin:0;font-size:13px;color:#7A4E00">缺：{{d.miss}}</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="sb" onClick="{{d.toList}}">缺料加入清单</button>
+            <button type="button" class="sb" onClick="{{d.deduct}}">按此扣减库存</button>
+            <button type="button" class="sb" onClick="{{d.fav}}">收藏</button>
+          </div>
+        </article>
+      </sc-for>
+
+      <div style="background:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:8px">
+        <span style="flex:1;font-size:14px">这组方案怎么样？</span>
+        <button type="button" aria-pressed="{{goodOn}}" onClick="{{good}}" style="{{goodStyle}}">好用</button>
+        <button type="button" aria-pressed="{{badOn}}" onClick="{{bad}}" style="{{badStyle}}">不合适</button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{noQuota}}" hint-placeholder-val="{{ false }}">
+      <p role="alert" style="margin:0;background:#FDE4E1;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.6;color:#8F1D14">今日 AI 配菜次数已用完，请明日再试、查看历史配菜方案或使用本地匹配。</p>
+    </sc-if>
+  </div>
+
+  <div style="padding:12px 16px 24px;background:#fff;border-top:1px solid #E3E6E1;display:flex;gap:10px">
+    <button type="button" onClick="{{timeout}}" style="height:48px;padding:0 14px;border-radius:12px;border:1px solid #CCD3CC;background:#fff;color:#5B6470;font-size:13px">演示：超时</button>
+    <button type="button" onClick="{{again}}" disabled="{{noQuota}}" style="{{againStyle}}">换一批（扣 1 次）</button>
+  </div>
+
+  <sc-if value="{{toast}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position:absolute;left:50%;top:46%;transform:translateX(-50%);background:rgba(20,28,24,.88);color:#fff;font-size:14px;padding:10px 16px;border-radius:10px;white-space:nowrap">{{toast}}</div>
+  </sc-if>
+</div>
+</template>
+<template id="tpl-Shopping"><style>
+body{margin:0}
+a{color:#1F6B45;text-decoration:none}a:hover{color:#164F33}
+button,input{font-family:inherit}
+button{cursor:pointer}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:#5B6470;text-decoration:none;padding-top:8px}
+.tab.on{color:#1F6B45;font-weight:700}
+</style>
+<div style="width:375px;height:812px;position:relative;display:flex;flex-direction:column;background:#F3F5F2;font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;color:#1E2A24;overflow:hidden">
+  <header style="padding:20px 20px 8px;display:flex;align-items:flex-end;justify-content:space-between">
+    <div>
+      <h1 style="margin:0;font-size:24px;font-weight:700">采购清单</h1>
+      <p style="margin:2px 0 0;font-size:12px;color:#1E6B3F">已缓存到手机，没信号也能看和勾选</p>
+    </div>
+    <div role="radiogroup" aria-label="居家人数" style="display:flex;background:#E6EAE4;border-radius:10px;padding:3px">
+      <button type="button" role="radio" aria-checked="{{p2on}}" onClick="{{p2}}" style="{{p2s}}">2 人</button>
+      <button type="button" role="radio" aria-checked="{{p4on}}" onClick="{{p4}}" style="{{p4s}}">4 人</button>
+    </div>
+  </header>
+
+  <div style="flex:1;overflow-y:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;gap:8px">
+      <label style="flex:1;display:flex">
+        <span style="position:absolute;left:-9999px">添加食材</span>
+        <input type="text" placeholder="添加食材，如：葱 1 把" style="flex:1;height:44px;border-radius:12px;border:1px solid #D5DAD3;padding:0 12px;font-size:14px;background:#fff">
+      </label>
+      <a href="Discover.dc.html" style="height:44px;padding:0 12px;border-radius:12px;background:#fff;border:1px solid #D5DAD3;font-size:13px;display:flex;align-items:center">按菜谱生成</a>
+    </div>
+
+    <section aria-label="待采购" style="background:#fff;border-radius:14px;padding:4px 0">
+      <sc-for list="{{items}}" as="it" hint-placeholder-count="5">
+        <div style="padding:12px 14px;border-bottom:1px solid #EEF0EC;display:flex;flex-direction:column;gap:6px">
+          <label style="display:flex;align-items:center;gap:12px;min-height:32px;cursor:pointer">
+            <input type="checkbox" checked="{{it.bought}}" onChange="{{it.toggle}}" style="width:22px;height:22px;accent-color:#1F6B45;flex:none">
+            <span style="{{it.nameStyle}}">{{it.name}}</span>
+            <span style="font-size:14px;font-weight:700;color:#33413A">{{it.qtyText}}</span>
+          </label>
+          <p style="margin:0 0 0 34px;font-size:12px;color:#5B6470">{{it.src}}</p>
+          <sc-if value="{{it.hasTip}}" hint-placeholder-val="{{ false }}">
+            <p style="margin:0 0 0 34px;font-size:12px;line-height:1.6;color:#5C3D00;background:#FFF6DD;border-radius:8px;padding:6px 8px">{{it.tip}}</p>
+          </sc-if>
+          <sc-if value="{{it.hasAdvice}}" hint-placeholder-val="{{ false }}">
+            <label style="margin-left:34px;display:flex;align-items:center;gap:8px;font-size:12px;line-height:1.5;color:#1E4E7A;background:#E6F0FA;border-radius:8px;padding:6px 8px;cursor:pointer">
+              <input type="checkbox" checked="{{it.adviceOn}}" onChange="{{it.toggleAdvice}}" style="width:16px;height:16px;accent-color:#1E4E7A;flex:none">
+              <span>{{it.advice}}</span>
+            </label>
+          </sc-if>
+        </div>
+      </sc-for>
+    </section>
+    <p style="margin:0 4px;font-size:12px;color:#5B6470;line-height:1.6">同名食材已合并；黄色是按人数和耗速的防过期提醒，蓝色是上月浪费超标的减量建议。</p>
+  </div>
+
+  <div style="padding:10px 16px;background:#fff;border-top:1px solid #E3E6E1">
+    <a href="PreEntry.dc.html" style="{{goStyle}}">已买到 {{boughtCount}} 项，一键转入冰箱</a>
+  </div>
+
+  <nav aria-label="主导航" style="height:64px;display:flex;background:#fff;border-top:1px solid #E3E6E1">
+    <a class="tab" href="Main.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"></rect><path d="M5 10h14M8 6v2M8 13v3"></path></svg>冰箱</a>
+    <a class="tab" href="Tonight.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11h18a9 9 0 0 1-18 0z"></path><path d="M8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4"></path></svg>今晚吃什么</a>
+    <a class="tab on" href="Shopping.dc.html" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"></path><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"></path></svg>采购清单</a>
+    <a class="tab" href="Discover.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15.5 8.5l-2 5-5 2 2-5z"></path></svg>发现</a>
+    <a class="tab" href="Me.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg>我的</a>
+  </nav>
+</div>
+</template>
+<template id="tpl-Discover"><style>
+body{margin:0}
+a{color:#1F6B45;text-decoration:none}a:hover{color:#164F33}
+button,input{font-family:inherit}
+button{cursor:pointer}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:#5B6470;text-decoration:none;padding-top:8px}
+.tab.on{color:#1F6B45;font-weight:700}
+</style>
+<div style="width:375px;height:812px;position:relative;display:flex;flex-direction:column;background:#F3F5F2;font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;color:#1E2A24;overflow:hidden">
+  <header style="padding:20px 20px 8px;display:flex;align-items:flex-end;justify-content:space-between">
+    <h1 style="margin:0;font-size:24px;font-weight:700">发现</h1>
+    <button type="button" onClick="{{publish}}" style="height:36px;padding:0 12px;border-radius:10px;border:1px solid #1F6B45;background:#fff;color:#1F6B45;font-size:13px;font-weight:700">+ 发布菜谱</button>
+  </header>
+
+  <div style="flex:1;overflow-y:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:12px">
+    <label style="display:flex;align-items:center;gap:8px;height:44px;border-radius:12px;background:#fff;padding:0 12px;border:1px solid #D5DAD3">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B6470" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+      <span style="position:absolute;left:-9999px">搜索菜谱</span>
+      <input type="search" placeholder="搜菜名或食材，如：豆腐" style="flex:1;border:0;font-size:14px;background:transparent;height:40px">
+    </label>
+
+    <div role="tablist" aria-label="菜谱分类" style="display:flex;gap:8px;overflow-x:auto">
+      <sc-for list="{{cats}}" as="c" hint-placeholder-count="5">
+        <button type="button" role="tab" aria-selected="{{c.on}}" onClick="{{c.pick}}" style="{{c.style}}">{{c.label}}</button>
+      </sc-for>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+      <sc-for list="{{recipes}}" as="r" hint-placeholder-count="4">
+        <a href="Recipe.dc.html" style="background:#fff;border-radius:14px;overflow:hidden;color:#1E2A24;text-decoration:none;display:flex;flex-direction:column">
+          <span style="height:96px;background:{{r.bg}};display:flex;align-items:center;justify-content:center;font-size:12px;color:#3E5A4A">[ 成品图 ]</span>
+          <span style="padding:10px 10px 12px;display:flex;flex-direction:column;gap:4px">
+            <span style="font-size:15px;font-weight:700">{{r.name}}</span>
+            <span style="font-size:12px;color:#5B6470">{{r.meta}}</span>
+          </span>
+        </a>
+      </sc-for>
+    </div>
+
+    <section aria-label="保鲜常识" style="background:#fff;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+      <h2 style="margin:0;font-size:15px;font-weight:700">保鲜常识</h2>
+      <p style="margin:0;font-size:13px;line-height:1.65;color:#33413A"><b>西兰花</b>：用保鲜袋装好竖放冷藏，3～5 天内吃完；焯水后可冷冻 1 个月。</p>
+      <p style="margin:0;font-size:13px;line-height:1.65;color:#33413A;border-top:1px solid #EEF0EC;padding-top:8px"><b>巴氏鲜奶</b>：开封后冷藏并在 2 天内喝完，不要常温放置。</p>
+    </section>
+  </div>
+
+  <nav aria-label="主导航" style="height:64px;display:flex;background:#fff;border-top:1px solid #E3E6E1">
+    <a class="tab" href="Main.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"></rect><path d="M5 10h14M8 6v2M8 13v3"></path></svg>冰箱</a>
+    <a class="tab" href="Tonight.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11h18a9 9 0 0 1-18 0z"></path><path d="M8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4"></path></svg>今晚吃什么</a>
+    <a class="tab" href="Shopping.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"></path><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"></path></svg>采购清单</a>
+    <a class="tab on" href="Discover.dc.html" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15.5 8.5l-2 5-5 2 2-5z"></path></svg>发现</a>
+    <a class="tab" href="Me.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg>我的</a>
+  </nav>
+
+  <sc-if value="{{toast}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position:absolute;left:50%;top:46%;transform:translateX(-50%);background:rgba(20,28,24,.88);color:#fff;font-size:14px;padding:10px 16px;border-radius:10px;white-space:nowrap">{{toast}}</div>
+  </sc-if>
+</div>
+</template>
+<template id="tpl-Me"><style>
+body{margin:0}
+a{color:#1F6B45;text-decoration:none}a:hover{color:#164F33}
+button{font-family:inherit;cursor:pointer}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:#5B6470;text-decoration:none;padding-top:8px}
+.tab.on{color:#1F6B45;font-weight:700}
+.row{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 14px;border-top:1px solid #EEF0EC;font-size:15px;color:#1E2A24;text-decoration:none}
+.st{width:34px;height:34px;border-radius:9px;border:1px solid #CCD3CC;background:#fff;font-size:17px}
+</style>
+<div style="width:375px;height:812px;position:relative;display:flex;flex-direction:column;background:#F3F5F2;font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;color:#1E2A24;overflow:hidden">
+  <div style="flex:1;overflow-y:auto;padding:20px 16px 16px;display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;align-items:center;gap:14px;padding:4px 4px 8px">
+      <span style="width:56px;height:56px;border-radius:50%;background:#DCEBDF;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#1F6B45">小</span>
+      <span style="flex:1">
+        <span style="display:block;font-size:19px;font-weight:700">小鲜</span>
+        <span style="display:block;font-size:12px;color:#5B6470">微信已绑定 · 已设置密码</span>
+      </span>
+    </div>
+
+    <section aria-label="居家设置" style="background:#fff;border-radius:14px;overflow:hidden">
+      <div style="display:flex;align-items:center;gap:10px;min-height:56px;padding:0 14px">
+        <span style="flex:1;font-size:15px">居家用餐人数<span style="display:block;font-size:12px;color:#5B6470">影响耗速提醒和配菜份量</span></span>
+        <button type="button" class="st" aria-label="减少人数" onClick="{{less}}">−</button>
+        <span style="min-width:40px;text-align:center;font-size:15px;font-weight:700">{{people}} 人</span>
+        <button type="button" class="st" aria-label="增加人数" onClick="{{more}}">+</button>
+      </div>
+      <div class="row"><span style="flex:1">忌口 / 过敏</span><span style="font-size:14px;color:#5B6470">香菜、花生</span></div>
+      <div class="row"><span style="flex:1">每日提醒时间</span><span style="font-size:14px;color:#5B6470">09:00</span></div>
+      <div class="row">
+        <span style="flex:1">微信临期提醒<span style="display:block;font-size:12px;color:#5B6470">每授权一次可收到 1 条，剩余 {{quota}} 次</span></span>
+        <button type="button" onClick="{{grant}}" style="height:34px;padding:0 12px;border-radius:9px;border:0;background:#1F6B45;color:#fff;font-size:13px;font-weight:700">授权一次</button>
+      </div>
+    </section>
+
+    <nav aria-label="我的功能" style="background:#fff;border-radius:14px;overflow:hidden">
+      <a class="row" href="Report.dc.html" style="border-top:0"><span style="flex:1">月度消费与损耗报告</span><span style="font-size:13px;color:#B42318">11 月浪费率 12.0%</span><span aria-hidden="true">›</span></a>
+      <a class="row" href="AiChef.dc.html"><span style="flex:1">AI 配菜历史</span><span aria-hidden="true">›</span></a>
+      <a class="row" href="Recipe.dc.html"><span style="flex:1">我的收藏</span><span aria-hidden="true">›</span></a>
+      <a class="row" href="Discover.dc.html"><span style="flex:1">我发布的菜谱</span><span style="font-size:13px;color:#5B6470">1 篇待审核</span><span aria-hidden="true">›</span></a>
+      <button type="button" class="row" onClick="{{security}}" style="width:100%;border-left:0;border-right:0;border-bottom:0;background:#fff;text-align:left"><span style="flex:1">账号安全</span><span aria-hidden="true">›</span></button>
+    </nav>
+
+    <a href="Login.dc.html" style="height:48px;border-radius:12px;background:#fff;color:#B42318;font-size:15px;display:flex;align-items:center;justify-content:center">退出登录</a>
+  </div>
+
+  <nav aria-label="主导航" style="height:64px;display:flex;background:#fff;border-top:1px solid #E3E6E1">
+    <a class="tab" href="Main.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"></rect><path d="M5 10h14M8 6v2M8 13v3"></path></svg>冰箱</a>
+    <a class="tab" href="Tonight.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11h18a9 9 0 0 1-18 0z"></path><path d="M8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4"></path></svg>今晚吃什么</a>
+    <a class="tab" href="Shopping.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"></path><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"></path></svg>采购清单</a>
+    <a class="tab" href="Discover.dc.html"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15.5 8.5l-2 5-5 2 2-5z"></path></svg>发现</a>
+    <a class="tab on" href="Me.dc.html" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg>我的</a>
+  </nav>
+
+  <sc-if value="{{toast}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position:absolute;left:50%;top:46%;transform:translateX(-50%);background:rgba(20,28,24,.88);color:#fff;font-size:14px;padding:10px 16px;border-radius:10px;white-space:nowrap">{{toast}}</div>
+  </sc-if>
+</div>
+</template>
+<template id="tpl-Report"><style>
+body{margin:0}
+a{color:#1F6B45;text-decoration:none}a:hover{color:#164F33}
+button{font-family:inherit;cursor:pointer}
+.k{background:#fff;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.k span:first-child{font-size:12px;color:#5B6470}
+.k b{font-size:18px;font-variant-numeric:tabular-nums}
+</style>
+<div style="width:375px;height:812px;position:relative;display:flex;flex-direction:column;background:#F3F5F2;font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;color:#1E2A24;overflow:hidden">
+  <header style="height:52px;display:flex;align-items:center;padding:0 8px;gap:4px">
+    <a href="Me.dc.html" aria-label="返回" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#1E2A24"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 style="margin:0;font-size:17px;font-weight:700">月度消费与损耗报告</h1>
+  </header>
+
+  <div style="flex:1;overflow-y:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:12px">
+    <div role="tablist" aria-label="报告月份" style="display:flex;background:#E6EAE4;border-radius:10px;padding:3px">
+      <button type="button" role="tab" aria-selected="{{aOn}}" onClick="{{toA}}" style="{{aStyle}}">11 月 · 已归档</button>
+      <button type="button" role="tab" aria-selected="{{bOn}}" onClick="{{toB}}" style="{{bStyle}}">12 月 · 实时</button>
+    </div>
+    <p style="margin:0 2px;font-size:12px;color:#5B6470">{{note}}</p>
+
+    <div style="background:#1F6B45;border-radius:14px;padding:14px 16px;color:#fff;display:flex;align-items:center;gap:16px">
+      <span style="flex:1">
+        <span style="display:block;font-size:13px;color:#D4EBDD">居家管理综合得分</span>
+        <span style="display:block;font-size:12px;color:#D4EBDD;margin-top:4px">份数利用率 {{u}} · 临期挽救率 {{r}}</span>
+      </span>
+      <b style="font-size:36px;font-variant-numeric:tabular-nums">{{s}}</b>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+      <div class="k"><span>家庭总花销</span><b>{{total}} 元</b></div>
+      <div class="k"><span>入库食品支出</span><b>{{food}} 元</b><span style="font-size:12px;color:#5B6470">占 {{foodPct}}</span></div>
+      <div class="k"><span>日用品支出</span><b>{{non}} 元</b></div>
+      <div class="k"><span>过期浪费金额</span><b style="color:#B42318">{{waste}} 元</b><span style="font-size:12px;color:#B42318">金额浪费率 {{w}}</span></div>
+    </div>
+
+    <section aria-label="各品类份数损耗率" style="background:#fff;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+      <h2 style="margin:0;font-size:15px;font-weight:700">各品类份数损耗率 <span style="font-size:12px;font-weight:400;color:#5B6470">超过 20% 触发减量建议</span></h2>
+      <sc-for list="{{cats}}" as="c" hint-placeholder-count="4">
+        <div style="display:grid;grid-template-columns:48px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:13px">
+          <span>{{c.name}}</span>
+          <span style="height:10px;border-radius:5px;background:#EEF0EC;position:relative;overflow:hidden"><span style="{{c.bar}}"></span></span>
+          <span style="text-align:right;font-variant-numeric:tabular-nums;{{c.numStyle}}">{{c.pct}}</span>
+        </div>
+      </sc-for>
+    </section>
+
+    <section aria-label="下月减量采购建议" style="background:#fff;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+      <h2 style="margin:0;font-size:15px;font-weight:700">下月减量采购建议</h2>
+      <sc-if value="{{isArchived}}" hint-placeholder-val="{{ true }}">
+        <sc-for list="{{advice}}" as="a" hint-placeholder-count="2">
+          <div style="display:flex;align-items:center;gap:8px;padding-top:8px;border-top:1px solid #EEF0EC">
+            <span style="flex:1;font-size:14px;line-height:1.5">{{a.cat}}：采购量按 0.8 调整<span style="display:block;font-size:12px;color:#5B6470">{{a.why}}</span></span>
+            <sc-if value="{{a.pending}}" hint-placeholder-val="{{ true }}">
+              <button type="button" onClick="{{a.ignore}}" style="height:34px;padding:0 10px;border-radius:9px;border:1px solid #CCD3CC;background:#fff;color:#33413A;font-size:13px">忽略</button>
+              <button type="button" onClick="{{a.apply}}" style="height:34px;padding:0 10px;border-radius:9px;border:0;background:#1F6B45;color:#fff;font-size:13px;font-weight:700">确认应用</button>
+            </sc-if>
+            <sc-if value="{{a.settled}}" hint-placeholder-val="{{ false }}">
+              <span style="font-size:13px;font-weight:700;color:{{a.color}}">{{a.label}}</span>
+            </sc-if>
+          </div>
+        </sc-for>
+      </sc-if>
+      <sc-if value="{{isLive}}" hint-placeholder-val="{{ false }}">
+        <p style="margin:0;font-size:13px;color:#5B6470">本月还没结束，减量建议在 1 月 1 日归档本月报告时生成。</p>
+      </sc-if>
+    </section>
+  </div>
+</div>
+</template>
+<script>
+class DCLogic {
+  constructor(props) { this.props = props || {}; this.state = {}; }
+  setState(p) {
+    const patch = typeof p === 'function' ? p(this.state, this.props) : p;
+    this.state = Object.assign({}, this.state, patch);
+    App.schedule();
+  }
+  forceUpdate() { App.schedule(); }
+}
+const SCREENS = {};
+const HOLE = /\{\{\s*([^}]+?)\s*\}\}/g;
+const SVGNS = 'http://www.w3.org/2000/svg';
+const BOOL = new Set(['checked', 'disabled', 'selected', 'hidden', 'readonly', 'required']);
+function lookup(path, scope) {
+  path = path.trim();
+  if (path === 'true') return true;
+  if (path === 'false') return false;
+  if (path === 'null') return null;
+  if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+  const parts = path.split('.');
+  let v = scope[parts[0]];
+  for (let i = 1; i < parts.length; i++) { if (v == null) return undefined; v = v[parts[i]]; }
+  return v;
+}
+function whole(s) { const m = /^\s*\{\{\s*([^}]+?)\s*\}\}\s*$/.exec(s || ''); return m ? m[1] : null; }
+function interp(s, scope) { return s.replace(HOLE, (_, p) => { const v = lookup(p, scope); return v == null ? '' : String(v); }); }
+function build(node, scope, inSvg, out) {
+  if (node.nodeType === 3) { out.push(document.createTextNode(interp(node.nodeValue, scope))); return; }
+  if (node.nodeType !== 1) return;
+  const tag = node.localName;
+  if (tag === 'sc-for') {
+    const lp = whole(node.getAttribute('list'));
+    const list = lp ? lookup(lp, scope) : [];
+    const as = node.getAttribute('as') || 'item';
+    (list || []).forEach((it, i) => {
+      const s = Object.create(scope); s[as] = it; s.$index = i;
+      node.childNodes.forEach((c) => build(c, s, inSvg, out));
+    });
+    return;
+  }
+  if (tag === 'sc-if') {
+    const p = whole(node.getAttribute('value'));
+    if (p && lookup(p, scope)) node.childNodes.forEach((c) => build(c, scope, inSvg, out));
+    return;
+  }
+  const svg = inSvg || tag === 'svg';
+  const el = svg ? document.createElementNS(SVGNS, tag) : document.createElement(tag);
+  for (const a of Array.from(node.attributes)) {
+    const n = a.name, v = a.value, w = whole(v);
+    if (n.indexOf('hint-') === 0) continue;
+    if (n.indexOf('on') === 0 && w) {
+      const fn = lookup(w, scope);
+      if (typeof fn === 'function') el.addEventListener(n.slice(2), (e) => fn(e));
+      continue;
+    }
+    if (BOOL.has(n) && w) {
+      const b = lookup(w, scope);
+      if (b === true || b === 'true') { el.setAttribute(n, ''); if (n in el) el[n] = true; }
+      continue;
+    }
+    el.setAttribute(n, interp(v, scope));
+  }
+  node.childNodes.forEach((c) => { const arr = []; build(c, scope, svg, arr); arr.forEach((x) => el.appendChild(x)); });
+  out.push(el);
+}
+const App = {
+  cur: null, inst: {}, pending: false,
+  go(name) {
+    if (!SCREENS[name]) name = 'Main';
+    this.cur = name;
+    if (!this.inst[name]) this.inst[name] = new SCREENS[name]({});
+    if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+    document.querySelectorAll('[data-go]').forEach((b) => b.setAttribute('aria-current', b.dataset.go === name ? 'page' : 'false'));
+    this.render(true);
+  },
+  schedule() {
+    if (this.pending) return;
+    this.pending = true;
+    requestAnimationFrame(() => { this.pending = false; this.render(false); });
+  },
+  render(fresh) {
+    const phone = document.getElementById('phone');
+    const old = fresh ? [] : Array.from(phone.querySelectorAll('*')).map((e) => e.scrollTop);
+    const vals = this.inst[this.cur].renderVals() || {};
+    const scope = Object.assign(Object.create(null), vals);
+    const frag = document.createDocumentFragment();
+    document.getElementById('tpl-' + this.cur).content.childNodes.forEach((c) => {
+      const arr = []; build(c, scope, false, arr); arr.forEach((x) => frag.appendChild(x));
+    });
+    phone.replaceChildren(frag);
+    if (!fresh) Array.from(phone.querySelectorAll('*')).forEach((e, i) => { if (old[i]) e.scrollTop = old[i]; });
+  }
+};
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href$=".dc.html"]');
+  if (a) { e.preventDefault(); App.go(a.getAttribute('href').replace(/^.*\//, '').replace('.dc.html', '')); return; }
+  const b = e.target.closest('[data-go]');
+  if (b) App.go(b.dataset.go);
+});
+window.addEventListener('hashchange', () => { const n = location.hash.slice(1); if (n && n !== App.cur) App.go(n); });
+window.addEventListener('DOMContentLoaded', () => App.go(location.hash.slice(1) || 'Login'));
+</script>
+<script>SCREENS["Login"] = (function () {
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { mode: 'wx', fails: 0 };
+  }
+  renderVals() {
+    const on = 'flex:1;height:40px;border:0;border-radius:9px;background:#fff;color:#1E2A24;font-size:14px;font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.08)';
+    const off = 'flex:1;height:40px;border:0;border-radius:9px;background:transparent;color:#5B6470;font-size:14px';
+    const wx = this.state.mode === 'wx';
+    const fails = this.state.fails;
+    return {
+      isWx: wx, isPw: !wx,
+      wxSel: wx ? 'true' : 'false', pwSel: wx ? 'false' : 'true',
+      wxTab: wx ? on : off, pwTab: wx ? off : on,
+      toWx: () => this.setState({ mode: 'wx' }),
+      toPw: () => this.setState({ mode: 'pw' }),
+      showErr: fails > 0, left: Math.max(0, 5 - fails),
+      fail: () => this.setState({ fails: Math.min(5, fails + 1) })
+    };
+  }
+}
+
+return Component;
+})();</script>
+<script>SCREENS["Main"] = (function () {
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      zone: 'ALL', selId: null, use: 1, toast: '',
+      items: [
+        { id: 1, name: '巴氏鲜奶', zone: 'FRIDGE', qty: 1, unit: '盒', due: '12-04', st: 'URGENT', left: '剩 1 天', price: '12.80 元' },
+        { id: 2, name: '西兰花', zone: 'FRIDGE', qty: 1, unit: '颗', due: '12-03', st: 'URGENT', left: '今天到期', price: '6.50 元' },
+        { id: 3, name: '鸡蛋', zone: 'FRIDGE', qty: 13, unit: '个', due: '12-06', st: 'NEAR', left: '剩 3 天', price: '18.00 元' },
+        { id: 4, name: '冻虾仁', zone: 'FREEZER', qty: 300, unit: '克', due: '12-09', st: 'NEAR', left: '剩 6 天', price: '39.90 元' },
+        { id: 5, name: '嫩豆腐', zone: 'FRIDGE', qty: 1, unit: '盒', due: '12-08', st: 'NORMAL', left: '剩 5 天', price: '4.50 元' },
+        { id: 6, name: '五花肉', zone: 'FREEZER', qty: 500, unit: '克', due: '01-12', st: 'NORMAL', left: '剩 40 天', price: '28.00 元' },
+        { id: 7, name: '速冻水饺', zone: 'FREEZER', qty: 1, unit: '袋', due: '02-01', st: 'NORMAL', left: '剩 60 天', price: '22.90 元' },
+        { id: 8, name: '大米', zone: 'AMBIENT', qty: 5, unit: '千克', due: '04-02', st: 'NORMAL', left: '剩 120 天', price: '0 元 · 待补录' },
+        { id: 9, name: '生抽', zone: 'AMBIENT', qty: 1, unit: '瓶', due: '08-20', st: 'NORMAL', left: '剩 260 天', price: '9.90 元' },
+        { id: 10, name: '番茄', zone: 'FRIDGE', qty: 2, unit: '个', due: '12-01', st: 'OVERDUE', left: '已超期 2 天', price: '5.20 元' },
+        { id: 11, name: '原味酸奶', zone: 'FRIDGE', qty: 1, unit: '杯', due: '12-02', st: 'OVERDUE', left: '已超期 1 天', price: '3.50 元' }
+      ]
+    };
+  }
+  flash(msg) {
+    this.setState({ toast: msg });
+    clearTimeout(this._t);
+    this._t = setTimeout(() => this.setState({ toast: '' }), 1600);
+  }
+  renderVals() {
+    const S = {
+      URGENT: { bar: '#D64535', tagBg: '#FDE4E1', tagFg: '#9B1C12', rank: 0 },
+      NEAR: { bar: '#E8A317', tagBg: '#FFF1CC', tagFg: '#7A4E00', rank: 1 },
+      NORMAL: { bar: '#3E9B66', tagBg: '#E3F3E8', tagFg: '#1E6B3F', rank: 2 },
+      OVERDUE: { bar: '#9AA3AD', tagBg: '#ECEEF1', tagFg: '#4A525C', rank: 3 }
+    };
+    const ZN = { FRIDGE: '冷藏', FREEZER: '冷冻', AMBIENT: '常温' };
+    const st = this.state;
+    const all = st.items;
+    const inZone = all.filter((i) => st.zone === 'ALL' || i.zone === st.zone);
+    const deco = (i) => ({
+      ...i, ...S[i.st],
+      tag: i.st === 'NORMAL' ? '正常 · ' + i.left : (i.st === 'NEAR' ? '接近临期 · ' + i.left : (i.st === 'URGENT' ? '临期 · ' + i.left : i.left)),
+      meta: ZN[i.zone] + ' · ' + i.qty + ' ' + i.unit + ' · ' + i.due + ' 到期',
+      open: () => this.setState({ selId: i.id, use: 1 })
+    });
+    const active = inZone.filter((i) => i.st !== 'OVERDUE').map(deco).sort((a, b) => a.rank - b.rank);
+    const overdue = inZone.filter((i) => i.st === 'OVERDUE').map(deco);
+    const urgent = all.filter((i) => i.st === 'URGENT');
+    const zones = [['ALL', '全部'], ['FRIDGE', '冷藏'], ['FREEZER', '冷冻'], ['AMBIENT', '常温']].map(([k, l]) => {
+      const n = k === 'ALL' ? all.length : all.filter((i) => i.zone === k).length;
+      const on = st.zone === k;
+      return {
+        label: l + ' ' + n, on: on ? 'true' : 'false',
+        style: 'flex:1;height:38px;border-radius:10px;font-size:13px;' + (on ? 'border:0;background:#1F6B45;color:#fff;font-weight:700' : 'border:1px solid #D5DAD3;background:#fff;color:#33413A'),
+        pick: () => this.setState({ zone: k })
+      };
+    });
+    const selRaw = all.find((i) => i.id === st.selId);
+    const sel = selRaw ? deco(selRaw) : { name: '', tag: '', meta: '', unit: '', price: '' };
+    const remove = (msg) => {
+      this.setState({ items: all.filter((i) => i.id !== st.selId), selId: null });
+      this.flash(msg);
+    };
+    return {
+      total: all.length, active, overdue,
+      noActive: active.length === 0, hasOverdue: overdue.length > 0,
+      urgentCount: urgent.length, urgentNames: urgent.map((i) => i.name).join('、'),
+      zones, sel, sheet: !!selRaw, use: st.use, toast: st.toast,
+      close: () => this.setState({ selId: null }),
+      dec: () => this.setState({ use: Math.max(1, st.use - 1) }),
+      inc: () => this.setState({ use: Math.min(selRaw ? selRaw.qty : 1, st.use + 1) }),
+      consume: () => {
+        if (!selRaw) return;
+        if (st.use >= selRaw.qty) { remove('已用完，记入消耗流水'); return; }
+        this.setState({ items: all.map((i) => i.id === selRaw.id ? { ...i, qty: i.qty - st.use } : i), selId: null });
+        this.flash('已扣减 ' + st.use + ' ' + selRaw.unit + '，余 ' + (selRaw.qty - st.use) + ' ' + selRaw.unit);
+      },
+      finish: () => remove('已用完，记入消耗流水'),
+      waste: () => remove('已丢弃，浪费金额记入本月损耗')
+    };
+  }
+}
+
+return Component;
+})();</script>
+<script>SCREENS["AddItem"] = (function () {
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { zone: 'FRIDGE' };
+  }
+  renderVals() {
+    const z = this.state.zone;
+    const info = {
+      FRIDGE: { due: '2026-12-10', hint: '未填过期日期时，按食材字典“巴氏鲜奶 · 冷藏 7 天”推算。', tip: '当前 2 人在家，按你的历史习惯，这盒巴氏鲜奶预计 9 天喝完，比剩余保质期多 2 天。可以少买一点，或先放到显眼的位置。' },
+      FREEZER: { due: '2027-01-02', hint: '移入冷冻后按字典冷冻保质期 30 天推算，并改用冷冻区阈值（接近临期 7 天、临期 3 天）。', tip: '冷冻后预计能在保质期内吃完，不再提示。' },
+      AMBIENT: { due: '2026-12-04', hint: '字典中巴氏鲜奶没有常温保质期，请手动填写过期日期。', tip: '巴氏鲜奶不建议常温存放：剩余保质期只有 1 天，入库后会直接标为“临期”。' }
+    }[z];
+    const zones = [['FRIDGE', '冷藏'], ['FREEZER', '冷冻'], ['AMBIENT', '常温']].map(([k, l]) => ({
+      label: l, on: z === k ? 'true' : 'false',
+      style: 'height:42px;border-radius:10px;font-size:14px;' + (z === k ? 'border:0;background:#1F6B45;color:#fff;font-weight:700' : 'border:1px solid #D5DAD3;background:#fff;color:#33413A'),
+      pick: () => this.setState({ zone: k })
+    }));
+    return { zones, due: info.due, dueHint: info.hint, tip: info.tip };
+  }
+}
+
+return Component;
+})();</script>
+<script>SCREENS["PreEntry"] = (function () {
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      checked: false, done: false,
+      items: [
+        { id: 1, name: '五花肉', qty: '500 克', price: 28.0, type: 'FOOD', review: false, meta: '肉类 · 冷冻 · 默认保质期 90 天' },
+        { id: 2, name: '番茄', qty: '4 个', price: 9.6, type: 'FOOD', review: false, meta: '蔬菜 · 冷藏 · 默认保质期 5 天' },
+        { id: 3, name: '有机罗马生菜', qty: '1 颗', price: 4.2, type: 'FOOD', review: true, meta: '品类待确认 · 冷藏 · 无默认保质期' },
+        { id: 4, name: '抽纸', qty: '3 包', price: 15.9, type: 'NON_FOOD', review: false },
+        { id: 5, name: '洗洁精', qty: '1 瓶', price: 12.5, type: 'NON_FOOD', review: false }
+      ]
+    };
+  }
+  renderVals() {
+    const st = this.state;
+    const set = (id, patch) => this.setState({ items: st.items.map((i) => i.id === id ? { ...i, ...patch } : i) });
+    const f2 = (n) => n.toFixed(2);
+    const foodRaw = st.items.filter((i) => i.type === 'FOOD');
+    const nonRaw = st.items.filter((i) => i.type === 'NON_FOOD');
+    const food = foodRaw.map((i) => ({
+      ...i, price: f2(i.price), meta: i.qty + ' · ' + i.meta,
+      row: 'display:flex;flex-direction:column;gap:6px;padding:10px 14px;border-top:1px solid #EEF0EC;' + (i.review ? 'background:#FFF6DD' : ''),
+      move: () => set(i.id, { type: 'NON_FOOD', review: false }),
+      ok: () => set(i.id, { review: false })
+    }));
+    const non = nonRaw.map((i) => ({ ...i, price: f2(i.price), move: () => set(i.id, { type: 'FOOD', meta: '品类待选 · 冷藏' }) }));
+    const sumN = st.items.reduce((a, i) => a + i.price, 0);
+    const pending = foodRaw.filter((i) => i.review).length;
+    const blocked = pending > 0 || !st.checked;
+    return {
+      food, non, foodCount: foodRaw.length, nonCount: nonRaw.length,
+      sum: f2(sumN), dev: (Math.abs(74 - sumN) / 74 * 100).toFixed(1),
+      foodSum: f2(foodRaw.reduce((a, i) => a + i.price, 0)), nonSum: f2(nonRaw.reduce((a, i) => a + i.price, 0)),
+      checked: st.checked, toggleCheck: () => this.setState({ checked: !st.checked }),
+      blocked, blockReason: pending > 0 ? '还有 ' + pending + ' 项标黄条目未确认' : '请先勾选“已核对总额”',
+      btn: 'height:50px;border-radius:12px;border:0;font-size:16px;font-weight:700;' + (blocked ? 'background:#D5DAD3;color:#5B6470;cursor:not-allowed' : 'background:#1F6B45;color:#fff'),
+      confirm: () => { if (!blocked) this.setState({ done: true }); },
+      done: st.done
+    };
+  }
+}
+
+return Component;
+})();</script>
+<script>SCREENS["Tonight"] = (function () {
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { picked: [] };
+  }
+  renderVals() {
+    const ST = { '巴氏鲜奶': 'U', '西兰花': 'U', '鸡蛋': 'N', '冻虾仁': 'N', '嫩豆腐': 'G', '五花肉': 'G' };
+    const C = { U: ['#FDE4E1', '#9B1C12', '临期'], N: ['#FFF1CC', '#7A4E00', '接近临期'], G: ['#E3F3E8', '#1E6B3F', ''] };
+    const picked = this.state.picked;
+    const chips = Object.keys(ST).map((n) => {
+      const on = picked.indexOf(n) > -1;
+      const c = C[ST[n]];
+      return {
+        label: n + (c[2] ? ' · ' + c[2] : ''), on: on ? 'true' : 'false',
+        style: 'min-height:36px;padding:0 12px;border-radius:999px;font-size:13px;' + (on ? 'border:2px solid #1F6B45;background:#1F6B45;color:#fff;font-weight:700' : 'border:1px solid transparent;background:' + c[0] + ';color:' + c[1]),
+        pick: () => {
+          if (on) this.setState({ picked: picked.filter((x) => x !== n) });
+          else if (picked.length < 3) this.setState({ picked: picked.concat(n) });
+        }
+      };
+    });
+    const all = [
+      { name: '西兰花炒虾仁', time: '15 分钟', have: ['西兰花', '冻虾仁'], miss: '蒜', total: 3 },
+      { name: '牛奶炖蛋', time: '20 分钟', have: ['巴氏鲜奶', '鸡蛋'], miss: '白糖、淡奶油', total: 4 },
+      { name: '西兰花豆腐汤', time: '15 分钟', have: ['西兰花', '嫩豆腐'], miss: '虾皮、香油', total: 4 },
+      { name: '鸡蛋豆腐羹', time: '10 分钟', have: ['鸡蛋', '嫩豆腐'], miss: '葱', total: 3 },
+      { name: '红烧肉', time: '60 分钟', have: ['五花肉', '生抽'], miss: '冰糖、八角', total: 4 }
+    ];
+    const recipes = all
+      .filter((r) => picked.every((p) => r.have.indexOf(p) > -1))
+      .map((r) => {
+        const urgent = r.have.some((h) => ST[h] === 'U');
+        const rate = r.have.length / r.total;
+        return { ...r, urgent, hit: r.have.length + '/' + r.total, uses: r.have.join('、'), score: (rate * (urgent ? 1.5 : 1) * 100).toFixed(0) };
+      })
+      .sort((a, b) => b.score - a.score);
+    return { chips, recipes, count: recipes.length, none: recipes.length === 0, clear: () => this.setState({ picked: [] }) };
+  }
+}
+
+return Component;
+})();</script>
+<script>SCREENS["Recipe"] = (function () {
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { servings: 2, fav: false, sheet: false, toast: '' };
+  }
+  flash(msg) {
+    this.setState({ toast: msg, sheet: false });
+    clearTimeout(this._t);
+    this._t = setTimeout(() => this.setState({ toast: '' }), 1600);
+  }
+  renderVals() {
+    const s = this.state.servings;
+    const k = s / 2;
+    const T = { have: ['#E3F3E8', '#1E6B3F', '冰箱有'], urgent: ['#FDE4E1', '#9B1C12', '有 · 临期'], miss: ['#FFF1CC', '#7A4E00', '缺'] };
+    const base = [
+      { name: '西兰花', q: 1, u: '颗', t: 'urgent', stock: '冰箱 1 颗（12-03 到期）' },
+      { name: '冻虾仁', q: 200, u: '克', t: 'have', stock: '冰箱 300 克' },
+      { name: '蒜', q: 3, u: '瓣', t: 'miss' },
+      { name: '盐', q: 0, u: '', t: 'have' },
+      { name: '食用油', q: 0, u: '', t: 'have' }
+    ];
+    const fmt = (g) => g.q === 0 ? '适量' : (Math.round(g.q * k * 10) / 10) + ' ' + g.u;
+    const ings = base.map((g) => ({ name: g.name, amt: fmt(g), bg: T[g.t][0], fg: T[g.t][1], state: T[g.t][2] }));
+    const deduct = base.filter((g) => g.q > 0 && g.t !== 'miss').map((g) => ({ name: g.name, text: '−' + fmt(g) + ' · ' + g.stock }));
+    return {
+      servings: s, ings, deduct,
+      less: () => this.setState({ servings: Math.max(1, s - 1) }),
+      more: () => this.setState({ servings: Math.min(10, s + 1) }),
+      favOn: this.state.fav ? 'true' : 'false', favFill: this.state.fav ? '#E8894F' : 'none',
+      fav: () => { const v = !this.state.fav; this.setState({ fav: v }); this.flash(v ? '已收藏到“我的收藏”' : '已取消收藏'); },
+      addMiss: () => this.flash('已把“蒜 ' + fmt(base[2]) + '”加入采购清单'),
+      sheet: this.state.sheet, toast: this.state.toast,
+      openDeduct: () => this.setState({ sheet: true }),
+      closeDeduct: () => this.setState({ sheet: false }),
+      doDeduct: () => this.flash('已扣减，记入消耗流水')
+    };
+  }
+}
+
+return Component;
+})();</script>
+<script>SCREENS["AiChef"] = (function () {
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { quota: 8, batch: 0, fb: 'NONE', degraded: false, toast: '' };
+  }
+  flash(msg) {
+    this.setState({ toast: msg });
+    clearTimeout(this._t);
+    this._t = setTimeout(() => this.setState({ toast: '' }), 1600);
+  }
+  renderVals() {
+    const B = [
+      [
+        { name: '奶香西兰花虾仁', time: '20 分钟', steps: '虾仁解冻腌制；西兰花焯水；鲜奶加少许淀粉调成奶汁，与虾仁、西兰花同煮收汁。', miss: '淀粉' },
+        { name: '牛奶蒸蛋', time: '15 分钟', steps: '鸡蛋 2 个打散，兑等量鲜奶过筛，盖保鲜膜中火蒸 12 分钟。', miss: '无' }
+      ],
+      [
+        { name: '西兰花鸡蛋饼', time: '15 分钟', steps: '西兰花切碎，与鸡蛋、少许面粉拌匀，小火煎至两面金黄。', miss: '面粉' },
+        { name: '鲜奶虾仁炖蛋', time: '20 分钟', steps: '蛋液兑鲜奶，铺上虾仁，蒸 12 分钟，出锅淋生抽。', miss: '无' }
+      ]
+    ];
+    const st = this.state;
+    const dishes = B[st.batch % 2].map((d) => ({
+      ...d,
+      toList: () => this.flash(d.miss === '无' ? '不缺食材，无需采购' : '已把“' + d.miss + '”加入采购清单'),
+      deduct: () => this.flash('已按“' + d.name + '”扣减库存'),
+      fav: () => this.flash('已收藏，保存了菜品快照')
+    }));
+    const pill = (on) => 'height:36px;padding:0 14px;border-radius:9px;font-size:13px;' + (on ? 'border:0;background:#1F6B45;color:#fff;font-weight:700' : 'border:1px solid #CCD3CC;background:#fff;color:#33413A');
+    const noQuota = st.quota <= 0;
+    return {
+      quota: st.quota, dishes, toast: st.toast,
+      degraded: st.degraded, showPlan: !st.degraded, noQuota,
+      goodOn: st.fb === 'USEFUL' ? 'true' : 'false', badOn: st.fb === 'UNSUITABLE' ? 'true' : 'false',
+      goodStyle: pill(st.fb === 'USEFUL'), badStyle: pill(st.fb === 'UNSUITABLE'),
+      good: () => this.setState({ fb: 'USEFUL' }), bad: () => this.setState({ fb: 'UNSUITABLE' }),
+      again: () => { if (!noQuota) this.setState({ quota: st.quota - 1, batch: st.batch + 1, fb: 'NONE', degraded: false }); },
+      timeout: () => this.setState({ degraded: true }),
+      againStyle: 'flex:1;height:48px;border-radius:12px;border:0;font-size:15px;font-weight:700;' + (noQuota ? 'background:#D5DAD3;color:#5B6470;cursor:not-allowed' : 'background:#1F6B45;color:#fff')
+    };
+  }
+}
+
+return Component;
+})();</script>
+<script>SCREENS["Shopping"] = (function () {
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      people: 2,
+      bought: { 1: true, 2: true },
+      advice: { 4: true, 5: false },
+      items: [
+        { id: 1, name: '番茄', q: 4, u: '个', src: '来自菜谱：番茄炒蛋' },
+        { id: 2, name: '蒜', q: 1, u: '头', src: '来自菜谱：西兰花炒虾仁、红烧肉（已合并）' },
+        { id: 3, name: '巴氏鲜奶', q: 1, u: '升', src: '手动添加', shelf: 5, perPerson4: 3 },
+        { id: 4, name: '菠菜', q: 500, u: '克', src: '冰箱匹配缺料', adv: 'APPLIED', cat: '蔬菜', rate: '26%' },
+        { id: 5, name: '原味酸奶', q: 4, u: '杯', src: '手动添加', adv: 'SUGGESTED', cat: '蛋奶', rate: '23%' }
+      ]
+    };
+  }
+  renderVals() {
+    const st = this.state;
+    const p = st.people;
+    const items = st.items.map((i) => {
+      const bought = !!st.bought[i.id];
+      const advOn = !!st.advice[i.id];
+      const q = i.adv && advOn ? Math.round(i.q * 0.8 * 10) / 10 : i.q;
+      let tip = '';
+      if (i.shelf) {
+        const est = Math.round(i.perPerson4 * 4 / p);
+        if (est > i.shelf) tip = '当前 ' + p + ' 人在家，按历史习惯（4 人约 ' + i.perPerson4 + ' 天喝完），这瓶预计需 ' + est + ' 天，超过保质期 ' + i.shelf + ' 天，建议改买小瓶或少买。';
+      }
+      return {
+        name: i.name, qtyText: q + ' ' + i.u, src: i.src,
+        bought: bought,
+        nameStyle: 'flex:1;font-size:16px;' + (bought ? 'color:#8A929B;text-decoration:line-through' : 'color:#1E2A24'),
+        toggle: () => this.setState({ bought: { ...st.bought, [i.id]: !bought } }),
+        hasTip: !!tip, tip,
+        hasAdvice: !!i.adv, adviceOn: advOn,
+        advice: (i.adv === 'APPLIED' ? '你已采纳上月建议：' : '上月建议：') + i.cat + '浪费率 ' + i.rate + '，按 0.8 调整数量',
+        toggleAdvice: () => this.setState({ advice: { ...st.advice, [i.id]: !advOn } })
+      };
+    });
+    const seg = (on) => 'height:34px;padding:0 14px;border-radius:8px;border:0;font-size:13px;' + (on ? 'background:#fff;color:#1E2A24;font-weight:700' : 'background:transparent;color:#5B6470');
+    const n = Object.keys(st.bought).filter((k) => st.bought[k]).length;
+    return {
+      items, boughtCount: n,
+      p2on: p === 2 ? 'true' : 'false', p4on: p === 4 ? 'true' : 'false',
+      p2s: seg(p === 2), p4s: seg(p === 4),
+      p2: () => this.setState({ people: 2 }), p4: () => this.setState({ people: 4 }),
+      goStyle: 'height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;' + (n > 0 ? 'background:#1F6B45;color:#fff' : 'background:#D5DAD3;color:#5B6470;pointer-events:none')
+    };
+  }
+}
+
+return Component;
+})();</script>
+<script>SCREENS["Discover"] = (function () {
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { cat: '全部', toast: '' };
+  }
+  renderVals() {
+    const all = [
+      { name: '西兰花炒虾仁', tags: ['快手菜', '家常菜'], meta: '官方 · 15 分钟', bg: '#DCEBDF' },
+      { name: '番茄炒蛋', tags: ['快手菜', '下饭菜', '家常菜'], meta: '官方 · 10 分钟', bg: '#F6E1D6' },
+      { name: '蚂蚁上树', tags: ['下饭菜', '家常菜'], meta: '官方 · 20 分钟', bg: '#EFE6D2' },
+      { name: '西兰花豆腐汤', tags: ['汤羹', '素菜'], meta: '用户投稿 · 15 分钟', bg: '#E2ECE4' },
+      { name: '凉拌菠菜', tags: ['素菜', '快手菜'], meta: '用户投稿 · 8 分钟', bg: '#DDEBD9' },
+      { name: '红烧肉', tags: ['下饭菜', '家常菜'], meta: '官方 · 60 分钟', bg: '#F1DED6' }
+    ];
+    const cur = this.state.cat;
+    const cats = ['全部', '快手菜', '家常菜', '下饭菜', '素菜', '汤羹'].map((c) => ({
+      label: c, on: c === cur ? 'true' : 'false',
+      style: 'flex:none;height:34px;padding:0 14px;border-radius:999px;font-size:13px;' + (c === cur ? 'border:0;background:#1F6B45;color:#fff;font-weight:700' : 'border:1px solid #D5DAD3;background:#fff;color:#33413A'),
+      pick: () => this.setState({ cat: c })
+    }));
+    const recipes = all.filter((r) => cur === '全部' || r.tags.indexOf(cur) > -1);
+    return {
+      cats, recipes, toast: this.state.toast,
+      publish: () => {
+        this.setState({ toast: '演示：投稿后进入待审核，通过后公开' });
+        clearTimeout(this._t);
+        this._t = setTimeout(() => this.setState({ toast: '' }), 1800);
+      }
+    };
+  }
+}
+
+return Component;
+})();</script>
+<script>SCREENS["Me"] = (function () {
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { people: 2, quota: 0, toast: '' };
+  }
+  flash(msg) {
+    this.setState({ toast: msg });
+    clearTimeout(this._t);
+    this._t = setTimeout(() => this.setState({ toast: '' }), 1800);
+  }
+  renderVals() {
+    const st = this.state;
+    return {
+      people: st.people, quota: st.quota, toast: st.toast,
+      less: () => this.setState({ people: Math.max(1, st.people - 1) }),
+      more: () => this.setState({ people: Math.min(10, st.people + 1) }),
+      grant: () => { this.setState({ quota: st.quota + 1 }); this.flash('已授权，可再收到 1 条临期提醒'); },
+      security: () => this.flash('账号安全：修改密码、绑定或解绑微信')
+    };
+  }
+}
+
+return Component;
+})();</script>
+<script>SCREENS["Report"] = (function () {
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { m: 'A', adv: { VEG: 'APPLIED', DAIRY: 'SUGGESTED' } };
+  }
+  renderVals() {
+    const st = this.state;
+    const D = {
+      A: { note: '11 月已于 12 月 1 日归档。之后补录的金额只改账单，不改这份月报。', s: '79.9', u: '82.0%', r: '75.0%', total: '5,000.00', food: '3,000.00', foodPct: '60.0%', non: '2,000.00', waste: '360.00', w: '12.0%',
+        cats: [['蔬菜', 26], ['蛋奶', 23], ['水果', 12], ['肉类', 8]] },
+      B: { note: '12 月实时快照，截至今天，月底前数据还会变化。', s: '86.6', u: '88.0%', r: '83.3%', total: '1,260.00', food: '820.00', foodPct: '65.1%', non: '440.00', waste: '56.00', w: '6.8%',
+        cats: [['蔬菜', 14], ['蛋奶', 9], ['水果', 6], ['肉类', 0]] }
+    }[st.m];
+    const cats = D.cats.map(([n, p]) => ({
+      name: n, pct: p + '%',
+      bar: 'position:absolute;left:0;top:0;bottom:0;width:' + Math.min(100, p * 2.5) + '%;border-radius:5px;background:' + (p > 20 ? '#D64535' : '#3E9B66'),
+      numStyle: p > 20 ? 'color:#B42318;font-weight:700' : 'color:#33413A'
+    }));
+    const L = { APPLIED: ['已应用', '#1E6B3F'], IGNORED: ['已忽略', '#5B6470'] };
+    const advice = [['VEG', '蔬菜', '份数损耗率 26%，菠菜、生菜丢得最多'], ['DAIRY', '蛋奶', '份数损耗率 23%，酸奶常过期']].map(([k, c, why]) => {
+      const s = st.adv[k];
+      return {
+        cat: c, why, pending: s === 'SUGGESTED', settled: s !== 'SUGGESTED',
+        label: L[s] ? L[s][0] : '', color: L[s] ? L[s][1] : '#5B6470',
+        apply: () => this.setState({ adv: { ...st.adv, [k]: 'APPLIED' } }),
+        ignore: () => this.setState({ adv: { ...st.adv, [k]: 'IGNORED' } })
+      };
+    });
+    const seg = (on) => 'flex:1;height:36px;border-radius:8px;border:0;font-size:13px;' + (on ? 'background:#fff;color:#1E2A24;font-weight:700' : 'background:transparent;color:#5B6470');
+    return {
+      ...D, cats, advice,
+      isArchived: st.m === 'A', isLive: st.m === 'B',
+      aOn: st.m === 'A' ? 'true' : 'false', bOn: st.m === 'B' ? 'true' : 'false',
+      aStyle: seg(st.m === 'A'), bStyle: seg(st.m === 'B'),
+      toA: () => this.setState({ m: 'A' }), toB: () => this.setState({ m: 'B' })
+    };
+  }
+}
+
+return Component;
+})();</script>
+</body>
+</html>
