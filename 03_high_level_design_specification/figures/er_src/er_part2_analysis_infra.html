@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#FFFFFF;width:1600px;height:1020px;overflow:hidden;font-family:"Microsoft YaHei","PingFang SC",sans-serif}
+</style></head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1020" viewBox="0 0 1600 1020">
+  <rect x="0" y="0" width="1600" height="1020" fill="#FFFFFF"/>
+  <text x="36" y="42" font-size="22" font-weight="700" fill="#0F172A">消费分析、社区与基础设施分域 E-R 图（子系统四至五 · 10 张表）</text>
+  <text x="36" y="64" font-size="12.5" fill="#475569">展开双轨账单、月报与减量建议、社区收藏与举报工单、通知推送及不可篡改审计与任务补偿日志</text>
+  <line x1="36" y1="78" x2="1564" y2="78" stroke="#CBD5E1" stroke-width="1.2"/>
+  <g class="zone">  <rect x="36" y="104" width="340" height="880" rx="8" ry="8" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="6,4"/>  <rect x="48" y="93" width="189" height="22" rx="4" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1"/>  <text x="58" y="108" font-size="12" font-weight="700" fill="#1E3A8A">上游核心实体引用（5 张）</text></g>
+<g class="zone">  <rect x="416" y="104" width="560" height="880" rx="8" ry="8" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="6,4"/>  <rect x="428" y="93" width="280" height="22" rx="4" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1"/>  <text x="438" y="108" font-size="12" font-weight="700" fill="#1E3A8A">子系统四：消费损耗分析与社区（5 张表）</text></g>
+<g class="zone">  <rect x="1016" y="104" width="548" height="880" rx="8" ry="8" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="6,4"/>  <rect x="1028" y="93" width="280" height="22" rx="4" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1"/>  <text x="1038" y="108" font-size="12" font-weight="700" fill="#1E3A8A">子系统五：横切通知与基础设施（5 张表）</text></g>
+<g class="entity" id="tbl_user_account">
+  <rect x="56" y="134" width="300" height="86" rx="4" ry="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+  <path d="M 60 134 H 352 Q 356 134 356 138 V 170 H 56 V 138 Q 56 134 60 134 Z" fill="#CBD5E1" stroke="#334155" stroke-width="1.4"/>
+  <text x="206.0" y="151" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">用户账号（引用）</text>
+  <text x="206.0" y="167" text-anchor="middle" font-size="11.5" font-family="Consolas,monospace" fill="#0F172A" opacity="0.88">user_account</text>
+  <text x="66" y="188" font-size="11.5" font-weight="700" text-decoration="underline" fill="#0F172A">user_id</text>
+  <rect x="322" y="177" width="26" height="14" rx="2" fill="#1E3A8A"/>  <text x="335" y="187" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">PK</text>
+  <text x="66" y="207" font-size="11.5" fill="#475569">role / account_status</text>
+</g>
+<g class="entity" id="tbl_food_item">
+  <rect x="56" y="266" width="300" height="86" rx="4" ry="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+  <path d="M 60 266 H 352 Q 356 266 356 270 V 302 H 56 V 270 Q 56 266 60 266 Z" fill="#CBD5E1" stroke="#334155" stroke-width="1.4"/>
+  <text x="206.0" y="283" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">冰箱食材（引用）</text>
+  <text x="206.0" y="299" text-anchor="middle" font-size="11.5" font-family="Consolas,monospace" fill="#0F172A" opacity="0.88">food_item</text>
+  <text x="66" y="320" font-size="11.5" font-weight="700" text-decoration="underline" fill="#0F172A">food_id</text>
+  <rect x="322" y="309" width="26" height="14" rx="2" fill="#1E3A8A"/>  <text x="335" y="319" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">PK</text>
+  <text x="66" y="339" font-size="11.5" fill="#475569">user_id / status</text>
+</g>
+<g class="entity" id="tbl_pre_entry_item">
+  <rect x="56" y="398" width="300" height="86" rx="4" ry="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+  <path d="M 60 398 H 352 Q 356 398 356 402 V 434 H 56 V 402 Q 56 398 60 398 Z" fill="#CBD5E1" stroke="#334155" stroke-width="1.4"/>
+  <text x="206.0" y="415" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">预录入条目（引用）</text>
+  <text x="206.0" y="431" text-anchor="middle" font-size="11.5" font-family="Consolas,monospace" fill="#0F172A" opacity="0.88">pre_entry_item</text>
+  <text x="66" y="452" font-size="11.5" font-weight="700" text-decoration="underline" fill="#0F172A">pre_id</text>
+  <rect x="322" y="441" width="26" height="14" rx="2" fill="#1E3A8A"/>  <text x="335" y="451" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">PK</text>
+  <text x="66" y="471" font-size="11.5" fill="#475569">user_id / process_status</text>
+</g>
+<g class="entity" id="tbl_recipe">
+  <rect x="56" y="568" width="300" height="86" rx="4" ry="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+  <path d="M 60 568 H 352 Q 356 568 356 572 V 604 H 56 V 572 Q 56 568 60 568 Z" fill="#CBD5E1" stroke="#334155" stroke-width="1.4"/>
+  <text x="206.0" y="585" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">公开菜谱（引用）</text>
+  <text x="206.0" y="601" text-anchor="middle" font-size="11.5" font-family="Consolas,monospace" fill="#0F172A" opacity="0.88">recipe</text>
+  <text x="66" y="622" font-size="11.5" font-weight="700" text-decoration="underline" fill="#0F172A">recipe_id</text>
+  <rect x="322" y="611" width="26" height="14" rx="2" fill="#1E3A8A"/>  <text x="335" y="621" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">PK</text>
+  <text x="66" y="641" font-size="11.5" fill="#475569">author_id / audit_status</text>
+</g>
+<g class="entity" id="tbl_ai_recipe_record">
+  <rect x="56" y="718" width="300" height="86" rx="4" ry="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+  <path d="M 60 718 H 352 Q 356 718 356 722 V 754 H 56 V 722 Q 56 718 60 718 Z" fill="#CBD5E1" stroke="#334155" stroke-width="1.4"/>
+  <text x="206.0" y="735" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">AI 配菜记录（引用）</text>
+  <text x="206.0" y="751" text-anchor="middle" font-size="11.5" font-family="Consolas,monospace" fill="#0F172A" opacity="0.88">ai_recipe_record</text>
+  <text x="66" y="772" font-size="11.5" font-weight="700" text-decoration="underline" fill="#0F172A">record_id</text>
+  <rect x="322" y="761" width="26" height="14" rx="2" fill="#1E3A8A"/>  <text x="335" y="771" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">PK</text>
+  <text x="66" y="791" font-size="11.5" fill="#475569">user_id / feedback</text>
+</g>
+<g class="entity" id="tbl_expense_record">
+  <rect x="436" y="134" width="520" height="124" rx="4" ry="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+  <path d="M 440 134 H 952 Q 956 134 956 138 V 170 H 436 V 138 Q 436 134 440 134 Z" fill="#1E3A8A" stroke="#334155" stroke-width="1.4"/>
+  <text x="696.0" y="151" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">双轨消费账单（U23）</text>
+  <text x="696.0" y="167" text-anchor="middle" font-size="11.5" font-family="Consolas,monospace" fill="#FFFFFF" opacity="0.88">expense_record</text>
+  <text x="446" y="188" font-size="11.5" font-weight="700" text-decoration="underline" fill="#0F172A">expense_id</text>
+  <rect x="922" y="177" width="26" height="14" rx="2" fill="#1E3A8A"/>  <text x="935" y="187" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">PK</text>
+  <text x="446" y="207" font-size="11.5" fill="#1E293B">user_id / food_id (唯一) / pre_entry_item_id (唯一)</text>
+  <rect x="922" y="196" width="26" height="14" rx="2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="0.8"/>  <text x="935" y="206" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">FK</text>
+  <text x="446" y="226" font-size="11.5" fill="#475569">source_key (幂等) / expense_type (FOOD / NON_FOOD)</text>
+  <text x="446" y="245" font-size="11.5" fill="#475569">category / amount / purchase_date / deleted</text>
+</g>
+<g class="entity" id="tbl_monthly_report">
+  <rect x="436" y="304" width="520" height="143" rx="4" ry="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+  <path d="M 440 304 H 952 Q 956 304 956 308 V 340 H 436 V 308 Q 436 304 440 304 Z" fill="#E2E8F0" stroke="#334155" stroke-width="1.4"/>
+  <text x="696.0" y="321" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">月度消费损耗归档报告（J3）</text>
+  <text x="696.0" y="337" text-anchor="middle" font-size="11.5" font-family="Consolas,monospace" fill="#0F172A" opacity="0.88">monthly_report</text>
+  <text x="446" y="358" font-size="11.5" font-weight="700" text-decoration="underline" fill="#0F172A">report_id</text>
+  <rect x="922" y="347" width="26" height="14" rx="2" fill="#1E3A8A"/>  <text x="935" y="357" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">PK</text>
+  <text x="446" y="377" font-size="11.5" fill="#1E293B">user_id</text>
+  <rect x="922" y="366" width="26" height="14" rx="2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="0.8"/>  <text x="935" y="376" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">FK</text>
+  <text x="446" y="396" font-size="11.5" fill="#475569">report_month (YYYY-MM) / total_cost / food_cost / non_food_cost</text>
+  <text x="446" y="415" font-size="11.5" fill="#475569">waste_cost / cost_waste_rate / util_rate / timely_rate / score</text>
+  <text x="446" y="434" font-size="11.5" fill="#475569">category_metrics (JSON) / archived_at</text>
+</g>
+<g class="entity" id="tbl_reduce_advice">
+  <rect x="436" y="488" width="520" height="105" rx="4" ry="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+  <path d="M 440 488 H 952 Q 956 488 956 492 V 524 H 436 V 492 Q 436 488 440 488 Z" fill="#E2E8F0" stroke="#334155" stroke-width="1.4"/>
+  <text x="696.0" y="505" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">次月 0.8 减量采购建议（U7 / U22）</text>
+  <text x="696.0" y="521" text-anchor="middle" font-size="11.5" font-family="Consolas,monospace" fill="#0F172A" opacity="0.88">reduce_advice</text>
+  <text x="446" y="542" font-size="11.5" font-weight="700" text-decoration="underline" fill="#0F172A">id</text>
+  <rect x="922" y="531" width="26" height="14" rx="2" fill="#1E3A8A"/>  <text x="935" y="541" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">PK</text>
+  <text x="446" y="561" font-size="11.5" fill="#1E293B">user_id</text>
+  <rect x="922" y="550" width="26" height="14" rx="2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="0.8"/>  <text x="935" y="560" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">FK</text>
+  <text x="446" y="580" font-size="11.5" fill="#475569">applicable_month / category / factor (0.80) / status</text>
+</g>
+<g class="entity" id="tbl_recipe_favorite">
+  <rect x="436" y="616" width="520" height="124" rx="4" ry="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+  <path d="M 440 616 H 952 Q 956 616 956 620 V 652 H 436 V 620 Q 436 616 440 616 Z" fill="#E2E8F0" stroke="#334155" stroke-width="1.4"/>
+  <text x="696.0" y="633" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">统一菜谱与 AI 菜品收藏夹（U14）</text>
+  <text x="696.0" y="649" text-anchor="middle" font-size="11.5" font-family="Consolas,monospace" fill="#0F172A" opacity="0.88">recipe_favorite</text>
+  <text x="446" y="670" font-size="11.5" font-weight="700" text-decoration="underline" fill="#0F172A">id</text>
+  <rect x="922" y="659" width="26" height="14" rx="2" fill="#1E3A8A"/>  <text x="935" y="669" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">PK</text>
+  <text x="446" y="689" font-size="11.5" fill="#1E293B">user_id / recipe_id / ai_record_id</text>
+  <rect x="922" y="678" width="26" height="14" rx="2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="0.8"/>  <text x="935" y="688" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">FK</text>
+  <text x="446" y="708" font-size="11.5" fill="#475569">target_type (RECIPE / AI_DISH) / dish_key</text>
+  <text x="446" y="727" font-size="11.5" fill="#475569">dish_snapshot (独立快照 JSON) / deleted</text>
+</g>
+<g class="entity" id="tbl_report_ticket">
+  <rect x="436" y="784" width="520" height="124" rx="4" ry="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+  <path d="M 440 784 H 952 Q 956 784 956 788 V 820 H 436 V 788 Q 436 784 440 784 Z" fill="#1E3A8A" stroke="#334155" stroke-width="1.4"/>
+  <text x="696.0" y="801" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">社区违规菜谱举报工单（UC-12）</text>
+  <text x="696.0" y="817" text-anchor="middle" font-size="11.5" font-family="Consolas,monospace" fill="#FFFFFF" opacity="0.88">report_ticket</text>
+  <text x="446" y="838" font-size="11.5" font-weight="700" text-decoration="underline" fill="#0F172A">ticket_id</text>
+  <rect x="922" y="827" width="26" height="14" rx="2" fill="#1E3A8A"/>  <text x="935" y="837" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">PK</text>
+  <text x="446" y="857" font-size="11.5" fill="#1E293B">user_id (举报人) / recipe_id / handler_id</text>
+  <rect x="922" y="846" width="26" height="14" rx="2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="0.8"/>  <text x="935" y="856" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">FK</text>
+  <text x="446" y="876" font-size="11.5" fill="#475569">reason / ticket_status / handle_note / handled_at</text>
+  <text x="446" y="895" font-size="11.5" fill="#475569">version (乐观锁)</text>
+</g>
+<g class="entity" id="tbl_notification">
+  <rect x="1036" y="134" width="508" height="105" rx="4" ry="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+  <path d="M 1040 134 H 1540 Q 1544 134 1544 138 V 170 H 1036 V 138 Q 1036 134 1040 134 Z" fill="#E2E8F0" stroke="#334155" stroke-width="1.4"/>
+  <text x="1290.0" y="151" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">站内预警与审核结果通知</text>
+  <text x="1290.0" y="167" text-anchor="middle" font-size="11.5" font-family="Consolas,monospace" fill="#0F172A" opacity="0.88">notification</text>
+  <text x="1046" y="188" font-size="11.5" font-weight="700" text-decoration="underline" fill="#0F172A">id</text>
+  <rect x="1510" y="177" width="26" height="14" rx="2" fill="#1E3A8A"/>  <text x="1523" y="187" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">PK</text>
+  <text x="1046" y="207" font-size="11.5" fill="#1E293B">user_id</text>
+  <rect x="1510" y="196" width="26" height="14" rx="2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="0.8"/>  <text x="1523" y="206" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">FK</text>
+  <text x="1046" y="226" font-size="11.5" fill="#475569">business_key (唯一去重) / title / content / read_at / deleted</text>
+</g>
+<g class="entity" id="tbl_msg_subscription">
+  <rect x="1036" y="266" width="508" height="105" rx="4" ry="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+  <path d="M 1040 266 H 1540 Q 1544 266 1544 270 V 302 H 1036 V 270 Q 1036 266 1040 266 Z" fill="#E2E8F0" stroke="#334155" stroke-width="1.4"/>
+  <text x="1290.0" y="283" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">微信订阅消息一次性授权台账（U2）</text>
+  <text x="1290.0" y="299" text-anchor="middle" font-size="11.5" font-family="Consolas,monospace" fill="#0F172A" opacity="0.88">msg_subscription</text>
+  <text x="1046" y="320" font-size="11.5" font-weight="700" text-decoration="underline" fill="#0F172A">id</text>
+  <rect x="1510" y="309" width="26" height="14" rx="2" fill="#1E3A8A"/>  <text x="1523" y="319" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">PK</text>
+  <text x="1046" y="339" font-size="11.5" fill="#1E293B">user_id</text>
+  <rect x="1510" y="328" width="26" height="14" rx="2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="0.8"/>  <text x="1523" y="338" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">FK</text>
+  <text x="1046" y="358" font-size="11.5" fill="#475569">template_id / open_id / remaining_count / reserved_count</text>
+</g>
+<g class="entity" id="tbl_push_log">
+  <rect x="1036" y="398" width="508" height="124" rx="4" ry="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+  <path d="M 1040 398 H 1540 Q 1544 398 1544 402 V 434 H 1036 V 402 Q 1036 398 1040 398 Z" fill="#E2E8F0" stroke="#334155" stroke-width="1.4"/>
+  <text x="1290.0" y="415" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">每日红色临期推送日志（U2）</text>
+  <text x="1290.0" y="431" text-anchor="middle" font-size="11.5" font-family="Consolas,monospace" fill="#0F172A" opacity="0.88">push_log</text>
+  <text x="1046" y="452" font-size="11.5" font-weight="700" text-decoration="underline" fill="#0F172A">id</text>
+  <rect x="1510" y="441" width="26" height="14" rx="2" fill="#1E3A8A"/>  <text x="1523" y="451" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">PK</text>
+  <text x="1046" y="471" font-size="11.5" fill="#1E293B">user_id</text>
+  <rect x="1510" y="460" width="26" height="14" rx="2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="0.8"/>  <text x="1523" y="470" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">FK</text>
+  <text x="1046" y="490" font-size="11.5" fill="#475569">business_date / request_key (唯一) / result (SUCCESS/FAILED/NO_QUOTA)</text>
+  <text x="1046" y="509" font-size="11.5" fill="#475569">attempts / provider_code / completed_at</text>
+</g>
+<g class="entity" id="tbl_audit_log">
+  <rect x="1036" y="556" width="508" height="124" rx="4" ry="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+  <path d="M 1040 556 H 1540 Q 1544 556 1544 560 V 592 H 1036 V 560 Q 1036 556 1040 556 Z" fill="#1E3A8A" stroke="#334155" stroke-width="1.4"/>
+  <text x="1290.0" y="573" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">不可篡改安全审计日志（U11 仅追加）</text>
+  <text x="1290.0" y="589" text-anchor="middle" font-size="11.5" font-family="Consolas,monospace" fill="#FFFFFF" opacity="0.88">audit_log</text>
+  <text x="1046" y="610" font-size="11.5" font-weight="700" text-decoration="underline" fill="#0F172A">id</text>
+  <rect x="1510" y="599" width="26" height="14" rx="2" fill="#1E3A8A"/>  <text x="1523" y="609" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">PK</text>
+  <text x="1046" y="629" font-size="11.5" fill="#1E293B">operator_id (匿名登录失败可空)</text>
+  <rect x="1510" y="618" width="26" height="14" rx="2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="0.8"/>  <text x="1523" y="628" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">FK</text>
+  <text x="1046" y="648" font-size="11.5" fill="#475569">trace_id / action / target / result / occurred_at</text>
+  <text x="1046" y="667" font-size="11.5" fill="#475569">before_value (脱敏 JSON) / after_value (脱敏 JSON)</text>
+</g>
+<g class="entity" id="tbl_job_run_log">
+  <rect x="1036" y="726" width="508" height="124" rx="4" ry="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
+  <path d="M 1040 726 H 1540 Q 1544 726 1544 730 V 762 H 1036 V 730 Q 1036 726 1040 726 Z" fill="#E2E8F0" stroke="#334155" stroke-width="1.4"/>
+  <text x="1290.0" y="743" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">定时任务 J1–J4 运行与重启补偿日志（U1）</text>
+  <text x="1290.0" y="759" text-anchor="middle" font-size="11.5" font-family="Consolas,monospace" fill="#0F172A" opacity="0.88">job_run_log</text>
+  <text x="1046" y="780" font-size="11.5" font-weight="700" text-decoration="underline" fill="#0F172A">id</text>
+  <rect x="1510" y="769" width="26" height="14" rx="2" fill="#1E3A8A"/>  <text x="1523" y="779" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">PK</text>
+  <text x="1046" y="799" font-size="11.5" fill="#475569">job_key (J1~J4) / business_date (联合唯一)</text>
+  <text x="1046" y="818" font-size="11.5" fill="#475569">status (RUNNING/SUCCESS/FAILED) / cursor / attempt</text>
+  <text x="1046" y="837" font-size="11.5" fill="#475569">started_at / completed_at / summary</text>
+</g>
+<path d="M 356 306 L 392 306 L 392 186 L 436 186" fill="none" stroke="#334155" stroke-width="1.4" stroke-linejoin="round"/>
+<text x="360" y="300" font-size="11" font-weight="700" font-family="Consolas,monospace" fill="#0F172A">0..1</text>
+<text x="406" y="180" font-size="11" font-weight="700" font-family="Consolas,monospace" fill="#0F172A">0..1</text>
+<path d="M 356 438 L 402 438 L 402 224 L 436 224" fill="none" stroke="#334155" stroke-width="1.4" stroke-linejoin="round"/>
+<text x="360" y="432" font-size="11" font-weight="700" font-family="Consolas,monospace" fill="#0F172A">0..1</text>
+<text x="406" y="218" font-size="11" font-weight="700" font-family="Consolas,monospace" fill="#0F172A">0..1</text>
+<path d="M 356 610 L 396 610 L 396 668 L 436 668" fill="none" stroke="#334155" stroke-width="1.4" stroke-linejoin="round"/>
+<text x="360" y="604" font-size="11" font-weight="700" font-family="Consolas,monospace" fill="#0F172A">0..1</text>
+<text x="408" y="662" font-size="11" font-weight="700" font-family="Consolas,monospace" fill="#0F172A">0..*</text>
+<path d="M 356 636 L 388 636 L 388 840 L 436 840" fill="none" stroke="#334155" stroke-width="1.4" stroke-linejoin="round"/>
+<text x="360" y="630" font-size="11" font-weight="700" font-family="Consolas,monospace" fill="#0F172A">1</text>
+<text x="408" y="834" font-size="11" font-weight="700" font-family="Consolas,monospace" fill="#0F172A">0..*</text>
+<path d="M 356 760 L 404 760 L 404 706 L 436 706" fill="none" stroke="#334155" stroke-width="1.4" stroke-linejoin="round"/>
+<text x="360" y="754" font-size="11" font-weight="700" font-family="Consolas,monospace" fill="#0F172A">0..1</text>
+<text x="408" y="700" font-size="11" font-weight="700" font-family="Consolas,monospace" fill="#0F172A">0..*</text>
+<path d="M 356 160 L 398 160 L 398 118 L 998 118 L 998 184 L 1036 184" fill="none" stroke="#334155" stroke-width="1.4" stroke-dasharray="5,4" stroke-linejoin="round"/>
+<text x="360" y="154" font-size="11" font-weight="700" font-family="Consolas,monospace" fill="#0F172A">1</text>
+<text x="1008" y="178" font-size="11" font-weight="700" font-family="Consolas,monospace" fill="#0F172A">0..*</text>
+<path d="M 998 184 L 998 316 L 1036 316" fill="none" stroke="#334155" stroke-width="1.4" stroke-dasharray="5,4" stroke-linejoin="round"/>
+<text x="1008" y="310" font-size="11" font-weight="700" font-family="Consolas,monospace" fill="#0F172A">0..*</text>
+<path d="M 998 316 L 998 456 L 1036 456" fill="none" stroke="#334155" stroke-width="1.4" stroke-dasharray="5,4" stroke-linejoin="round"/>
+<text x="1008" y="450" font-size="11" font-weight="700" font-family="Consolas,monospace" fill="#0F172A">0..*</text>
+<path d="M 998 456 L 998 616 L 1036 616" fill="none" stroke="#334155" stroke-width="1.4" stroke-dasharray="5,4" stroke-linejoin="round"/>
+<text x="1008" y="610" font-size="11" font-weight="700" font-family="Consolas,monospace" fill="#0F172A">0..*</text>
+</svg>
+</body></html>

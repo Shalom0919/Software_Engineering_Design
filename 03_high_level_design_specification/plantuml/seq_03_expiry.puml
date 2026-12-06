@@ -1,0 +1,51 @@
+@startuml
+!include style.iuml
+skinparam dpi 200
+autonumber
+
+participant "定时调度 / 启动检查\n(expiry)" as Exp
+participant "common\n(job_run_log/Clock)" as Common
+participant "inventory" as Inv
+participant "profile" as Prof
+participant "notify" as Ntf
+participant "integration\n(WechatGateway)" as Wechat
+
+== 定时任务 J1：每日 00:05 全分区批量状态迁移（U1） ==
+Exp -> Common : nowDate() 与 queryJobLog(J1, today)
+opt 服务重启 5 分钟内补偿检查：当日无 SUCCESS 记录
+  Exp -> Common : startOrResumeJob(J1, today)
+end
+loop 按主键游标分页批处理非终态食材（每页独立事务）
+  Exp -> Inv : batchTransitStatus(today, cursor, pageSize)
+  Inv -> Inv : 按分区阈值重算 D 与 N_over，首入 NEAR/URGENT 写 first_warned_at
+  Inv --> Exp : 返回下一页游标与更新条数
+  Exp -> Common : updateCursor(J1, today, cursor)
+end
+Exp -> Common : finishJob(J1, today, SUCCESS)
+
+== 定时任务 J2：每分钟扫描到点用户并合并提醒（U1 / U2） ==
+Exp -> Prof : listUsersByReminderTime(currentMinute)
+loop 遍历当日未提醒的到点用户
+  Exp -> Inv : recalcAndListUrgent(userId, today)
+  Inv --> Exp : 返回当前处于 URGENT（红）的食材清单（黄/灰仅站内展示）
+  opt 存在至少 1 条红色临期食材
+    Exp -> Ntf : dispatchDailyUrgent(userId, today, urgentList)
+    Ntf -> Ntf : 查询 msg_subscription 剩余授权次数（U2）
+    alt remaining_count > 0
+      Ntf -> Ntf : 原子预留 1 次授权
+      loop 最多尝试 3 次（首次 3s 超时 + 5s 内重试 2 次）
+        Ntf -> Wechat : sendSubscribeMessage(openId, templateId, summary)
+        Wechat --> Ntf : 成功 / 拒收 / 超时失败
+      end
+      alt 推送成功
+        Ntf -> Ntf : 扣减 remaining_count 并写 push_log(SUCCESS)
+      else 拒收或重试仍失败
+        Ntf -> Ntf : 释放预留、写 push_log(FAILED) 并写站内 notification 兜底
+      end
+    else remaining_count == 0
+      Ntf -> Ntf : 写 push_log(NO_QUOTA) 并写站内 notification（点亮首页红点）
+    end
+  end
+end
+Exp -> Common : upsertHeartbeat(J2, today, summary)
+@enduml

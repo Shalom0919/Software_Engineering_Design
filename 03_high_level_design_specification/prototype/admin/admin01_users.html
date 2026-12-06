@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  width:1440px;height:900px;overflow:hidden;
+  font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  background:#F0F2F5;color:#1E293B;font-size:13px;line-height:1.5;
+}
+.app{display:flex;width:1440px;height:900px}
+.sidebar{
+  width:228px;background:#0F172A;color:#CBD5E1;display:flex;flex-direction:column;flex-shrink:0;
+}
+.brand{
+  height:56px;padding:0 18px;display:flex;align-items:center;gap:10px;
+  border-bottom:1px solid #1E293B;color:#fff;font-weight:700;font-size:15px;
+}
+.brand-badge{
+  width:28px;height:28px;border-radius:7px;background:#2563EB;
+  display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;
+}
+.role-tag{
+  margin:14px 16px 8px;padding:7px 10px;border-radius:6px;
+  font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:space-between;
+}
+.role-sys{background:#1E3A8A;color:#DBEAFE}
+.role-cnt{background:#065F46;color:#D1FAE5}
+.menu{list-style:none;padding:6px 10px;display:flex;flex-direction:column;gap:4px}
+.menu li{
+  padding:10px 12px;border-radius:6px;font-size:13px;color:#94A3B8;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.menu li.active{background:#2563EB;color:#fff;font-weight:600}
+.menu li.active-cnt{background:#059669;color:#fff;font-weight:600}
+.menu-badge{
+  background:#EF4444;color:#fff;font-size:11px;padding:1px 6px;border-radius:999px;font-weight:600;
+}
+.sidebar-foot{
+  margin-top:auto;padding:14px 16px;border-top:1px solid #1E293B;font-size:11.5px;color:#64748B;
+}
+.main{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.topbar{
+  height:56px;background:#fff;border-bottom:1px solid #E2E8F0;padding:0 24px;
+  display:flex;align-items:center;justify-content:space-between;flex-shrink:0;
+}
+.crumb{font-size:14px;font-weight:600;color:#0F172A}
+.crumb span{color:#64748B;font-weight:400;margin-right:6px}
+.top-right{display:flex;align-items:center;gap:14px;font-size:12.5px;color:#475569}
+.pill{padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600}
+.pill-blue{background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE}
+.pill-green{background:#ECFDF5;color:#047857;border:1px solid #A7F3D0}
+.pill-amber{background:#FFFBEB;color:#B45309;border:1px solid #FDE68A}
+.pill-red{background:#FEF2F2;color:#B91C1C;border:1px solid #FECACA}
+.pill-gray{background:#F1F5F9;color:#475569;border:1px solid #CBD5E1}
+.content{flex:1;padding:18px 22px;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+.card{
+  background:#fff;border:1px solid #E2E8F0;border-radius:8px;padding:16px 18px;
+  box-shadow:0 1px 2px rgba(15,23,42,.03);
+}
+.card-title{
+  font-size:14px;font-weight:700;color:#0F172A;margin-bottom:12px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.input,.select{
+  height:32px;border:1px solid #CBD5E1;border-radius:6px;padding:0 10px;
+  background:#fff;color:#334155;font-size:12.5px;display:inline-flex;align-items:center;
+}
+.input{min-width:200px;color:#64748B}
+.select{min-width:126px;justify-content:space-between}
+.btn{
+  height:32px;padding:0 13px;border-radius:6px;font-size:12.5px;font-weight:600;
+  display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;
+}
+.btn-primary{background:#2563EB;color:#fff}
+.btn-green{background:#059669;color:#fff}
+.btn-danger{background:#DC2626;color:#fff}
+.btn-plain{background:#fff;border-color:#CBD5E1;color:#334155}
+.btn-sm{height:26px;padding:0 9px;font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{
+  background:#F8FAFC;color:#475569;font-weight:600;text-align:left;
+  padding:9px 10px;border-bottom:1px solid #E2E8F0;white-space:nowrap;
+}
+td{padding:9px 10px;border-bottom:1px solid #F1F5F9;vertical-align:middle}
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.kpi{background:#fff;border:1px solid #E2E8F0;border-radius:8px;padding:12px 16px}
+.kpi .label{font-size:12px;color:#64748B}
+.kpi .val{font-size:22px;font-weight:700;color:#0F172A;margin-top:2px}
+.kpi .sub{font-size:11.5px;color:#64748B;margin-top:2px}
+.alert{
+  padding:9px 14px;border-radius:6px;font-size:12.5px;display:flex;align-items:center;gap:8px;
+}
+.alert-info{background:#EFF6FF;border:1px solid #BFDBFE;color:#1E40AF}
+.alert-warn{background:#FFFBEB;border:1px solid #FDE68A;color:#92400E}
+.alert-err{background:#FEF2F2;border:1px solid #FECACA;color:#991B1B}
+.split{display:grid;gap:14px}
+.split-2{grid-template-columns:1.45fr 1fr}
+.split-eq{grid-template-columns:1fr 1fr}
+.modal-box{
+  border:2px solid #93C5FD;background:#F8FAFC;border-radius:8px;padding:14px 16px;
+}
+.field{margin-bottom:10px}
+.field label{display:block;font-size:12px;font-weight:600;color:#334155;margin-bottom:4px}
+.textarea{
+  width:100%;height:68px;border:1px solid #CBD5E1;border-radius:6px;padding:8px 10px;
+  background:#fff;font-size:12.5px;color:#334155;
+}
+.mono{font-family:Consolas,"Courier New",monospace;font-size:12px}
+.muted{color:#64748B}
+.grid-form{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 18px}
+.param-item{
+  border:1px solid #E2E8F0;border-radius:6px;padding:10px 12px;background:#FAFBFD;
+}
+.param-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.param-name{font-weight:600;color:#0F172A;font-size:13px}
+.param-range{font-size:11.5px;color:#64748B}
+.param-input-row{display:flex;align-items:center;gap:8px}
+.param-val{
+  width:96px;height:30px;border:1px solid #94A3B8;border-radius:5px;
+  padding:0 10px;background:#fff;display:inline-flex;align-items:center;font-weight:700;color:#1D4ED8;
+}
+</style></head>
+<body><div class="app">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-badge">鲜</div><span>鲜厨管家 · 管理后台</span></div>
+    <div class="role-tag role-sys"><span>系统管理员工作台</span><span class="mono">SYSTEM_ADMIN</span></div>
+    <ul class="menu"><li class="active"><span>账号风控管理</span></li><li><span>全局参数热配（U10）</span></li><li><span>食材与日用品字典</span></li><li><span>安全审计日志（只读）</span></li></ul>
+    <div class="sidebar-foot">权限边界：仅限风控、参数、字典与审计；禁止访问用户私人库存与账单。</div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb"><span>系统管理员工作台 /</span>账号风控管理（UC-03）</div>
+      <div class="top-right">
+        <span class="pill pill-blue">东八区 Asia/Shanghai</span>
+        <span>当前账号：<strong class="mono">sys_admin_01</strong></span>
+        <span class="btn btn-plain btn-sm">退出登录</span>
+      </div>
+    </header>
+    <main class="content">
+        <div class="kpi-row">
+          <div class="kpi"><div class="label">注册用户总数</div><div class="val">1,248</div><div class="sub">普通用户 1,244 / 管理员 4</div></div>
+          <div class="kpi"><div class="label">当前临时锁定（LOCKED）</div><div class="val" style="color:#B45309">7</div><div class="sub">由 K_max=5、T_lock=15min 触发</div></div>
+          <div class="kpi"><div class="label">已封禁账号（BANNED）</div><div class="val" style="color:#DC2626">3</div><div class="sub">封禁即递增 session_version 吊销会话</div></div>
+          <div class="kpi"><div class="label">今日风控审计事件</div><div class="val">42</div><div class="sub">全部同事务写入 audit_log</div></div>
+        </div>
+        <div class="split split-2" style="flex:1">
+          <div class="card">
+            <div class="card-title"><span>用户账号与风控状态列表</span><span class="muted">接口：API-SYS-01 / API-SYS-02</span></div>
+            <div class="toolbar">
+              <div class="input">搜索用户名 / user_id...</div>
+              <div class="select"><span>角色：全部</span><span>▾</span></div>
+              <div class="select"><span>状态：全部</span><span>▾</span></div>
+              <span class="btn btn-primary">查询</span>
+              <span class="btn btn-plain">重置</span>
+            </div>
+            <table>
+              <thead><tr><th>user_id</th><th>用户名</th><th>角色</th><th>状态</th><th>失败次数 / 锁定至</th><th>操作</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">10042</td><td class="mono">zhang_wei</td><td>USER</td><td><span class="pill pill-green">NORMAL</span></td><td>0 / —</td><td><span class="btn btn-danger btn-sm">封禁</span></td></tr>
+                <tr style="background:#FEF2F2"><td class="mono">10089</td><td class="mono">spam_bot99</td><td>USER</td><td><span class="pill pill-amber">LOCKED</span></td><td>5 / 2026-12-05 00:55</td><td><span class="btn btn-danger btn-sm">封禁</span> <span class="btn btn-plain btn-sm">解锁</span></td></tr>
+                <tr><td class="mono">10015</td><td class="mono">li_mei</td><td>USER</td><td><span class="pill pill-red">BANNED</span></td><td>0 / —</td><td><span class="btn btn-green btn-sm">解封</span></td></tr>
+                <tr><td class="mono">10002</td><td class="mono">content_admin_01</td><td>CONTENT_ADMIN</td><td><span class="pill pill-green">NORMAL</span></td><td>0 / —</td><td><span class="btn btn-danger btn-sm">封禁</span></td></tr>
+                <tr><td class="mono">10001</td><td class="mono">sys_admin_01</td><td>SYSTEM_ADMIN</td><td><span class="pill pill-green">NORMAL</span></td><td>0 / —</td><td><span class="btn btn-plain btn-sm" style="opacity:.45">禁止自封禁</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="modal-box">
+            <div class="card-title"><span>封禁账号确认弹窗（示例：#10089）</span><span class="pill pill-red">高危操作</span></div>
+            <div class="alert alert-warn" style="margin-bottom:12px">封禁提交后将立即递增 session_version 并删除该用户在 Redis 的全部会话令牌，同时写入不可篡改审计日志。</div>
+            <div class="field"><label>目标账号</label><div class="input" style="width:100%;color:#0F172A">10089（spam_bot99 · 普通用户）</div></div>
+            <div class="field"><label>封禁原因（必填，不少于 5 字）</label><div class="textarea">多次恶意刷取菜谱举报接口并触发密码暴力尝试，经核实予以封禁处理。</div></div>
+            <div class="alert alert-err" style="margin-bottom:12px">系统防误操作校验：若目标为当前登录管理员自身（#10001），后端返回 403 / 22001“禁止封禁当前登录管理员账号”。</div>
+            <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:8px">
+              <span class="btn btn-plain">取消</span>
+              <span class="btn btn-danger">确认封禁并吊销会话</span>
+            </div>
+          </div>
+        </div>
+        </main>
+  </div>
+</div></body></html>

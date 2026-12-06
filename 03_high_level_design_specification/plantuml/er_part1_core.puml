@@ -1,0 +1,232 @@
+@startuml
+!include style.iuml
+skinparam dpi 200
+skinparam linetype ortho
+hide circle
+
+package "user_permission" {
+  entity user_account {
+    * user_id
+    --
+    username
+    password_hash
+    open_id
+    role
+    account_status
+    failed_count
+    lock_until
+    session_version
+  }
+
+  entity user_profile {
+    * id
+    --
+    user_id (FK)
+    nickname
+    household_size
+    allergies
+    reminder_time
+  }
+
+  entity system_config {
+    * id
+    --
+    config_key
+    config_value
+    value_type
+    description
+  }
+
+  entity food_dict_item {
+    * dict_id
+    --
+    std_name
+    item_type
+    category
+    default_zone
+    fridge_default_days
+    freezer_default_days
+    ambient_default_days
+    base_unit
+    daily_rate_per_person
+  }
+}
+
+package "inventory_preentry" {
+  entity pre_entry_batch {
+    * id
+    --
+    user_id (FK)
+    source
+    source_ref
+    total_amount
+    filtered_count
+    total_warning
+    total_reviewed
+    receipt_object_key
+    confirmed_at
+    content_revision
+  }
+
+  entity pre_entry_item {
+    * pre_id
+    --
+    user_id (FK)
+    batch_id (FK)
+    dict_id (FK)
+    shopping_item_id (FK)
+    raw_name
+    item_type
+    category
+    quantity
+    unit
+    price
+    storage_zone
+    expire_date
+    confidence
+    process_status
+  }
+
+  entity food_item {
+    * food_id
+    --
+    user_id (FK)
+    dict_id (FK)
+    family_space_id
+    pre_entry_item_id (FK)
+    name
+    category
+    storage_zone
+    quantity
+    initial_quantity
+    unit
+    price
+    purchase_date
+    expire_date
+    status
+    overdue_days
+    first_warned_at
+    first_warned_ratio
+  }
+
+  entity consumption_log {
+    * log_id
+    --
+    user_id (FK)
+    food_id (FK)
+    dict_id (FK)
+    category
+    action_type
+    quantity
+    portion_ratio
+    waste_amount
+    used_days
+    household_size
+    operation_id
+    request_digest
+    price_snapshot
+    warned_snapshot
+    expire_date_snapshot
+    occurred_at
+  }
+}
+
+package "recipe_shopping_ai" {
+  entity recipe {
+    * recipe_id
+    --
+    author_id (FK)
+    title
+    tags
+    cook_time_minutes
+    steps
+    image_keys
+    servings
+    source
+    audit_status
+    is_featured
+    reject_reason
+    version
+  }
+
+  entity recipe_ingredient {
+    * id
+    --
+    recipe_id (FK)
+    dict_id (FK)
+    name
+    quantity
+    unit
+    main_ingredient
+  }
+
+  entity freshness_tip {
+    * id
+    --
+    dict_id (FK)
+    title
+    content
+    published
+  }
+
+  entity shopping_item {
+    * item_id
+    --
+    user_id (FK)
+    dict_id (FK)
+    ingredient_name
+    quantity
+    unit
+    buy_status
+    source
+    ai_record_id (FK)
+    pre_entry_batch_id (FK)
+    sync_revision
+  }
+
+  entity shopping_item_recipe {
+    * id
+    --
+    user_id (FK)
+    shopping_item_id (FK)
+    recipe_id (FK)
+    contribution_quantity
+  }
+
+  entity ai_recipe_record {
+    * record_id
+    --
+    user_id (FK)
+    request_id
+    urgent_snapshot
+    household_size
+    recipes_content
+    feedback
+  }
+}
+
+user_account "1" -- "0..1" user_profile
+user_account "1" -- "0..*" pre_entry_batch
+user_account "1" -- "0..*" food_item
+user_account "1" -- "0..*" consumption_log
+user_account "1" -- "0..*" recipe
+user_account "1" -- "0..*" shopping_item
+user_account "1" -- "0..*" ai_recipe_record
+
+pre_entry_batch "1" -- "1..*" pre_entry_item
+pre_entry_item "0..1" -- "0..1" food_item
+food_item "1" -- "0..*" consumption_log
+
+food_dict_item "0..1" -- "0..*" pre_entry_item
+food_dict_item "0..1" -- "0..*" food_item
+food_dict_item "0..1" -- "0..*" recipe_ingredient
+food_dict_item "0..1" -- "0..*" freshness_tip
+food_dict_item "0..1" -- "0..*" shopping_item
+
+recipe "1" -- "1..*" recipe_ingredient
+recipe "1" -- "0..*" shopping_item_recipe
+shopping_item "1" -- "0..*" shopping_item_recipe
+ai_recipe_record "0..1" -- "0..*" shopping_item
+pre_entry_batch "0..1" -- "0..*" shopping_item
+shopping_item "0..1" -- "0..*" pre_entry_item
+@enduml

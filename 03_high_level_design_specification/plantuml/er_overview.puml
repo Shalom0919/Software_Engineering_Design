@@ -1,0 +1,193 @@
+@startuml
+!include style.iuml
+skinparam dpi 200
+skinparam linetype ortho
+skinparam nodesep 24
+skinparam ranksep 28
+hide circle
+
+package "user_permission" {
+  entity user_account {
+    * user_id
+  }
+  entity user_profile {
+    * id
+    --
+    user_id (FK)
+  }
+  entity system_config {
+    * id
+  }
+  entity food_dict_item {
+    * dict_id
+  }
+}
+
+package "inventory_preentry" {
+  entity pre_entry_batch {
+    * id
+    --
+    user_id (FK)
+  }
+  entity pre_entry_item {
+    * pre_id
+    --
+    user_id (FK)
+    batch_id (FK)
+    dict_id (FK)
+    shopping_item_id (FK)
+  }
+  entity food_item {
+    * food_id
+    --
+    user_id (FK)
+    dict_id (FK)
+    pre_entry_item_id (FK)
+  }
+  entity consumption_log {
+    * log_id
+    --
+    user_id (FK)
+    food_id (FK)
+    dict_id (FK)
+  }
+}
+
+package "recipe_shopping_ai" {
+  entity recipe {
+    * recipe_id
+    --
+    author_id (FK)
+  }
+  entity recipe_ingredient {
+    * id
+    --
+    recipe_id (FK)
+    dict_id (FK)
+  }
+  entity freshness_tip {
+    * id
+    --
+    dict_id (FK)
+  }
+  entity shopping_item {
+    * item_id
+    --
+    user_id (FK)
+    dict_id (FK)
+    ai_record_id (FK)
+    pre_entry_batch_id (FK)
+  }
+  entity shopping_item_recipe {
+    * id
+    --
+    user_id (FK)
+    shopping_item_id (FK)
+    recipe_id (FK)
+  }
+  entity ai_recipe_record {
+    * record_id
+    --
+    user_id (FK)
+  }
+}
+
+package "ledger_report_community" {
+  entity expense_record {
+    * expense_id
+    --
+    user_id (FK)
+    food_id (FK)
+    pre_entry_item_id (FK)
+  }
+  entity monthly_report {
+    * report_id
+    --
+    user_id (FK)
+  }
+  entity reduce_advice {
+    * id
+    --
+    user_id (FK)
+  }
+  entity recipe_favorite {
+    * id
+    --
+    user_id (FK)
+    recipe_id (FK)
+    ai_record_id (FK)
+  }
+  entity report_ticket {
+    * ticket_id
+    --
+    user_id (FK)
+    recipe_id (FK)
+    handler_id (FK)
+  }
+}
+
+package "notify_common" {
+  entity notification {
+    * id
+    --
+    user_id (FK)
+  }
+  entity msg_subscription {
+    * id
+    --
+    user_id (FK)
+  }
+  entity push_log {
+    * id
+    --
+    user_id (FK)
+  }
+  entity audit_log {
+    * id
+    --
+    operator_id (FK)
+  }
+  entity job_run_log {
+    * id
+  }
+}
+
+user_account "1" -- "0..1" user_profile
+user_account "1" -- "0..*" pre_entry_batch
+user_account "1" -- "0..*" food_item
+user_account "1" -- "0..*" shopping_item
+user_account "1" -- "0..*" ai_recipe_record
+user_account "1" -- "0..*" recipe
+user_account "1" -- "0..*" expense_record
+user_account "1" -- "0..*" monthly_report
+user_account "1" -- "0..*" reduce_advice
+user_account "1" -- "0..*" recipe_favorite
+user_account "1" -- "0..*" report_ticket
+user_account "1" -- "0..*" notification
+user_account "1" -- "0..*" msg_subscription
+user_account "1" -- "0..*" push_log
+user_account "0..1" -- "0..*" audit_log
+
+pre_entry_batch "1" -- "1..*" pre_entry_item
+pre_entry_item "0..1" -- "0..1" food_item
+food_item "1" -- "0..*" consumption_log
+
+food_dict_item "0..1" -- "0..*" pre_entry_item
+food_dict_item "0..1" -- "0..*" food_item
+food_dict_item "0..1" -- "0..*" recipe_ingredient
+food_dict_item "0..1" -- "0..*" freshness_tip
+food_dict_item "0..1" -- "0..*" shopping_item
+
+recipe "1" -- "1..*" recipe_ingredient
+recipe "1" -- "0..*" shopping_item_recipe
+shopping_item "1" -- "0..*" shopping_item_recipe
+ai_recipe_record "0..1" -- "0..*" shopping_item
+pre_entry_batch "0..1" -- "0..*" shopping_item
+
+food_item "0..1" -- "0..1" expense_record
+pre_entry_item "0..1" -- "0..1" expense_record
+
+recipe "0..1" -- "0..*" recipe_favorite
+ai_recipe_record "0..1" -- "0..*" recipe_favorite
+recipe "1" -- "0..*" report_ticket
+@enduml

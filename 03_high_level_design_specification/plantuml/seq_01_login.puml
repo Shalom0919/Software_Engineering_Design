@@ -1,0 +1,57 @@
+@startuml
+!include style.iuml
+skinparam dpi 200
+autonumber
+
+actor "客户端\n(小程序/工作台)" as Client
+participant "auth" as Auth
+participant "common\n(ConfigReader/Audit)" as Common
+participant "profile" as Profile
+participant "integration\n(WechatGateway)" as Wechat
+participant "Redis" as Redis
+
+alt 账号密码登录（API-AUTH-01）
+  Client -> Auth : POST /api/v1/auth/login (username, password)
+  Auth -> Common : getConfig(maxLoginAttempts, lockDurationMinutes)
+  Common --> Auth : 返回 K_max, T_lock（优先读 Redis 热缓存）
+  Auth -> Auth : 锁 user_account 行并校验入口角色、BANNED 与 LOCKED
+  alt 账号已封禁或仍在锁定期
+    Auth -> Common : appendAudit(LOGIN_BLOCKED, FAIL)
+    Auth --> Client : 403 账号已封禁或已锁定（返回剩余解锁时间）
+  else 锁定已到期自动恢复 NORMAL 并执行 BCrypt 校验
+    alt 密码正确
+      Auth -> Auth : 清零 failed_count、lock_until
+      Auth -> Redis : 写入会话令牌（绑定 userId, role, sessionVersion）
+      Auth -> Common : appendAudit(LOGIN_PWD, SUCCESS)
+      Auth --> Client : 200 返回 Bearer 令牌与用户角色
+    else 密码错误
+      Auth -> Auth : failed_count + 1；若 >= K_max 则置 LOCKED 并设 lock_until = now + T_lock
+      Auth -> Common : appendAudit(LOGIN_PWD, FAIL / LOCKED)
+      Auth --> Client : 401 用户名或密码错误 / 403 已触发临时锁定
+    end
+  end
+else 微信快捷登录（API-AUTH-02，仅小程序 USER）
+  Client -> Auth : POST /api/v1/auth/wechat-login (jsCode)
+  Auth -> Wechat : code2Session(jsCode)（硬超时 3s）
+  alt 微信接口正常返回 openId
+    Wechat --> Auth : openId
+    Auth -> Auth : 按 open_id 查询 user_account
+    opt 首次建号
+      Auth -> Auth : 创建 USER 账号（password_hash 为空，提示可补设密码 U21）
+      Auth -> Profile : initProfile(userId)
+    end
+    alt 账号状态为 BANNED
+      Auth -> Common : appendAudit(LOGIN_WX, FAIL)
+      Auth --> Client : 403 账号已封禁
+    else 状态正常
+      Auth -> Redis : 写入会话令牌
+      Auth -> Common : appendAudit(LOGIN_WX, SUCCESS)
+      Auth --> Client : 200 返回令牌与 needSetPassword 引导标记
+    end
+  else 微信接口超时或异常（>3s）
+    Wechat --> Auth : 超时/不可用
+    Auth -> Common : appendAudit(LOGIN_WX_TIMEOUT, FAIL)
+    Auth --> Client : 503 降级提示（已设密码引导改用账密；无密码提示稍后重试 U21）
+  end
+end
+@enduml

@@ -1,0 +1,48 @@
+@startuml
+!include style.iuml
+skinparam dpi 200
+autonumber
+
+actor "小程序" as Client
+participant "aichef" as AI
+participant "common\n(Config/Quota)" as Common
+participant "inventory" as Inv
+participant "profile" as Prof
+participant "integration\n(LlmGateway)" as Llm
+participant "recipe" as Rcp
+
+Client -> AI : API-AI-01 POST /api/v1/aichef/generate (requestId, foodIds, maxMinutes)
+AI -> AI : 按 (userId, requestId) 查 ai_recipe_record（断网重试幂等）
+alt 已存在历史记录
+  AI --> Client : 200 直接返回已留存方案（不重复扣额）
+else 新请求
+  AI -> Common : getConfig(llmDailyLimit) 并原子预占 1 次当日额度（与小票共用 U4）
+  alt llmDailyLimit == 0 或已达当日上限
+    Common --> AI : 额度不足 / 功能关闭
+    AI --> Client : 429 今日 AI 配菜次数已用完（引导查看历史或本地匹配）
+  else 预占成功
+    AI -> Inv : listOwnedFoods(userId, foodIds)
+    Inv --> AI : 选中临期食材清单
+    AI -> Prof : getPreference(userId)
+    Prof --> AI : householdSize 与 allergies（脱敏，不含账号隐私）
+    AI -> Llm : generateRecipes(desensitizedPrompt)（硬超时 8s）
+    alt 8s 内返回合法结构化 1~3 道方案
+      Llm --> AI : 结构化菜谱与缺料清单
+      AI -> AI : 先持久化写入 ai_recipe_record（urgentSnapshot, recipesContent）
+      alt 落库成功
+        AI -> Common : settleQuota(COMMIT)
+        AI --> Client : 200 返回 source=AI 与 recordId
+      else 落库失败
+        AI -> Common : refundQuota(ROLLBACK)
+        AI --> Client : 500 保存失败已退还额度，请重试
+      end
+    else 超时（>8s）或输出结构非法
+      Llm --> AI : 超时 / 校验失败
+      AI -> Common : refundQuota(ROLLBACK)（退还 1 次当日额度）
+      AI -> Rcp : matchLocalRecipes(userId, foodIds, allergies)
+      Rcp --> AI : 本地临期加权匹配结果（不写入 ai_recipe_record）
+      AI --> Client : 200 返回 source=LOCAL 与降级提示文案
+    end
+  end
+end
+@enduml

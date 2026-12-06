@@ -1,0 +1,187 @@
+@startuml
+!include style.iuml
+skinparam dpi 200
+skinparam linetype ortho
+hide circle
+
+package "core_ref" {
+  entity user_account {
+    * user_id
+    --
+    role
+    account_status
+  }
+
+  entity food_item {
+    * food_id
+    --
+    user_id (FK)
+    status
+  }
+
+  entity pre_entry_item {
+    * pre_id
+    --
+    user_id (FK)
+    process_status
+  }
+
+  entity recipe {
+    * recipe_id
+    --
+    author_id (FK)
+    audit_status
+  }
+
+  entity ai_recipe_record {
+    * record_id
+    --
+    user_id (FK)
+  }
+}
+
+package "ledger_report_community" {
+  entity expense_record {
+    * expense_id
+    --
+    user_id (FK)
+    food_id (FK)
+    pre_entry_item_id (FK)
+    source_key
+    expense_type
+    category
+    amount
+    purchase_date
+  }
+
+  entity monthly_report {
+    * report_id
+    --
+    user_id (FK)
+    report_month
+    total_cost
+    food_cost
+    non_food_cost
+    waste_cost
+    cost_waste_rate
+    util_rate
+    timely_rate
+    score
+    category_metrics
+    archived_at
+  }
+
+  entity reduce_advice {
+    * id
+    --
+    user_id (FK)
+    applicable_month
+    category
+    factor
+    status
+  }
+
+  entity recipe_favorite {
+    * id
+    --
+    user_id (FK)
+    target_type
+    recipe_id (FK)
+    ai_record_id (FK)
+    dish_key
+    dish_snapshot
+  }
+
+  entity report_ticket {
+    * ticket_id
+    --
+    user_id (FK)
+    recipe_id (FK)
+    reason
+    ticket_status
+    handle_note
+    handler_id (FK)
+    handled_at
+    version
+  }
+}
+
+package "notify_common" {
+  entity notification {
+    * id
+    --
+    user_id (FK)
+    business_key
+    title
+    content
+    read_at
+  }
+
+  entity msg_subscription {
+    * id
+    --
+    user_id (FK)
+    template_id
+    open_id
+    remaining_count
+    reserved_count
+  }
+
+  entity push_log {
+    * id
+    --
+    user_id (FK)
+    business_date
+    request_key
+    result
+    attempts
+    provider_code
+    completed_at
+  }
+
+  entity audit_log {
+    * id
+    --
+    operator_id (FK)
+    trace_id
+    action
+    target
+    before_value
+    after_value
+    result
+    occurred_at
+  }
+
+  entity job_run_log {
+    * id
+    --
+    job_key
+    business_date
+    status
+    cursor
+    attempt
+    started_at
+    completed_at
+    summary
+  }
+}
+
+user_account "1" -- "0..*" expense_record
+food_item "0..1" -- "0..1" expense_record
+pre_entry_item "0..1" -- "0..1" expense_record
+
+user_account "1" -- "0..*" monthly_report
+user_account "1" -- "0..*" reduce_advice
+
+user_account "1" -- "0..*" recipe_favorite
+recipe "0..1" -- "0..*" recipe_favorite
+ai_recipe_record "0..1" -- "0..*" recipe_favorite
+
+user_account "1" -- "0..*" report_ticket
+recipe "1" -- "0..*" report_ticket
+
+user_account "1" -- "0..*" notification
+user_account "1" -- "0..*" msg_subscription
+user_account "1" -- "0..*" push_log
+user_account "0..1" -- "0..*" audit_log
+@enduml
