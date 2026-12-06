@@ -1,0 +1,220 @@
+/* ==========================================================================
+   Desktop Studio Showcase & Reflow
+   ========================================================================== */
+
+.studio {
+  min-height: 100vh;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 40px;
+  padding: 32px 20px 48px;
+}
+
+.studio-side {
+  flex: 0 1 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.studio-brand h1 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.studio-brand p {
+  margin-top: 4px;
+  font-size: var(--text-caption);
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.studio-controls {
+  display: flex;
+  gap: 8px;
+}
+
+.studio-ctrl-btn {
+  flex: 1;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 0;
+  background: var(--bg-studio-card);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-card);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.studio-ctrl-btn:hover {
+  background: var(--bg-hover);
+}
+
+.studio-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.studio-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.studio-group-label {
+  font-size: var(--text-micro);
+  font-weight: 600;
+  color: var(--text-tertiary);
+  padding-inline: 4px;
+  margin-bottom: 2px;
+}
+
+.studio-nav-btn {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 0;
+  background: var(--bg-studio-card);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-card);
+  font-size: var(--text-ui);
+  font-weight: 500;
+  text-align: start;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.studio-nav-btn:hover {
+  background: var(--bg-hover);
+}
+
+.studio-nav-btn[aria-current="page"] {
+  background: var(--cta-bg);
+  color: var(--cta-fg);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.studio-nav-uc {
+  font-size: 0.6875rem;
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}
+
+.studio-demo {
+  background: var(--bg-studio-card);
+  border-radius: 16px;
+  padding: 12px 14px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.studio-demo[hidden] {
+  display: none;
+}
+
+.studio-demo h2 {
+  font-size: var(--text-caption);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.studio-demo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.studio-demo-btn {
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px dashed var(--border-input);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  text-align: start;
+}
+
+.studio-demo-btn:hover {
+  background: var(--bg-surface);
+}
+
+/* Concentric Device Frame: bezel 46px = phone 36px + 10px padding */
+.device-stage {
+  display: flex;
+  justify-content: center;
+}
+
+.device-bezel {
+  padding: 10px;
+  border-radius: var(--r-bezel);
+  background: oklch(0.16 0.006 250);
+  box-shadow:
+    0 0 0 1px oklch(1 0 0 / 0.10) inset,
+    0 24px 52px -12px oklch(0 0 0 / 0.28),
+    0 8px 18px -6px oklch(0 0 0 / 0.14);
+}
+
+@media (max-width: 720px) {
+  .studio {
+    padding: 16px 8px 32px;
+    gap: 20px;
+  }
+  .studio-side {
+    flex: 1 1 100%;
+    max-width: 395px;
+  }
+  .device-stage {
+    width: 100%;
+    max-width: 100%;
+  }
+  .device-bezel {
+    width: 100%;
+    max-width: 395px;
+    padding: 4px;
+    border-radius: 40px;
+  }
+}
+
+body.shot {
+  background: var(--bg-canvas);
+}
+
+body.shot .studio {
+  min-height: 0;
+  padding: 0;
+  gap: 0;
+}
+
+body.shot .studio-side,
+body.shot .skip-link {
+  display: none;
+}
+
+body.shot .device-bezel {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+body.shot #phone {
+  width: 375px;
+  border-radius: 0;
+}

@@ -1,0 +1,221 @@
+/* ==========================================================================
+   Design Tokens — Pure Airy Kitchen (纯境鲜厨)
+   Apple-native minimalist airy aesthetic: pure white canvas, recessed cool-mist
+   pods, architectural obsidian primary CTA, spring-jade interactive accent,
+   translucent glass dock & independently tuned Dark Mode.
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Studio backdrop */
+  --bg-studio: oklch(0.952 0.004 245);
+  --bg-studio-card: oklch(0.996 0 0);
+
+  /* Pure Airy Surfaces (Light Mode) */
+  --bg-canvas: oklch(0.996 0 0);
+  --bg-surface: oklch(0.968 0.004 245);
+  --bg-elevated: oklch(1 0 0);
+  --bg-hover: oklch(0.946 0.006 245);
+  --bg-glass: oklch(0.995 0 0 / 0.84);
+  --bg-chrome: oklch(0.996 0 0 / 0.88);
+
+  /* Crisp Neutral Ink */
+  --text-primary: oklch(0.165 0.006 250);
+  --text-secondary: oklch(0.445 0.008 250);
+  --text-tertiary: oklch(0.495 0.008 250);
+
+  /* Primary Architectural Obsidian CTA */
+  --cta-bg: oklch(0.185 0.008 250);
+  --cta-hover: oklch(0.260 0.010 250);
+  --cta-fg: oklch(0.995 0 0);
+
+  /* Crisp Spring Jade Interactive & Active Accent */
+  --accent: oklch(0.465 0.140 158);
+  --on-accent: oklch(0.995 0 0);
+  --accent-hover: oklch(0.415 0.135 158);
+  --accent-soft: oklch(0.948 0.032 158);
+  --accent-text: oklch(0.395 0.125 158);
+
+  /* WeChat Brand Action */
+  --wechat: oklch(0.475 0.152 148);
+  --wechat-hover: oklch(0.430 0.145 148);
+
+  /* Compartment & Semantic Status Tokens */
+  --urgent-bg: oklch(0.956 0.028 24);
+  --urgent-fg: oklch(0.430 0.168 24);
+  --urgent-dot: oklch(0.575 0.205 24);
+
+  --near-bg: oklch(0.962 0.040 82);
+  --near-fg: oklch(0.415 0.112 64);
+  --near-dot: oklch(0.715 0.150 74);
+
+  --fresh-bg: oklch(0.952 0.030 158);
+  --fresh-fg: oklch(0.385 0.115 158);
+  --fresh-dot: oklch(0.565 0.155 158);
+
+  --ice-bg: oklch(0.952 0.026 238);
+  --ice-fg: oklch(0.390 0.115 238);
+  --ice-dot: oklch(0.555 0.155 238);
+
+  --ambient-bg: oklch(0.958 0.020 85);
+  --ambient-fg: oklch(0.415 0.065 72);
+  --ambient-dot: oklch(0.625 0.095 78);
+
+  --overdue-bg: oklch(0.942 0.005 250);
+  --overdue-fg: oklch(0.410 0.012 250);
+  --overdue-dot: oklch(0.575 0.014 250);
+
+  --danger-text: oklch(0.440 0.172 24);
+  --danger-soft: oklch(0.956 0.028 24);
+  --heart-active: oklch(0.575 0.205 24);
+
+  /* Hairlines, Focus & Overlays */
+  --border-hairline: oklch(0.915 0.004 245);
+  --border-input: oklch(0.810 0.007 245);
+  --focus-ring: oklch(0.465 0.145 158);
+  --scrim: oklch(0.14 0.008 250 / 0.42);
+  --snackbar-bg: oklch(0.185 0.008 250);
+  --snackbar-fg: oklch(0.990 0 0);
+  --snackbar-action: oklch(0.830 0.130 158);
+
+  /* Pure Image Outline: pure black in light mode */
+  --img-outline: oklch(0 0 0 / 0.1);
+
+  /* Layered Elevation & Glass Shadows */
+  --shadow-card:
+    0 0 0 1px oklch(0 0 0 / 0.045),
+    0 2px 8px -2px oklch(0 0 0 / 0.05);
+  --shadow-card-hover:
+    0 0 0 1px oklch(0 0 0 / 0.085),
+    0 4px 12px -2px oklch(0 0 0 / 0.08);
+  --shadow-glass:
+    0 0 0 1px oklch(0 0 0 / 0.06),
+    0 10px 30px -6px oklch(0 0 0 / 0.14),
+    0 2px 6px 0 oklch(0 0 0 / 0.05);
+  --shadow-float:
+    0 0 0 1px oklch(0 0 0 / 0.06),
+    0 14px 36px -6px oklch(0 0 0 / 0.18);
+
+  /* Typography Scale */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+  --text-display: 2.125rem;
+  --text-title: 1.625rem;
+  --text-nav: 1.0625rem;
+  --text-heading: 1rem;
+  --text-body: 0.9375rem;
+  --text-input: 1rem;
+  --text-ui: 0.875rem;
+  --text-caption: 0.8125rem;
+  --text-micro: 0.75rem;
+
+  /* Concentric Radii */
+  --r-bezel: 46px;
+  --r-phone: 36px;
+  --r-sheet: 26px;
+  --r-card: 20px;
+  --r-pod: 18px;
+  --r-inset: 12px;
+  --r-btn: 14px;
+  --r-seg-track: 12px;
+  --r-seg-item: 9px;
+  --r-pill: 999px;
+}
+
+/* Dark Mode — True Midnight Obsidian */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-studio: oklch(0.090 0.004 250);
+  --bg-studio-card: oklch(0.160 0.006 250);
+
+  --bg-canvas: oklch(0.115 0.005 250);
+  --bg-surface: oklch(0.175 0.006 250);
+  --bg-elevated: oklch(0.215 0.007 250);
+  --bg-hover: oklch(0.235 0.008 250);
+  --bg-glass: oklch(0.185 0.007 250 / 0.84);
+  --bg-chrome: oklch(0.145 0.006 250 / 0.88);
+
+  --text-primary: oklch(0.965 0.004 250);
+  --text-secondary: oklch(0.815 0.008 250);
+  --text-tertiary: oklch(0.785 0.008 250);
+
+  --cta-bg: oklch(0.965 0 0);
+  --cta-hover: oklch(0.900 0 0);
+  --cta-fg: oklch(0.145 0.006 250);
+
+  --accent: oklch(0.515 0.135 158);
+  --on-accent: oklch(0.995 0 0);
+  --accent-hover: oklch(0.565 0.140 158);
+  --accent-soft: oklch(0.245 0.045 158);
+  --accent-text: oklch(0.810 0.130 158);
+
+  --wechat: oklch(0.495 0.148 148);
+  --wechat-hover: oklch(0.545 0.150 148);
+
+  --urgent-bg: oklch(0.260 0.055 24);
+  --urgent-fg: oklch(0.875 0.095 24);
+  --urgent-dot: oklch(0.705 0.175 24);
+
+  --near-bg: oklch(0.270 0.050 72);
+  --near-fg: oklch(0.885 0.105 82);
+  --near-dot: oklch(0.775 0.145 78);
+
+  --fresh-bg: oklch(0.250 0.045 158);
+  --fresh-fg: oklch(0.860 0.095 158);
+  --fresh-dot: oklch(0.705 0.140 158);
+
+  --ice-bg: oklch(0.255 0.046 238);
+  --ice-fg: oklch(0.865 0.088 238);
+  --ice-dot: oklch(0.715 0.140 238);
+
+  --ambient-bg: oklch(0.260 0.032 82);
+  --ambient-fg: oklch(0.865 0.065 82);
+  --ambient-dot: oklch(0.745 0.095 80);
+
+  --overdue-bg: oklch(0.250 0.006 250);
+  --overdue-fg: oklch(0.825 0.010 250);
+  --overdue-dot: oklch(0.680 0.014 250);
+
+  --danger-text: oklch(0.855 0.115 24);
+  --danger-soft: oklch(0.260 0.055 24);
+  --heart-active: oklch(0.720 0.185 24);
+
+  --border-hairline: oklch(1 0 0 / 0.10);
+  --border-input: oklch(1 0 0 / 0.22);
+  --focus-ring: oklch(0.810 0.130 158);
+  --scrim: oklch(0.05 0.004 250 / 0.65);
+  --snackbar-bg: oklch(0.245 0.008 250);
+  --snackbar-fg: oklch(0.975 0 0);
+  --snackbar-action: oklch(0.825 0.135 158);
+
+  /* Image Outline: pure white in dark mode */
+  --img-outline: oklch(1 0 0 / 0.1);
+
+  --shadow-card: 0 0 0 1px oklch(1 0 0 / 0.08);
+  --shadow-card-hover: 0 0 0 1px oklch(1 0 0 / 0.15);
+  --shadow-glass: 0 0 0 1px oklch(1 0 0 / 0.12), 0 12px 32px oklch(0 0 0 / 0.55);
+  --shadow-float: 0 0 0 1px oklch(1 0 0 / 0.12), 0 16px 38px oklch(0 0 0 / 0.60);
+}
+
+/* Increased Contrast */
+@media (prefers-contrast: more) {
+  :root {
+    --text-primary: oklch(0.08 0 0);
+    --text-secondary: oklch(0.28 0.008 250);
+    --text-tertiary: oklch(0.34 0.008 250);
+    --accent: oklch(0.36 0.140 158);
+    --accent-text: oklch(0.30 0.130 158);
+    --border-hairline: oklch(0.74 0.006 250);
+    --border-input: oklch(0.42 0.010 250);
+    --shadow-card: 0 0 0 1.5px oklch(0 0 0 / 0.18);
+  }
+  [data-theme="dark"] {
+    --text-primary: oklch(0.99 0 0);
+    --text-secondary: oklch(0.90 0.006 250);
+    --text-tertiary: oklch(0.85 0.006 250);
+    --border-hairline: oklch(1 0 0 / 0.25);
+    --border-input: oklch(1 0 0 / 0.45);
+    --shadow-card: 0 0 0 1.5px oklch(1 0 0 / 0.24);
+  }
+}
