@@ -8,7 +8,6 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;display=swap">
 <style>
 body{margin:0}
 a{color:#1F6B45;text-decoration:none}a:hover{color:#164F33}
@@ -27,11 +26,14 @@ button{font-family:inherit;cursor:pointer}
     <section aria-label="选择想用掉的食材" style="background:#fff;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px">
       <div style="display:flex;justify-content:space-between;align-items:baseline">
         <h2 style="margin:0;font-size:14px;font-weight:700">只想用掉这几样（最多 3 样）</h2>
-        <button type="button" onClick="{{clear}}" style="border:0;background:transparent;color:#1F6B45;font-size:13px;padding:6px 0;min-height:32px">清空</button>
+        <button type="button" onClick="{{clear}}" style="border:0;background:transparent;color:#1F6B45;font-size:13px;padding:0 10px;min-height:44px;margin:-12px -10px -12px 0">清空</button>
       </div>
+      <sc-if value="{{full}}" hint-placeholder-val="{{ false }}">
+        <p data-live style="margin:0;font-size:12px;color:#7A4E00">{{fullMsg}}</p>
+      </sc-if>
       <div style="display:flex;flex-wrap:wrap;gap:8px">
         <sc-for list="{{chips}}" as="c" hint-placeholder-count="6">
-          <button type="button" aria-pressed="{{c.on}}" onClick="{{c.pick}}" style="{{c.style}}">{{c.label}}</button>
+          <button type="button" aria-pressed="{{c.on}}" aria-disabled="{{c.dis}}" onClick="{{c.pick}}" style="{{c.style}}">{{c.label}}</button>
         </sc-for>
       </div>
     </section>
@@ -45,7 +47,10 @@ button{font-family:inherit;cursor:pointer}
       <span style="font-size:20px" aria-hidden="true">›</span>
     </a>
 
-    <h2 style="margin:4px 2px 0;font-size:14px;font-weight:700;color:#33413A">按冰箱现有食材匹配 · {{count}} 道</h2>
+    <sc-if value="{{relaxed}}" hint-placeholder-val="{{ false }}">
+      <p data-live style="margin:0;background:#FFF6DD;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.6;color:#5C3D00">没有同时用到{{pickedNames}}的菜谱，已放宽到只缺 1～2 样主料。也可以少选一样再试。</p>
+    </sc-if>
+    <h2 style="margin:4px 2px 0;font-size:14px;font-weight:700;color:#33413A">{{listTitle}} · {{count}} 道</h2>
     <sc-for list="{{recipes}}" as="r" hint-placeholder-count="4">
       <a href="Recipe.dc.html" style="display:flex;flex-direction:column;gap:8px;background:#fff;border-radius:14px;padding:14px;color:#1E2A24;text-decoration:none">
         <div style="display:flex;align-items:center;gap:8px">
@@ -54,16 +59,18 @@ button{font-family:inherit;cursor:pointer}
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:6px">
           <sc-if value="{{r.urgent}}" hint-placeholder-val="{{ true }}">
-            <span style="font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:#FDE4E1;color:#9B1C12">用掉临期 · 权重 ×1.5</span>
+            <span style="font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:#FDE4E1;color:#9B1C12">能用掉临期食材</span>
           </sc-if>
-          <span style="font-size:12px;padding:2px 8px;border-radius:999px;background:#E3F3E8;color:#1E6B3F">命中 {{r.hit}}</span>
-          <span style="font-size:12px;padding:2px 8px;border-radius:999px;background:#F0F2EE;color:#33413A">匹配分 {{r.score}}</span>
+          <span style="font-size:12px;padding:2px 8px;border-radius:999px;background:#E3F3E8;color:#1E6B3F">主料已有 {{r.hit}}</span>
         </div>
         <p style="margin:0;font-size:13px;color:#5B6470">用到：{{r.uses}} · <span style="color:#7A4E00">缺 {{r.miss}}</span></p>
       </a>
     </sc-for>
     <sc-if value="{{none}}" hint-placeholder-val="{{ false }}">
-      <p style="margin:0;background:#fff;border-radius:14px;padding:18px;font-size:13px;color:#5B6470;text-align:center">没有同时用到这几样的菜谱，已为你放宽到“只缺 1～2 样主料”，试试少选一样。</p>
+      <div style="background:#fff;border-radius:14px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center">
+        <p data-live style="margin:0;font-size:13px;line-height:1.6;color:#5B6470">放宽到只缺 1～2 样主料后，仍没有用到{{pickedNames}}的菜谱。</p>
+        <button type="button" onClick="{{clear}}" style="height:40px;padding:0 16px;border-radius:10px;border:1px solid #1F6B45;background:#fff;color:#1F6B45;font-size:14px;font-weight:700">清空选择</button>
+      </div>
     </sc-if>
   </div>
 
@@ -89,12 +96,15 @@ class Component extends DCLogic {
     const chips = Object.keys(ST).map((n) => {
       const on = picked.indexOf(n) > -1;
       const c = C[ST[n]];
+      const dis = !on && picked.length >= 3;  // 选满 3 样：其余按钮调淡，点了说明原因
       return {
+        dis: dis ? 'true' : 'false',
         label: n + (c[2] ? ' · ' + c[2] : ''), on: on ? 'true' : 'false',
-        style: 'min-height:36px;padding:0 12px;border-radius:999px;font-size:13px;' + (on ? 'border:2px solid #1F6B45;background:#1F6B45;color:#fff;font-weight:700' : 'border:1px solid transparent;background:' + c[0] + ';color:' + c[1]),
+        style: 'min-height:40px;padding:0 12px;border-radius:999px;font-size:13px;' + (on ? 'border:2px solid #1F6B45;background:#1F6B45;color:#fff;font-weight:700' : 'border:1px solid transparent;background:' + c[0] + ';color:' + c[1] + (dis ? ';opacity:.5' : '')),
         pick: () => {
-          if (on) this.setState({ picked: picked.filter((x) => x !== n) });
-          else if (picked.length < 3) this.setState({ picked: picked.concat(n) });
+          if (on) this.setState({ picked: picked.filter((x) => x !== n), tried: false });
+          else if (picked.length < 3) this.setState({ picked: picked.concat(n), tried: false });
+          else this.setState({ tried: true });
         }
       };
     });
@@ -105,15 +115,28 @@ class Component extends DCLogic {
       { name: '鸡蛋豆腐羹', time: '10 分钟', have: ['鸡蛋', '嫩豆腐'], miss: '葱', total: 3 },
       { name: '红烧肉', time: '60 分钟', have: ['五花肉', '生抽'], miss: '冰糖、八角', total: 4 }
     ];
-    const recipes = all
-      .filter((r) => picked.every((p) => r.have.indexOf(p) > -1))
+    // 先找同时用到所选食材的菜谱；一道都没有时按需求规约放宽：用到其中至少一样、且只缺 1～2 样主料
+    const strict = all.filter((r) => picked.every((p) => r.have.indexOf(p) > -1));
+    const relaxed = picked.length > 0 && strict.length === 0;
+    const pool = relaxed
+      ? all.filter((r) => picked.some((p) => r.have.indexOf(p) > -1) && r.total - r.have.length <= 2)
+      : strict;
+    // 排序仍按“命中率 × 临期 1.5 倍”，但分数只用来排序，不显示给用户
+    const recipes = pool
       .map((r) => {
         const urgent = r.have.some((h) => ST[h] === 'U');
         const rate = r.have.length / r.total;
-        return { ...r, urgent, hit: r.have.length + '/' + r.total, uses: r.have.join('、'), score: (rate * (urgent ? 1.5 : 1) * 100).toFixed(0) };
+        return { ...r, urgent, hit: r.have.length + '/' + r.total, uses: r.have.join('、'), score: rate * (urgent ? 1.5 : 1) };
       })
       .sort((a, b) => b.score - a.score);
-    return { chips, recipes, count: recipes.length, none: recipes.length === 0, clear: () => this.setState({ picked: [] }) };
+    return {
+      chips, recipes, count: recipes.length, none: recipes.length === 0,
+      relaxed: relaxed && recipes.length > 0, pickedNames: picked.join('、'),
+      listTitle: relaxed ? '只缺 1～2 样主料' : '按冰箱现有食材匹配',
+      full: picked.length >= 3,
+      fullMsg: this.state.tried ? '最多选 3 样，先取消一样再选' : '已选满 3 样',
+      clear: () => this.setState({ picked: [], tried: false })
+    };
   }
 }
 </script>

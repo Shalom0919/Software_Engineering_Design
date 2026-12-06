@@ -8,12 +8,11 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;display=swap">
 <style>
 body{margin:0}
 a{color:#1F6B45;text-decoration:none}a:hover{color:#164F33}
 button{font-family:inherit;cursor:pointer}
-.sb{height:36px;padding:0 12px;border-radius:9px;border:1px solid #CCD3CC;background:#fff;color:#33413A;font-size:13px}
+.sb{height:40px;padding:0 12px;border-radius:9px;border:1px solid #CCD3CC;background:#fff;color:#33413A;font-size:13px}
 </style>
 </helmet>
 <div style="width:375px;height:812px;position:relative;display:flex;flex-direction:column;background:#F3F5F2;font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;color:#1E2A24;overflow:hidden">
@@ -30,7 +29,7 @@ button{font-family:inherit;cursor:pointer}
     </div>
 
     <sc-if value="{{degraded}}" hint-placeholder-val="{{ false }}">
-      <a href="Tonight.dc.html" role="alert" style="display:block;background:#FFF1CC;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.6;color:#5C3D00;text-decoration:none">智能推荐服务繁忙，已为你切换本地推荐结果，本次不扣次数。<b>查看本地匹配 ›</b></a>
+      <a href="Tonight.dc.html" data-live style="display:block;background:#FFF1CC;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.6;color:#5C3D00;text-decoration:none">智能推荐服务繁忙，已为你切换本地推荐结果，本次不扣次数。<b>查看本地匹配 ›</b></a>
     </sc-if>
 
     <sc-if value="{{showPlan}}" hint-placeholder-val="{{ true }}">
@@ -59,17 +58,31 @@ button{font-family:inherit;cursor:pointer}
     </sc-if>
 
     <sc-if value="{{noQuota}}" hint-placeholder-val="{{ false }}">
-      <p role="alert" style="margin:0;background:#FDE4E1;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.6;color:#8F1D14">今日 AI 配菜次数已用完，请明日再试、查看历史配菜方案或使用本地匹配。</p>
+      <p data-live style="margin:0;background:#FDE4E1;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.6;color:#8F1D14">今日 AI 配菜次数已用完，请明日再试、查看历史配菜方案或使用本地匹配。</p>
     </sc-if>
   </div>
 
   <div style="padding:12px 16px 24px;background:#fff;border-top:1px solid #E3E6E1;display:flex;gap:10px">
-    <button type="button" onClick="{{timeout}}" style="height:48px;padding:0 14px;border-radius:12px;border:1px solid #CCD3CC;background:#fff;color:#5B6470;font-size:13px">演示：超时</button>
+    <button type="button" data-demo onClick="{{timeout}}">模拟 AI 服务超时</button>
     <button type="button" onClick="{{again}}" disabled="{{noQuota}}" style="{{againStyle}}">换一批（扣 1 次）</button>
   </div>
 
+  <sc-if value="{{sheet}}" hint-placeholder-val="{{ false }}">
+    <div data-overlay style="position:absolute;inset:0;background:rgba(20,28,24,.45);display:flex;flex-direction:column;justify-content:flex-end">
+      <button type="button" data-close aria-label="关闭" onClick="{{closeSheet}}" style="flex:1;border:0;background:transparent"></button>
+      <div role="dialog" aria-modal="true" aria-label="扣减预览" style="background:#fff;border-radius:18px 18px 0 0;padding:18px 20px 24px;display:flex;flex-direction:column;gap:10px">
+        <h2 style="margin:0;font-size:18px">扣减预览：{{sel.name}}（2 人份）</h2>
+        <p style="margin:0;font-size:12px;color:#5B6470">同一食材有多批时，先扣过期早的那批。“适量”的调料不扣。</p>
+        <sc-for list="{{sel.use}}" as="u" hint-placeholder-count="2">
+          <div style="display:flex;justify-content:space-between;font-size:14px;padding:8px 0;border-bottom:1px solid #EEF0EC"><span>{{u.n}}</span><span style="color:#33413A">{{u.t}}</span></div>
+        </sc-for>
+        <button type="button" onClick="{{doDeduct}}" style="margin-top:6px;height:48px;border-radius:12px;border:0;background:#1F6B45;color:#fff;font-size:15px;font-weight:700">确认扣减</button>
+      </div>
+    </div>
+  </sc-if>
+
   <sc-if value="{{toast}}" hint-placeholder-val="{{ false }}">
-    <div role="status" style="position:absolute;left:50%;top:46%;transform:translateX(-50%);background:rgba(20,28,24,.88);color:#fff;font-size:14px;padding:10px 16px;border-radius:10px;white-space:nowrap">{{toast}}</div>
+    <div data-live style="position:absolute;left:50%;top:46%;transform:translateX(-50%);background:rgba(20,28,24,.88);color:#fff;font-size:14px;padding:10px 16px;border-radius:10px;white-space:nowrap">{{toast}}</div>
   </sc-if>
 </div>
 </x-dc>
@@ -87,25 +100,29 @@ class Component extends DCLogic {
   renderVals() {
     const B = [
       [
-        { name: '奶香西兰花虾仁', time: '20 分钟', steps: '虾仁解冻腌制；西兰花焯水；鲜奶加少许淀粉调成奶汁，与虾仁、西兰花同煮收汁。', miss: '淀粉' },
-        { name: '牛奶蒸蛋', time: '15 分钟', steps: '鸡蛋 2 个打散，兑等量鲜奶过筛，盖保鲜膜中火蒸 12 分钟。', miss: '无' }
+        { name: '奶香西兰花虾仁', time: '20 分钟', steps: '虾仁解冻腌制；西兰花焯水；鲜奶加少许淀粉调成奶汁，与虾仁、西兰花同煮收汁。', miss: '淀粉', use: [['巴氏鲜奶', '−1 盒'], ['西兰花', '−1 颗'], ['冻虾仁', '−200 克']] },
+        { name: '牛奶蒸蛋', time: '15 分钟', steps: '鸡蛋 2 个打散，兑等量鲜奶过筛，盖保鲜膜中火蒸 12 分钟。', miss: '无', use: [['鸡蛋', '−2 个'], ['巴氏鲜奶', '−1 盒']] }
       ],
       [
-        { name: '西兰花鸡蛋饼', time: '15 分钟', steps: '西兰花切碎，与鸡蛋、少许面粉拌匀，小火煎至两面金黄。', miss: '面粉' },
-        { name: '鲜奶虾仁炖蛋', time: '20 分钟', steps: '蛋液兑鲜奶，铺上虾仁，蒸 12 分钟，出锅淋生抽。', miss: '无' }
+        { name: '西兰花鸡蛋饼', time: '15 分钟', steps: '西兰花切碎，与鸡蛋、少许面粉拌匀，小火煎至两面金黄。', miss: '面粉', use: [['西兰花', '−1 颗'], ['鸡蛋', '−2 个']] },
+        { name: '鲜奶虾仁炖蛋', time: '20 分钟', steps: '蛋液兑鲜奶，铺上虾仁，蒸 12 分钟，出锅淋生抽。', miss: '无', use: [['鸡蛋', '−3 个'], ['巴氏鲜奶', '−1 盒'], ['冻虾仁', '−100 克']] }
       ]
     ];
     const st = this.state;
     const dishes = B[st.batch % 2].map((d) => ({
       ...d,
       toList: () => this.flash(d.miss === '无' ? '不缺食材，无需采购' : '已把“' + d.miss + '”加入采购清单'),
-      deduct: () => this.flash('已按“' + d.name + '”扣减库存'),
+      deduct: () => this.setState({ sel: d.name }),
       fav: () => this.flash('已收藏，保存了菜品快照')
     }));
-    const pill = (on) => 'height:36px;padding:0 14px;border-radius:9px;font-size:13px;' + (on ? 'border:0;background:#1F6B45;color:#fff;font-weight:700' : 'border:1px solid #CCD3CC;background:#fff;color:#33413A');
+    const pill = (on) => 'height:40px;padding:0 14px;border-radius:9px;font-size:13px;' + (on ? 'border:0;background:#1F6B45;color:#fff;font-weight:700' : 'border:1px solid #CCD3CC;background:#fff;color:#33413A');
     const noQuota = st.quota <= 0;
+    const selD = B[st.batch % 2].find((d) => d.name === st.sel);
+    const sel = selD ? { name: selD.name, use: selD.use.map(([n, t]) => ({ n, t })) } : { name: '', use: [] };
     return {
-      quota: st.quota, dishes, toast: st.toast,
+      quota: st.quota, dishes, toast: st.toast, sel, sheet: !!selD,
+      closeSheet: () => this.setState({ sel: null }),
+      doDeduct: () => { this.setState({ sel: null }); this.flash('已按“' + selD.name + '”扣减，记入消耗流水'); },
       degraded: st.degraded, showPlan: !st.degraded, noQuota,
       goodOn: st.fb === 'USEFUL' ? 'true' : 'false', badOn: st.fb === 'UNSUITABLE' ? 'true' : 'false',
       goodStyle: pill(st.fb === 'USEFUL'), badStyle: pill(st.fb === 'UNSUITABLE'),
