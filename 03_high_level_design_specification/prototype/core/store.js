@@ -62,6 +62,7 @@
         query: '',
         selectedId: null,
         useQty: 1,
+        useUnit: '',
         priceInput: '',
         undo: null
       },
@@ -429,12 +430,36 @@
     };
   }
 
+  const UNIT_CONVERSION = {
+    '克': { group: 'WEIGHT', factor: 1, small: '克', units: ['克', '斤', '千克'], presets: [50, 100, 250, 500] },
+    'g': { group: 'WEIGHT', factor: 1, small: '克', units: ['克', '斤', '千克'], presets: [50, 100, 250, 500] },
+    '斤': { group: 'WEIGHT', factor: 500, small: '克', units: ['克', '斤', '千克'], presets: [50, 100, 250, 500] },
+    '千克': { group: 'WEIGHT', factor: 1000, small: '克', units: ['克', '斤', '千克'], presets: [50, 100, 250, 500] },
+    'kg': { group: 'WEIGHT', factor: 1000, small: '克', units: ['克', '斤', '千克'], presets: [50, 100, 250, 500] },
+    '毫升': { group: 'VOLUME', factor: 1, small: '毫升', units: ['毫升', '升'], presets: [100, 200, 250, 500] },
+    'ml': { group: 'VOLUME', factor: 1, small: '毫升', units: ['毫升', '升'], presets: [100, 200, 250, 500] },
+    '升': { group: 'VOLUME', factor: 1000, small: '毫升', units: ['毫升', '升'], presets: [100, 200, 250, 500] },
+    'L': { group: 'VOLUME', factor: 1000, small: '毫升', units: ['毫升', '升'], presets: [100, 200, 250, 500] }
+  };
+
+  function toItemUnit(qty, fromUnit, itemUnit) {
+    if (fromUnit === itemUnit) return qty;
+    const f1 = UNIT_CONVERSION[fromUnit];
+    const f2 = UNIT_CONVERSION[itemUnit];
+    if (f1 && f2 && f1.group === f2.group) {
+      return +(qty * f1.factor / f2.factor).toFixed(4);
+    }
+    return qty;
+  }
+
   let data = createInitialData();
   let toastTimer = null;
 
   const Store = {
     ZONES: ZONES,
     CATEGORIES: CATEGORIES,
+    UNIT_CONVERSION: UNIT_CONVERSION,
+    toItemUnit: toItemUnit,
     getState: function () { return data; },
 
     reset: function () {
@@ -464,7 +489,16 @@
       const it = data.inventory.find(function (x) { return x.id === id; });
       if (!it) return;
       data.fridge.selectedId = id;
-      data.fridge.useQty = 1;
+      const conv = UNIT_CONVERSION[it.unit];
+      if (conv) {
+        // 大单位自动切换至小单位（如 千克/斤 -> 克，升 -> 毫升）
+        data.fridge.useUnit = conv.small;
+        const maxSmall = +(it.qty * conv.factor).toFixed(2);
+        data.fridge.useQty = Math.min(maxSmall, conv.group === 'WEIGHT' ? 100 : 200);
+      } else {
+        data.fridge.useUnit = it.unit;
+        data.fridge.useQty = it.qty <= 1 ? +(it.qty * 0.5).toFixed(2) : 1;
+      }
       data.fridge.priceInput = it.price > 0 ? it.price.toFixed(2) : '';
       FC.App.render(false);
     },
@@ -474,11 +508,50 @@
       FC.App.render(false);
     },
 
+    setUseUnit: function (unit) {
+      const it = data.inventory.find(function (x) { return x.id === data.fridge.selectedId; });
+      if (!it) return;
+      const prevUnit = data.fridge.useUnit || it.unit;
+      const converted = toItemUnit(data.fridge.useQty, prevUnit, unit);
+      const maxInUnit = toItemUnit(it.qty, it.unit, unit);
+      data.fridge.useUnit = unit;
+      data.fridge.useQty = Math.max(0.01, Math.min(maxInUnit, +converted.toFixed(2)));
+      FC.App.render(false);
+    },
+
+    setUseQty: function (val) {
+      const it = data.inventory.find(function (x) { return x.id === data.fridge.selectedId; });
+      if (!it) return;
+      const u = data.fridge.useUnit || it.unit;
+      const maxInUnit = toItemUnit(it.qty, it.unit, u);
+      const n = parseFloat(val);
+      if (isNaN(n) || n <= 0) return;
+      data.fridge.useQty = Math.min(maxInUnit, +n.toFixed(2));
+      FC.App.render(false);
+    },
+
+    setUseRatio: function (ratio) {
+      const it = data.inventory.find(function (x) { return x.id === data.fridge.selectedId; });
+      if (!it) return;
+      data.fridge.useUnit = it.unit;
+      data.fridge.useQty = Math.max(0.01, +(it.qty * ratio).toFixed(2));
+      FC.App.render(false);
+    },
+
     stepUseQty: function (delta) {
       const it = data.inventory.find(function (x) { return x.id === data.fridge.selectedId; });
       if (!it) return;
-      const step = it.qty >= 50 ? 50 : 1;
-      data.fridge.useQty = Math.max(step, Math.min(it.qty, data.fridge.useQty + delta * step));
+      const u = data.fridge.useUnit || it.unit;
+      const conv = UNIT_CONVERSION[u];
+      const maxInUnit = toItemUnit(it.qty, it.unit, u);
+      let step = 1;
+      if (conv) {
+        step = conv.factor === 1 ? 50 : 0.25;
+      } else if (it.qty <= 2) {
+        step = 0.25;
+      }
+      const next = +(data.fridge.useQty + delta * step).toFixed(2);
+      data.fridge.useQty = Math.max(step, Math.min(maxInUnit, next));
       FC.App.render(false);
     },
 
@@ -496,15 +569,20 @@
       const id = data.fridge.selectedId;
       const it = data.inventory.find(function (x) { return x.id === id; });
       if (!it) return;
+      const useUnit = data.fridge.useUnit || it.unit;
+      const deductInItemUnit = toItemUnit(data.fridge.useQty, useUnit, it.unit);
+      if (deductInItemUnit > it.qty + 0.0001) {
+        this.toast('扣减量超过当前余量，请调整数量');
+        return;
+      }
       const snapshot = JSON.parse(JSON.stringify({ inventory: data.inventory, dec: data.report.dec }));
-      const use = data.fridge.useQty;
       let msg;
-      if (use >= it.qty) {
+      if (deductInItemUnit >= it.qty - 0.0001) {
         data.inventory = data.inventory.filter(function (x) { return x.id !== id; });
         msg = '已用完 ' + it.name + '，记入消耗流水';
       } else {
-        it.qty = +(it.qty - use).toFixed(1);
-        msg = it.name + ' 已扣减 ' + use + ' ' + it.unit + '，还剩 ' + it.qty + ' ' + it.unit;
+        it.qty = +(it.qty - deductInItemUnit).toFixed(2);
+        msg = it.name + ' 已扣减 ' + data.fridge.useQty + ' ' + useUnit + '，还剩 ' + it.qty + ' ' + it.unit;
       }
       data.fridge.selectedId = null;
       data.fridge.undo = snapshot;

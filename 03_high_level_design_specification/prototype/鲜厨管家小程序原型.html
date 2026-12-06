@@ -2690,6 +2690,7 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
         query: '',
         selectedId: null,
         useQty: 1,
+        useUnit: '',
         priceInput: '',
         undo: null
       },
@@ -3057,12 +3058,36 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
     };
   }
 
+  const UNIT_CONVERSION = {
+    '克': { group: 'WEIGHT', factor: 1, small: '克', units: ['克', '斤', '千克'], presets: [50, 100, 250, 500] },
+    'g': { group: 'WEIGHT', factor: 1, small: '克', units: ['克', '斤', '千克'], presets: [50, 100, 250, 500] },
+    '斤': { group: 'WEIGHT', factor: 500, small: '克', units: ['克', '斤', '千克'], presets: [50, 100, 250, 500] },
+    '千克': { group: 'WEIGHT', factor: 1000, small: '克', units: ['克', '斤', '千克'], presets: [50, 100, 250, 500] },
+    'kg': { group: 'WEIGHT', factor: 1000, small: '克', units: ['克', '斤', '千克'], presets: [50, 100, 250, 500] },
+    '毫升': { group: 'VOLUME', factor: 1, small: '毫升', units: ['毫升', '升'], presets: [100, 200, 250, 500] },
+    'ml': { group: 'VOLUME', factor: 1, small: '毫升', units: ['毫升', '升'], presets: [100, 200, 250, 500] },
+    '升': { group: 'VOLUME', factor: 1000, small: '毫升', units: ['毫升', '升'], presets: [100, 200, 250, 500] },
+    'L': { group: 'VOLUME', factor: 1000, small: '毫升', units: ['毫升', '升'], presets: [100, 200, 250, 500] }
+  };
+
+  function toItemUnit(qty, fromUnit, itemUnit) {
+    if (fromUnit === itemUnit) return qty;
+    const f1 = UNIT_CONVERSION[fromUnit];
+    const f2 = UNIT_CONVERSION[itemUnit];
+    if (f1 && f2 && f1.group === f2.group) {
+      return +(qty * f1.factor / f2.factor).toFixed(4);
+    }
+    return qty;
+  }
+
   let data = createInitialData();
   let toastTimer = null;
 
   const Store = {
     ZONES: ZONES,
     CATEGORIES: CATEGORIES,
+    UNIT_CONVERSION: UNIT_CONVERSION,
+    toItemUnit: toItemUnit,
     getState: function () { return data; },
 
     reset: function () {
@@ -3092,7 +3117,16 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
       const it = data.inventory.find(function (x) { return x.id === id; });
       if (!it) return;
       data.fridge.selectedId = id;
-      data.fridge.useQty = 1;
+      const conv = UNIT_CONVERSION[it.unit];
+      if (conv) {
+        // 大单位自动切换至小单位（如 千克/斤 -> 克，升 -> 毫升）
+        data.fridge.useUnit = conv.small;
+        const maxSmall = +(it.qty * conv.factor).toFixed(2);
+        data.fridge.useQty = Math.min(maxSmall, conv.group === 'WEIGHT' ? 100 : 200);
+      } else {
+        data.fridge.useUnit = it.unit;
+        data.fridge.useQty = it.qty <= 1 ? +(it.qty * 0.5).toFixed(2) : 1;
+      }
       data.fridge.priceInput = it.price > 0 ? it.price.toFixed(2) : '';
       FC.App.render(false);
     },
@@ -3102,11 +3136,50 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
       FC.App.render(false);
     },
 
+    setUseUnit: function (unit) {
+      const it = data.inventory.find(function (x) { return x.id === data.fridge.selectedId; });
+      if (!it) return;
+      const prevUnit = data.fridge.useUnit || it.unit;
+      const converted = toItemUnit(data.fridge.useQty, prevUnit, unit);
+      const maxInUnit = toItemUnit(it.qty, it.unit, unit);
+      data.fridge.useUnit = unit;
+      data.fridge.useQty = Math.max(0.01, Math.min(maxInUnit, +converted.toFixed(2)));
+      FC.App.render(false);
+    },
+
+    setUseQty: function (val) {
+      const it = data.inventory.find(function (x) { return x.id === data.fridge.selectedId; });
+      if (!it) return;
+      const u = data.fridge.useUnit || it.unit;
+      const maxInUnit = toItemUnit(it.qty, it.unit, u);
+      const n = parseFloat(val);
+      if (isNaN(n) || n <= 0) return;
+      data.fridge.useQty = Math.min(maxInUnit, +n.toFixed(2));
+      FC.App.render(false);
+    },
+
+    setUseRatio: function (ratio) {
+      const it = data.inventory.find(function (x) { return x.id === data.fridge.selectedId; });
+      if (!it) return;
+      data.fridge.useUnit = it.unit;
+      data.fridge.useQty = Math.max(0.01, +(it.qty * ratio).toFixed(2));
+      FC.App.render(false);
+    },
+
     stepUseQty: function (delta) {
       const it = data.inventory.find(function (x) { return x.id === data.fridge.selectedId; });
       if (!it) return;
-      const step = it.qty >= 50 ? 50 : 1;
-      data.fridge.useQty = Math.max(step, Math.min(it.qty, data.fridge.useQty + delta * step));
+      const u = data.fridge.useUnit || it.unit;
+      const conv = UNIT_CONVERSION[u];
+      const maxInUnit = toItemUnit(it.qty, it.unit, u);
+      let step = 1;
+      if (conv) {
+        step = conv.factor === 1 ? 50 : 0.25;
+      } else if (it.qty <= 2) {
+        step = 0.25;
+      }
+      const next = +(data.fridge.useQty + delta * step).toFixed(2);
+      data.fridge.useQty = Math.max(step, Math.min(maxInUnit, next));
       FC.App.render(false);
     },
 
@@ -3124,15 +3197,20 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
       const id = data.fridge.selectedId;
       const it = data.inventory.find(function (x) { return x.id === id; });
       if (!it) return;
+      const useUnit = data.fridge.useUnit || it.unit;
+      const deductInItemUnit = toItemUnit(data.fridge.useQty, useUnit, it.unit);
+      if (deductInItemUnit > it.qty + 0.0001) {
+        this.toast('扣减量超过当前余量，请调整数量');
+        return;
+      }
       const snapshot = JSON.parse(JSON.stringify({ inventory: data.inventory, dec: data.report.dec }));
-      const use = data.fridge.useQty;
       let msg;
-      if (use >= it.qty) {
+      if (deductInItemUnit >= it.qty - 0.0001) {
         data.inventory = data.inventory.filter(function (x) { return x.id !== id; });
         msg = '已用完 ' + it.name + '，记入消耗流水';
       } else {
-        it.qty = +(it.qty - use).toFixed(1);
-        msg = it.name + ' 已扣减 ' + use + ' ' + it.unit + '，还剩 ' + it.qty + ' ' + it.unit;
+        it.qty = +(it.qty - deductInItemUnit).toFixed(2);
+        msg = it.name + ' 已扣减 ' + data.fridge.useQty + ' ' + useUnit + '，还剩 ' + it.qty + ' ' + it.unit;
       }
       data.fridge.selectedId = null;
       data.fridge.undo = snapshot;
@@ -4512,6 +4590,52 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
           : '';
 
         const isSeasoningSel = sel.cat === 'SEASONING';
+        const conv = Store.UNIT_CONVERSION[sel.unit];
+        const useUnit = st.fridge.useUnit || sel.unit;
+        const deductEq = Store.toItemUnit(st.fridge.useQty, useUnit, sel.unit);
+        const remainAfter = Math.max(0, +(sel.qty - deductEq).toFixed(2));
+
+        let quickRowHtml = '';
+        if (!isSeasoningSel) {
+          if (conv) {
+            const unitSwitchHtml = conv.units.map(function (u) {
+              return '<button type="button" class="pill" style="min-height:28px;padding:0 10px;font-size:var(--text-micro)" aria-pressed="' + (useUnit === u ? 'true' : 'false') + '" data-action="uUnit-' + u + '">' + u + '</button>';
+            }).join('');
+            const presetHtml = conv.presets.map(function (pVal) {
+              const pInUseUnit = Store.toItemUnit(pVal, conv.small, useUnit);
+              const maxInUseUnit = Store.toItemUnit(sel.qty, sel.unit, useUnit);
+              const disabled = pInUseUnit > maxInUseUnit + 0.0001;
+              return '<button type="button" class="pill tabular" style="min-height:30px;padding:0 10px;font-size:var(--text-micro);flex:1;justify-content:center" data-action="uPreset-' + pVal + '"' + (disabled ? ' disabled' : '') + '>' + pVal + '&nbsp;' + conv.small + '</button>';
+            }).join('');
+            quickRowHtml =
+              '<div class="section-stack" style="gap:8px">' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+                  '<span style="font-size:var(--text-micro);color:var(--text-secondary)">' + (conv.factor > 1 ? '大单位已默认切至小单位（' + conv.small + '）' : '支持同组单位自动换算') + '</span>' +
+                  '<div style="display:flex;gap:4px" role="group" aria-label="切换扣减单位">' + unitSwitchHtml + '</div>' +
+                '</div>' +
+                '<div style="display:flex;gap:6px">' + presetHtml + '</div>' +
+              '</div>';
+          } else {
+            const ratios = [
+              { k: '25', label: '用了 1/4', r: 0.25 },
+              { k: '50', label: '用了一半', r: 0.5 },
+              { k: '75', label: '用了 3/4', r: 0.75 },
+              { k: '100', label: '全部', r: 1 }
+            ];
+            quickRowHtml =
+              '<div class="section-stack" style="gap:6px">' +
+                '<span style="font-size:var(--text-micro);color:var(--text-secondary)">计件快捷比例估算（支持两位小数）：</span>' +
+                '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">' +
+                  ratios.map(function (rt) {
+                    const targetVal = +(sel.qty * rt.r).toFixed(2);
+                    const on = Math.abs(st.fridge.useQty - targetVal) < 0.01;
+                    return '<button type="button" class="pill" style="min-height:32px;padding:0 6px;font-size:var(--text-micro);justify-content:center" aria-pressed="' + (on ? 'true' : 'false') + '" data-action="uRatio-' + rt.k + '">' + rt.label + '</button>';
+                  }).join('') +
+                '</div>' +
+              '</div>';
+          }
+        }
+
         const controlHtml = isSeasoningSel
           ? '<div class="section-stack" style="gap:8px">' +
               '<p style="font-size:var(--text-caption);color:var(--text-secondary)">点击四档余量格一键更新常备调料余量：</p>' +
@@ -4523,13 +4647,17 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
               '<button type="button" class="btn btn-outline btn-pill" style="width:100%" data-action="addSeasoningShop">缺料了，加入采购清单</button>' +
             '</div>'
           : '<div class="surface-inset" style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:14px">' +
-              '<span style="font-size:var(--text-ui);font-weight:500">本次扣减</span>' +
+              '<div>' +
+                '<span style="font-size:var(--text-ui);font-weight:500;display:block">本次扣减</span>' +
+                '<span class="tabular" style="font-size:var(--text-micro);color:var(--text-secondary)">扣后预计剩余 ' + remainAfter + '&nbsp;' + esc(sel.unit) + '</span>' +
+              '</div>' +
               '<div class="stepper">' +
                 '<button type="button" class="stepper-btn" aria-label="减少扣减数量" data-action="decQty">' + I.icon('minus', { size: 15, stroke: 2 }) + '</button>' +
-                '<span class="stepper-val tabular">' + st.fridge.useQty + '&nbsp;' + esc(sel.unit) + '</span>' +
+                '<span class="stepper-val tabular">' + st.fridge.useQty + '&nbsp;' + esc(useUnit) + '</span>' +
                 '<button type="button" class="stepper-btn" aria-label="增加扣减数量" data-action="incQty">' + I.icon('plus', { size: 15, stroke: 2 }) + '</button>' +
               '</div>' +
             '</div>' +
+            quickRowHtml +
             '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">' +
               '<button type="button" class="btn btn-primary" data-action="consume" data-autofocus>扣减库存</button>' +
               '<button type="button" class="btn btn-secondary" data-action="finish">全部用完</button>' +
@@ -4587,6 +4715,21 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
       };
       [0, 1, 2, 3].forEach(function (lv) {
         actions['sLv-' + lv] = function () { if (sel) Store.setSeasoningLevel(sel.id, lv); };
+      });
+      if (sel && Store.UNIT_CONVERSION[sel.unit]) {
+        const convAct = Store.UNIT_CONVERSION[sel.unit];
+        convAct.units.forEach(function (u) {
+          actions['uUnit-' + u] = function () { Store.setUseUnit(u); };
+        });
+        convAct.presets.forEach(function (pVal) {
+          actions['uPreset-' + pVal] = function () {
+            st.fridge.useUnit = convAct.small;
+            Store.setUseQty(pVal);
+          };
+        });
+      }
+      [{ k: '25', r: 0.25 }, { k: '50', r: 0.5 }, { k: '75', r: 0.75 }, { k: '100', r: 1 }].forEach(function (rt) {
+        actions['uRatio-' + rt.k] = function () { Store.setUseRatio(rt.r); };
       });
       ['FRIDGE', 'FREEZER', 'AMBIENT'].forEach(function (k) {
         actions['pod-' + k] = function () {

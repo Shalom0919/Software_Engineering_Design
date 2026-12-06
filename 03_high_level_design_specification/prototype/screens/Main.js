@@ -216,6 +216,52 @@
           : '';
 
         const isSeasoningSel = sel.cat === 'SEASONING';
+        const conv = Store.UNIT_CONVERSION[sel.unit];
+        const useUnit = st.fridge.useUnit || sel.unit;
+        const deductEq = Store.toItemUnit(st.fridge.useQty, useUnit, sel.unit);
+        const remainAfter = Math.max(0, +(sel.qty - deductEq).toFixed(2));
+
+        let quickRowHtml = '';
+        if (!isSeasoningSel) {
+          if (conv) {
+            const unitSwitchHtml = conv.units.map(function (u) {
+              return '<button type="button" class="pill" style="min-height:28px;padding:0 10px;font-size:var(--text-micro)" aria-pressed="' + (useUnit === u ? 'true' : 'false') + '" data-action="uUnit-' + u + '">' + u + '</button>';
+            }).join('');
+            const presetHtml = conv.presets.map(function (pVal) {
+              const pInUseUnit = Store.toItemUnit(pVal, conv.small, useUnit);
+              const maxInUseUnit = Store.toItemUnit(sel.qty, sel.unit, useUnit);
+              const disabled = pInUseUnit > maxInUseUnit + 0.0001;
+              return '<button type="button" class="pill tabular" style="min-height:30px;padding:0 10px;font-size:var(--text-micro);flex:1;justify-content:center" data-action="uPreset-' + pVal + '"' + (disabled ? ' disabled' : '') + '>' + pVal + '&nbsp;' + conv.small + '</button>';
+            }).join('');
+            quickRowHtml =
+              '<div class="section-stack" style="gap:8px">' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+                  '<span style="font-size:var(--text-micro);color:var(--text-secondary)">' + (conv.factor > 1 ? '大单位已默认切至小单位（' + conv.small + '）' : '支持同组单位自动换算') + '</span>' +
+                  '<div style="display:flex;gap:4px" role="group" aria-label="切换扣减单位">' + unitSwitchHtml + '</div>' +
+                '</div>' +
+                '<div style="display:flex;gap:6px">' + presetHtml + '</div>' +
+              '</div>';
+          } else {
+            const ratios = [
+              { k: '25', label: '用了 1/4', r: 0.25 },
+              { k: '50', label: '用了一半', r: 0.5 },
+              { k: '75', label: '用了 3/4', r: 0.75 },
+              { k: '100', label: '全部', r: 1 }
+            ];
+            quickRowHtml =
+              '<div class="section-stack" style="gap:6px">' +
+                '<span style="font-size:var(--text-micro);color:var(--text-secondary)">计件快捷比例估算（支持两位小数）：</span>' +
+                '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">' +
+                  ratios.map(function (rt) {
+                    const targetVal = +(sel.qty * rt.r).toFixed(2);
+                    const on = Math.abs(st.fridge.useQty - targetVal) < 0.01;
+                    return '<button type="button" class="pill" style="min-height:32px;padding:0 6px;font-size:var(--text-micro);justify-content:center" aria-pressed="' + (on ? 'true' : 'false') + '" data-action="uRatio-' + rt.k + '">' + rt.label + '</button>';
+                  }).join('') +
+                '</div>' +
+              '</div>';
+          }
+        }
+
         const controlHtml = isSeasoningSel
           ? '<div class="section-stack" style="gap:8px">' +
               '<p style="font-size:var(--text-caption);color:var(--text-secondary)">点击四档余量格一键更新常备调料余量：</p>' +
@@ -227,13 +273,17 @@
               '<button type="button" class="btn btn-outline btn-pill" style="width:100%" data-action="addSeasoningShop">缺料了，加入采购清单</button>' +
             '</div>'
           : '<div class="surface-inset" style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:14px">' +
-              '<span style="font-size:var(--text-ui);font-weight:500">本次扣减</span>' +
+              '<div>' +
+                '<span style="font-size:var(--text-ui);font-weight:500;display:block">本次扣减</span>' +
+                '<span class="tabular" style="font-size:var(--text-micro);color:var(--text-secondary)">扣后预计剩余 ' + remainAfter + '&nbsp;' + esc(sel.unit) + '</span>' +
+              '</div>' +
               '<div class="stepper">' +
                 '<button type="button" class="stepper-btn" aria-label="减少扣减数量" data-action="decQty">' + I.icon('minus', { size: 15, stroke: 2 }) + '</button>' +
-                '<span class="stepper-val tabular">' + st.fridge.useQty + '&nbsp;' + esc(sel.unit) + '</span>' +
+                '<span class="stepper-val tabular">' + st.fridge.useQty + '&nbsp;' + esc(useUnit) + '</span>' +
                 '<button type="button" class="stepper-btn" aria-label="增加扣减数量" data-action="incQty">' + I.icon('plus', { size: 15, stroke: 2 }) + '</button>' +
               '</div>' +
             '</div>' +
+            quickRowHtml +
             '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">' +
               '<button type="button" class="btn btn-primary" data-action="consume" data-autofocus>扣减库存</button>' +
               '<button type="button" class="btn btn-secondary" data-action="finish">全部用完</button>' +
@@ -291,6 +341,21 @@
       };
       [0, 1, 2, 3].forEach(function (lv) {
         actions['sLv-' + lv] = function () { if (sel) Store.setSeasoningLevel(sel.id, lv); };
+      });
+      if (sel && Store.UNIT_CONVERSION[sel.unit]) {
+        const convAct = Store.UNIT_CONVERSION[sel.unit];
+        convAct.units.forEach(function (u) {
+          actions['uUnit-' + u] = function () { Store.setUseUnit(u); };
+        });
+        convAct.presets.forEach(function (pVal) {
+          actions['uPreset-' + pVal] = function () {
+            st.fridge.useUnit = convAct.small;
+            Store.setUseQty(pVal);
+          };
+        });
+      }
+      [{ k: '25', r: 0.25 }, { k: '50', r: 0.5 }, { k: '75', r: 0.75 }, { k: '100', r: 1 }].forEach(function (rt) {
+        actions['uRatio-' + rt.k] = function () { Store.setUseRatio(rt.r); };
       });
       ['FRIDGE', 'FREEZER', 'AMBIENT'].forEach(function (k) {
         actions['pod-' + k] = function () {
