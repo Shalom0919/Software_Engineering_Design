@@ -1,18 +1,40 @@
 % !TEX program = xelatex
 % 主文件维护：桑治。构建：python scripts/build.py
 \input{preamble}
-\hypersetup{pdftitle={鲜厨管家概要设计规约（编写骨架）},pdfauthor={赵崇治、桑治、李泽远、李柏言},pdfsubject={T0 文档结构与设计基线}}
+\hypersetup{pdftitle={鲜厨管家概要设计规约},pdfauthor={赵崇治、桑治、李泽远、李柏言},pdfsubject={鲜厨管家概要设计规约}}
 \begin{document}
-\vspace*{2cm}
+\vspace*{1.6cm}
 \begin{center}
   {\LARGE\bfseries\color{PrimaryBlue}『鲜厨管家』概要设计规约}\\[8pt]
   {\large 居家冰箱食材管理与菜谱规划软件}\\[5pt]
-  {\normalsize 编写骨架 · 2026 年 12 月 3 日}\\[5pt]
+  {\normalsize 合稿评审版（v0.8） · 2026 年 12 月 6 日}\\[5pt]
   {\normalsize 赵崇治\hspace{0.5em} 桑治\hspace{0.5em} 李泽远\hspace{0.5em} 李柏言}\\[4pt]
   {\small 编写：桑治、李泽远、李柏言；评审：赵崇治参与第 3、6 章}
 \end{center}
+\vspace{0.8cm}
+\noindent{\normalsize\bfseries\color{PrimaryBlue} 修订历史}
+\vspace{4pt}
+\begin{center}
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{|p{1.9cm}|p{1.0cm}|X|p{2.2cm}|p{1.9cm}|p{2.3cm}|}
+\hline
+\rowcolor{HeaderBg}
+\textbf{编写/修订日期} & \textbf{版本} & \textbf{修订说明} & \textbf{作者} & \textbf{评审日期} & \textbf{评审参与人员} \\
+\hline
+2026-12-03 & 0.1 & 建立 7 章文档骨架、公共样式、基线决策（D1--D7、U1--U30）及三遍编译脚本 & 桑治 & 2026-12-04 & 赵崇治、桑治、李泽远、李柏言 \\
+\hline
+2026-12-06 & 0.5 & 完成 2.3 运行机制、4.3 管理工作台原型（5 页）、第 6 章数据库（24 表 + ER 图 + SQL）及第 7 章出错处理 & 李柏言 & 待评审 & 桑治、赵崇治、李泽远 \\
+\hline
+2026-12-06 & 0.8 & 完成第 1 章、2.1/2.2/2.4、4.1/4.2/4.4、7 张设计图与 15 页 Pure Airy Kitchen 统一可交互小程序原型 & 桑治、赵崇治 & 待评审 & 赵崇治、桑治、李泽远、李柏言 \\
+\hline
+待定稿 & 1.0 & 合入第 3、5 章接口规约，对齐全书接口编号，移除全部待编写提示后定稿交付 & 全体成员 & 2026-12-09 & 全体成员 \\
+\hline
+\end{tabularx}
+\end{center}
+\vspace{4pt}
 \begin{tcolorbox}[colback=SoftBg,colframe=BorderGray,boxrule=0.5pt]
-本版用于分章编写和构建验证。已知设计口径来自《设计基线决策》；浅色“待编写”框标记尚待补全的正文、图表和字段表。详细章节分工与开工核对结果保存在同目录的 Markdown 文件中。
+\small 当前版本已完成第 1、2、4、6、7 章全部正文、图表及可交互原型合稿；第 3 章（前后端/内部接口）与第 5 章（外部接口）仍保留浅色“待编写”框，待李泽远合入并完成跨章编号对齐后移除本提示框并发布 1.0 终稿。
 \end{tcolorbox}
 \clearpage
 {\small\linespread{1.0}\selectfont\tableofcontents}

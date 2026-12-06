@@ -44,8 +44,12 @@
               '</div>' +
             '</div>' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
-              '<span class="tabular" style="font-size:var(--text-micro);color:var(--text-secondary)">' + it.qty + '&nbsp;' + esc(it.unit) + ' · ' + esc(it.meta) + '</span>' +
-              (it.review ? '<button type="button" class="btn btn-primary btn-sm btn-pill" data-review-ok data-action="ok-' + it.id + '">确认无误</button>' : '') +
+              '<span class="tabular" style="font-size:var(--text-micro);color:var(--text-secondary);flex:1;min-width:0">' + it.qty + '&nbsp;' + esc(it.unit) + ' · ' + esc(it.meta) + '</span>' +
+              '<div style="display:flex;gap:5px;flex:none">' +
+                '<button type="button" class="btn btn-outline btn-sm btn-pill" style="min-height:28px;padding:0 9px;font-size:var(--text-micro)" data-action="edit-' + it.id + '">编辑</button>' +
+                '<button type="button" class="btn btn-danger-soft btn-sm btn-pill" style="min-height:28px;padding:0 9px;font-size:var(--text-micro)" data-action="del-' + it.id + '">删除</button>' +
+                (it.review ? '<button type="button" class="btn btn-primary btn-sm btn-pill" style="min-height:28px;padding:0 10px;font-size:var(--text-micro)" data-review-ok data-action="ok-' + it.id + '">确认无误</button>' : '') +
+              '</div>' +
             '</div>' +
           '</div>'
         );
@@ -83,7 +87,36 @@
         '</div>';
 
       let overlay = '';
-      if (pe.done && pe.lastConfirm) {
+      const editingItem = pe.items.find(function (x) { return x.id === pe.editingId; });
+      if (editingItem) {
+        const catOpts = Store.CATEGORIES.map(function (c) {
+          return '<option value="' + c.code + '"' + (editingItem.cat === c.code ? ' selected' : '') + '>' + c.label + '</option>';
+        }).join('');
+        overlay =
+          '<div class="overlay-backdrop">' +
+            '<button type="button" class="overlay-dismiss" data-close aria-label="关闭编辑窗口" data-action="closeEdit"></button>' +
+            '<form class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="pe-edit-title" data-submit="saveEdit">' +
+              '<div class="sheet-grabber" aria-hidden="true"></div>' +
+              '<div style="display:flex;align-items:center;justify-content:space-between">' +
+                '<h2 id="pe-edit-title" style="font-size:1.125rem;font-weight:700">核对并修改条目</h2>' +
+                '<button type="button" class="icon-btn" aria-label="关闭" data-close data-action="closeEdit">' + I.icon('x', { size: 18, stroke: 2 }) + '</button>' +
+              '</div>' +
+              '<div class="surface-inset" style="overflow:hidden">' +
+                '<label class="form-row"><span class="form-row-label">名称</span><input class="form-row-input" type="text" name="name" value="' + esc(editingItem.name) + '" data-autofocus required></label>' +
+                '<label class="form-row"><span class="form-row-label">品类</span><span class="select-wrap"><select class="form-select" name="cat">' + catOpts + '</select><span class="select-chevron">' + I.icon('chevronDown', { size: 15, stroke: 2 }) + '</span></span></label>' +
+                '<label class="form-row"><span class="form-row-label">数量</span><input class="form-row-input tabular" type="text" inputmode="decimal" name="qty" value="' + esc(editingItem.qty) + '"><span style="font-size:var(--text-caption);color:var(--text-secondary)">' + esc(editingItem.unit) + '</span></label>' +
+                '<label class="form-row"><span class="form-row-label">金额</span><input class="form-row-input tabular" type="text" inputmode="decimal" name="price" value="' + editingItem.price.toFixed(2) + '"><span style="font-size:var(--text-caption);color:var(--text-secondary)">元</span></label>' +
+                '<label class="form-row"><span class="form-row-label">温区</span><span class="select-wrap"><select class="form-select" name="zone">' +
+                  '<option value="FRIDGE"' + (editingItem.zone === 'FRIDGE' ? ' selected' : '') + '>冷藏</option>' +
+                  '<option value="FREEZER"' + (editingItem.zone === 'FREEZER' ? ' selected' : '') + '>冷冻</option>' +
+                  '<option value="AMBIENT"' + (editingItem.zone === 'AMBIENT' ? ' selected' : '') + '>常温</option>' +
+                '</select><span class="select-chevron">' + I.icon('chevronDown', { size: 15, stroke: 2 }) + '</span></span></label>' +
+                '<label class="form-row"><span class="form-row-label">保质期</span><input class="form-row-input tabular" type="text" inputmode="numeric" name="shelfDays" value="' + esc(editingItem.shelfDays || 5) + '"><span style="font-size:var(--text-caption);color:var(--text-secondary)">天</span></label>' +
+              '</div>' +
+              '<button type="submit" class="btn btn-lg btn-primary btn-pill" style="width:100%">保存并标记已复核</button>' +
+            '</form>' +
+          '</div>';
+      } else if (pe.done && pe.lastConfirm) {
         const c = pe.lastConfirm;
         overlay =
           '<div class="overlay-backdrop is-center">' +
@@ -92,6 +125,7 @@
               '<h2 id="pe-done-title" style="font-size:1.125rem;font-weight:700" class="tabular">已入库 ' + c.foodCount + '&nbsp;项食材，同步记账 ' + c.nonCount + '&nbsp;项日用品</h2>' +
               '<p class="tabular" style="font-size:var(--text-caption);color:var(--text-secondary)">12 月食品支出 +¥' + c.foodSum + '，日用支出 +¥' + c.nonSum + '</p>' +
               '<a href="#Main" data-go="Main" class="btn btn-lg btn-primary btn-pill" style="width:100%;margin-top:6px" data-autofocus>回到我的冰箱</a>' +
+              '<a href="#AiChef" data-go="AiChef" class="btn btn-outline btn-pill" style="width:100%">用刚入库的菜去 AI 配菜</a>' +
               '<button type="button" class="btn btn-ghost" style="width:100%" data-close data-action="closeDone">留在本页</button>' +
             '</div>' +
           '</div>';
@@ -100,6 +134,18 @@
       const actions = {
         toggleTotal: function () { Store.toggleTotalChecked(); },
         closeDone: function () { Store.closePreEntryDone(); },
+        closeEdit: function () { pe.editingId = null; FC.App.render(false); },
+        saveEdit: function (form) {
+          if (!editingItem) return;
+          Store.savePreEntryEdit(editingItem.id, {
+            name: form.querySelector('[name="name"]').value,
+            cat: form.querySelector('[name="cat"]').value,
+            qty: form.querySelector('[name="qty"]').value,
+            price: form.querySelector('[name="price"]').value,
+            zone: form.querySelector('[name="zone"]').value,
+            shelfDays: form.querySelector('[name="shelfDays"]').value
+          });
+        },
         confirmBatch: function () {
           if (!blocked) { Store.confirmPreEntry(); return; }
           const t = document.querySelector(pendingReviews.length > 0 ? '#phone [data-review-ok]' : '#phone [data-total-check]');
@@ -116,6 +162,8 @@
           if (it.type !== 'NON_FOOD') Store.togglePreEntryType(it.id);
         };
         actions['ok-' + it.id] = function () { Store.approvePreEntryItem(it.id); };
+        actions['edit-' + it.id] = function () { pe.editingId = it.id; FC.App.render(false); };
+        actions['del-' + it.id] = function () { Store.deletePreEntryItem(it.id); };
       });
 
       return { view: view, overlay: overlay, actions: actions };

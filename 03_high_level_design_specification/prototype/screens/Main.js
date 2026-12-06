@@ -20,16 +20,49 @@
     return '剩\u00A0' + it.daysLeft + '\u00A0天';
   }
 
+  const SEASONING_META = [
+    { label: '已用完', color: 'var(--overdue-fg)', fill: 'var(--overdue-dot)' },
+    { label: '快没了', color: 'var(--urgent-fg)', fill: 'var(--urgent-dot)' },
+    { label: '约剩一半', color: 'var(--near-fg)', fill: 'var(--near-dot)' },
+    { label: '充足', color: 'var(--fresh-fg)', fill: 'var(--fresh-dot)' }
+  ];
+
+  function renderBattery(level) {
+    const lv = Math.max(0, Math.min(3, level == null ? 3 : level));
+    const m = SEASONING_META[lv];
+    return (
+      '<span class="bat-wrap" aria-label="余量' + m.label + '">' +
+        '<span style="display:inline-flex;align-items:center">' +
+          '<span class="bat">' +
+            '<span class="bat-cell" style="background:' + (lv >= 1 ? m.fill : 'var(--bg-surface)') + '"></span>' +
+            '<span class="bat-cell" style="background:' + (lv >= 2 ? m.fill : 'var(--bg-surface)') + '"></span>' +
+            '<span class="bat-cell" style="background:' + (lv >= 3 ? m.fill : 'var(--bg-surface)') + '"></span>' +
+          '</span>' +
+          '<span class="bat-cap"></span>' +
+        '</span>' +
+        '<span style="font-size:var(--text-micro);font-weight:700;color:' + m.color + ';min-width:44px;text-align:end">' + m.label + '</span>' +
+      '</span>'
+    );
+  }
+
   FC.Screens.Main = {
     render: function (st, Store) {
       const all = st.inventory;
       const activeZone = st.fridge.zone;
-      const inZone = all.filter(function (i) { return activeZone === 'ALL' || i.zone === activeZone; });
+      const kw = (st.fridge.query || '').trim().toLowerCase();
+      const inZone = all.filter(function (i) {
+        const zOk = activeZone === 'ALL'
+          || (activeZone === 'SEASONING' ? i.cat === 'SEASONING' : (activeZone === 'OVERDUE' ? i.status === 'OVERDUE' : i.zone === activeZone));
+        if (!zOk) return false;
+        return !kw || i.name.toLowerCase().indexOf(kw) > -1;
+      });
       const active = inZone
         .filter(function (i) { return i.status !== 'OVERDUE'; })
         .sort(function (a, b) { return STATUS_META[a.status].rank - STATUS_META[b.status].rank || a.daysLeft - b.daysLeft; });
       const overdue = inZone.filter(function (i) { return i.status === 'OVERDUE'; });
       const urgentAll = all.filter(function (i) { return i.status === 'URGENT'; });
+      const overdueAll = all.filter(function (i) { return i.status === 'OVERDUE'; });
+      const staleSeasonings = all.filter(function (i) { return i.cat === 'SEASONING' && (i.lastCheckedDays || 0) >= 14; });
 
       const pods = [
         { k: 'FRIDGE', name: '冷藏舱', temp: '4°C' },
@@ -57,31 +90,43 @@
         ? '<a href="#Tonight" data-go="Tonight" class="urgent-strip">' +
             I.icon('alert', { size: 17, stroke: 2 }) +
             '<span class="tabular" style="flex:1;min-width:0;font-size:var(--text-caption);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
-              urgentAll.length + '&nbsp;件临期：' + esc(urgentAll.map(function (u) { return u.name; }).join('、')) +
+              urgentAll.length + '&nbsp;件临期（' + esc(urgentAll.map(function (u) { return u.name; }).join('、')) + '）' +
+              (overdueAll.length ? ' · ' + overdueAll.length + '&nbsp;件超期' : '') +
             '</span>' +
             '<span style="font-size:var(--text-micro);font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;gap:2px">去配菜' + I.icon('chevronRight', { size: 14, stroke: 2 }) + '</span>' +
           '</a>'
         : '';
 
+      const staleStrip = staleSeasonings.length > 0
+        ? '<div class="callout callout-near" style="padding:9px 12px;align-items:center">' +
+            I.icon('clock', { size: 16, stroke: 2 }) +
+            '<span style="flex:1;min-width:0;font-size:var(--text-micro);line-height:1.45">' +
+              '<strong>调料定期核查：</strong>' + esc(staleSeasonings.map(function (s) { return s.name; }).join('、')) + '已超 14 天未核对' +
+            '</span>' +
+            '<button type="button" class="btn btn-outline btn-sm btn-pill" style="flex:none" data-action="pod-SEASONING">去核对</button>' +
+          '</div>'
+        : '';
+
       const renderRow = function (it) {
         const m = STATUS_META[it.status];
         const zLabel = Store.ZONES[it.zone].label;
+        const isSeasoning = it.cat === 'SEASONING';
         const barW = it.status === 'NORMAL' ? Math.max(12, Math.min(48, Math.round(100 - Math.min(it.daysLeft, 90)))) : m.pct;
         return (
           '<button type="button" class="timeline-row" data-action="open-' + it.id + '">' +
             A.categoryIcon(it.cat) +
             '<div style="flex:1;min-width:0">' +
-              '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
                 '<span style="font-size:var(--text-body);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(it.name) + '</span>' +
-                '<span class="tabular" style="font-size:var(--text-caption);font-weight:700;color:' + m.color + ';white-space:nowrap">' + formatCountdown(it) + '</span>' +
+                (isSeasoning
+                  ? renderBattery(it.seasoningLevel)
+                  : '<span class="tabular" style="font-size:var(--text-caption);font-weight:700;color:' + m.color + ';white-space:nowrap">' + formatCountdown(it) + '</span>') +
               '</div>' +
               '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px">' +
                 '<span class="tabular" style="font-size:var(--text-micro);color:var(--text-secondary)">' + zLabel + ' · ' + it.qty + '&nbsp;' + esc(it.unit) + (it.price === 0 ? ' · 待补录金额' : '') + '</span>' +
-                '<span class="tabular" style="font-size:var(--text-micro);color:var(--text-tertiary)">' + esc(it.due) + '&nbsp;到期</span>' +
+                '<span class="tabular" style="font-size:var(--text-micro);color:var(--text-tertiary)">' + (isSeasoning ? (it.lastCheckedDays ? it.lastCheckedDays + ' 天前核对' : '今日已核对') : esc(it.due) + '&nbsp;到期') + '</span>' +
               '</div>' +
-              '<div class="fresh-bar-track" aria-hidden="true">' +
-                '<div class="fresh-bar-fill" style="width:' + barW + '%;background:' + m.bar + '"></div>' +
-              '</div>' +
+              (isSeasoning ? '' : '<div class="fresh-bar-track" aria-hidden="true"><div class="fresh-bar-fill" style="width:' + barW + '%;background:' + m.bar + '"></div></div>') +
             '</div>' +
           '</button>'
         );
@@ -90,28 +135,40 @@
       const activeSection = active.length > 0
         ? '<div class="timeline-list">' + active.map(renderRow).join('') + '</div>'
         : '<div class="surface-inset card-pad" style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px 16px">' +
-            '<p style="font-size:var(--text-ui);font-weight:600">当前分区暂无在库食材</p>' +
-            '<p style="font-size:var(--text-caption);color:var(--text-secondary)">可手动录入或通过小票、账单快速导入。</p>' +
+            '<p style="font-size:var(--text-ui);font-weight:600">当前筛选暂无在库食材</p>' +
+            '<p style="font-size:var(--text-caption);color:var(--text-secondary)">可切换分区、清空搜索或立即录入新食材。</p>' +
             '<a href="#AddItem" data-go="AddItem" class="btn btn-primary btn-sm btn-pill">立即录入</a>' +
           '</div>';
 
       const overdueSection = overdue.length > 0
         ? '<section class="section-stack" aria-label="待清理">' +
-            '<div class="section-heading-row"><h2 class="section-heading">已超期 · 待清理</h2></div>' +
+            '<div class="section-heading-row"><h2 class="section-heading">待清理 · 已超期（' + overdue.length + '）</h2></div>' +
             '<div class="timeline-list">' + overdue.map(renderRow).join('') + '</div>' +
           '</section>'
         : '';
+
+      const filterPills = [
+        { k: 'ALL', label: '全部' },
+        { k: 'FRIDGE', label: '冷藏' },
+        { k: 'FREEZER', label: '冷冻' },
+        { k: 'AMBIENT', label: '常温' },
+        { k: 'SEASONING', label: '调料' },
+        { k: 'OVERDUE', label: '超期(' + overdueAll.length + ')' }
+      ].map(function (fp) {
+        return '<button type="button" class="pill" aria-pressed="' + (activeZone === fp.k ? 'true' : 'false') + '" data-action="pod-' + fp.k + '">' + fp.label + '</button>';
+      }).join('');
 
       const view =
         '<header class="screen-header">' +
           '<div>' +
             '<h1 class="screen-title">我的冰箱</h1>' +
-            '<p class="screen-sub tabular">居家&nbsp;' + st.user.people + '&nbsp;人 · 在库&nbsp;' + all.length + '&nbsp;件</p>' +
+            '<p class="screen-sub tabular">在库&nbsp;' + all.length + '&nbsp;件 · 提醒&nbsp;' + esc(st.user.remindTime) + '</p>' +
           '</div>' +
-          '<a href="#Me" data-go="Me" class="header-pill-link tabular">' +
-            I.icon('bell', { size: 14, stroke: 2 }) +
-            '<span>' + esc(st.user.remindTime) + '</span>' +
-          '</a>' +
+          '<div class="stepper-compact" role="group" aria-label="快速切换居家人数">' +
+            '<button type="button" class="stepper-compact-btn" aria-label="减少居家人数" data-action="lessPeople">' + I.icon('minus', { size: 14, stroke: 2 }) + '</button>' +
+            '<span class="stepper-compact-val tabular">' + st.user.people + '&nbsp;人</span>' +
+            '<button type="button" class="stepper-compact-btn" aria-label="增加居家人数" data-action="morePeople">' + I.icon('plus', { size: 14, stroke: 2 }) + '</button>' +
+          '</div>' +
         '</header>' +
 
         '<main class="screen-scroll ' + (st.ui.undoMsg ? 'has-undo' : 'has-dock') + '" id="main">' +
@@ -124,14 +181,24 @@
             '<a class="qa-circle-link" href="#AddItem" data-go="AddItem"><span class="qa-circle-icon">' + I.icon('barcode', { size: 20, stroke: 1.9 }) + '</span><span>扫码入库</span></a>' +
           '</section>' +
 
-          '<section class="section-stack" aria-label="保鲜时间轴">' +
-            '<div class="section-heading-row">' +
-              '<h2 class="section-heading tabular">' + (activeZone === 'ALL' ? '全部在库' : Store.ZONES[activeZone].label + '在库') + ' · ' + active.length + '&nbsp;件</h2>' +
-              (activeZone !== 'ALL' ? '<button type="button" class="btn-ghost" style="border:0;min-height:32px;padding:0 8px;border-radius:8px;font-size:var(--text-micro);font-weight:600" data-action="pod-ALL">显示全部</button>' : '') +
-            '</div>' +
-            activeSection +
-          '</section>' +
+          '<label class="search-pill">' +
+            '<span style="color:var(--text-tertiary);display:grid;place-items:center">' + I.icon('search', { size: 16, stroke: 1.9 }) + '</span>' +
+            '<span class="sr-only">搜索冰箱食材</span>' +
+            '<input id="fridge-search" class="search-input" type="search" placeholder="搜食材或调料，点击条目更新余量" value="' + esc(st.fridge.query) + '" data-input="fridgeSearch">' +
+            (st.fridge.query ? '<button type="button" class="icon-btn" style="width:32px;height:32px" aria-label="清空搜索" data-action="clearFridgeSearch">' + I.icon('x', { size: 15, stroke: 2 }) + '</button>' : '') +
+          '</label>' +
+
+          '<div class="peeking-scroller" role="group" aria-label="按存放分区或专题筛选">' + filterPills + '</div>' +
+          staleStrip +
           overdueSection +
+          (activeZone !== 'OVERDUE'
+            ? '<section class="section-stack" aria-label="保鲜时间轴">' +
+                '<div class="section-heading-row">' +
+                  '<h2 class="section-heading tabular">' + (activeZone === 'ALL' ? '全部在库' : (activeZone === 'SEASONING' ? '常备调料' : Store.ZONES[activeZone].label + '在库')) + ' · ' + active.length + '&nbsp;件</h2>' +
+                '</div>' +
+                activeSection +
+              '</section>'
+            : '') +
         '</main>';
 
       // Action Sheet
@@ -147,6 +214,32 @@
               '<button type="submit" class="btn btn-primary btn-sm">保存</button>' +
             '</form>'
           : '';
+
+        const isSeasoningSel = sel.cat === 'SEASONING';
+        const controlHtml = isSeasoningSel
+          ? '<div class="section-stack" style="gap:8px">' +
+              '<p style="font-size:var(--text-caption);color:var(--text-secondary)">点击四档余量格一键更新常备调料余量：</p>' +
+              '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">' +
+                [3, 2, 1, 0].map(function (lv) {
+                  return '<button type="button" class="btn ' + (sel.seasoningLevel === lv ? 'btn-primary' : 'btn-secondary') + ' btn-sm" data-action="sLv-' + lv + '">' + SEASONING_META[lv].label + '</button>';
+                }).join('') +
+              '</div>' +
+              '<button type="button" class="btn btn-outline btn-pill" style="width:100%" data-action="addSeasoningShop">缺料了，加入采购清单</button>' +
+            '</div>'
+          : '<div class="surface-inset" style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:14px">' +
+              '<span style="font-size:var(--text-ui);font-weight:500">本次扣减</span>' +
+              '<div class="stepper">' +
+                '<button type="button" class="stepper-btn" aria-label="减少扣减数量" data-action="decQty">' + I.icon('minus', { size: 15, stroke: 2 }) + '</button>' +
+                '<span class="stepper-val tabular">' + st.fridge.useQty + '&nbsp;' + esc(sel.unit) + '</span>' +
+                '<button type="button" class="stepper-btn" aria-label="增加扣减数量" data-action="incQty">' + I.icon('plus', { size: 15, stroke: 2 }) + '</button>' +
+              '</div>' +
+            '</div>' +
+            '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">' +
+              '<button type="button" class="btn btn-primary" data-action="consume" data-autofocus>扣减库存</button>' +
+              '<button type="button" class="btn btn-secondary" data-action="finish">全部用完</button>' +
+              '<button type="button" class="btn btn-danger-soft" data-action="waste">过期丢弃</button>' +
+            '</div>' +
+            '<button type="button" class="btn btn-outline btn-pill" style="width:100%" data-action="cookWithSel">用这项食材去配菜</button>';
 
         overlay =
           '<div class="overlay-backdrop">' +
@@ -164,22 +257,10 @@
                     '</p>' +
                   '</div>' +
                 '</div>' +
-                '<span class="tabular" style="font-size:var(--text-caption);font-weight:700;color:' + m.color + '">' + formatCountdown(sel) + '</span>' +
+                (isSeasoningSel ? renderBattery(sel.seasoningLevel) : '<span class="tabular" style="font-size:var(--text-caption);font-weight:700;color:' + m.color + '">' + formatCountdown(sel) + '</span>') +
               '</div>' +
               priceHtml +
-              '<div class="surface-inset" style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:14px">' +
-                '<span style="font-size:var(--text-ui);font-weight:500">本次扣减</span>' +
-                '<div class="stepper">' +
-                  '<button type="button" class="stepper-btn" aria-label="减少扣减数量" data-action="decQty">' + I.icon('minus', { size: 15, stroke: 2 }) + '</button>' +
-                  '<span class="stepper-val tabular">' + st.fridge.useQty + '&nbsp;' + esc(sel.unit) + '</span>' +
-                  '<button type="button" class="stepper-btn" aria-label="增加扣减数量" data-action="incQty">' + I.icon('plus', { size: 15, stroke: 2 }) + '</button>' +
-                '</div>' +
-              '</div>' +
-              '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">' +
-                '<button type="button" class="btn btn-primary" data-action="consume" data-autofocus>扣减库存</button>' +
-                '<button type="button" class="btn btn-secondary" data-action="finish">全部用完</button>' +
-                '<button type="button" class="btn btn-danger-soft" data-action="waste">过期丢弃</button>' +
-              '</div>' +
+              controlHtml +
             '</div>' +
           '</div>';
       }
@@ -192,8 +273,25 @@
         finish: function () { Store.finishSelected(); },
         waste: function () { Store.discardSelected(); },
         savePrice: function (form) { Store.saveItemPrice(form.querySelector('[name="price"]').value); },
-        'pod-ALL': function () { Store.setZone('ALL'); }
+        lessPeople: function () { Store.setPeople(st.user.people - 1); },
+        morePeople: function () { Store.setPeople(st.user.people + 1); },
+        fridgeSearch: function (el) { st.fridge.query = el.value; FC.App.render(false); },
+        clearFridgeSearch: function () { st.fridge.query = ''; FC.App.render(false); },
+        addSeasoningShop: function () { if (sel) { Store.addShoppingQuick(sel.name + ' 1 瓶'); Store.closeItemSheet(); } },
+        cookWithSel: function () {
+          if (sel) {
+            st.tonight.picked = [sel.name];
+            Store.closeItemSheet();
+            FC.App.go('Tonight', true);
+          }
+        },
+        'pod-ALL': function () { Store.setZone('ALL'); },
+        'pod-SEASONING': function () { Store.setZone(st.fridge.zone === 'SEASONING' ? 'ALL' : 'SEASONING'); },
+        'pod-OVERDUE': function () { Store.setZone(st.fridge.zone === 'OVERDUE' ? 'ALL' : 'OVERDUE'); }
       };
+      [0, 1, 2, 3].forEach(function (lv) {
+        actions['sLv-' + lv] = function () { if (sel) Store.setSeasoningLevel(sel.id, lv); };
+      });
       ['FRIDGE', 'FREEZER', 'AMBIENT'].forEach(function (k) {
         actions['pod-' + k] = function () {
           Store.setZone(st.fridge.zone === k ? 'ALL' : k);

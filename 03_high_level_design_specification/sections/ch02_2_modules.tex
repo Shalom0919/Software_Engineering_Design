@@ -1,4 +1,191 @@
 % 负责人：桑治
 \subsection{软件体系结构设计}\label{sec:modules}
-四个业务子系统和横切基础设施共 15 个模块。模块通过公开服务接口调用，每张表由唯一模块写入，禁止跨模块直接访问表。调用方向采用 U24，参数读取与文件存储接口定义在 common。
-\workitem{桑治}{列出 15 个模块与 13 个用例对照、模块调用方向，并完成四张子系统设计类图。类图只表达类名与一句话职责，方法签名在详细设计补全。}
+
+\subsubsection{子系统与 15 个模块划分}
+为保证高内聚、低耦合与数据写入权清晰，系统在模块化单体应用内划分为 4 个业务子系统（12 个模块）与 1 个横切基础设施组（3 个模块），合计 15 个模块，包名统一位于根包 \codename{cn.freshchef} 下。每张数据表均指定唯一负责写入的模块，严禁其他模块绕过公开服务接口直接读写表。模块职责、对应用例及唯一写入表清单见表 \ref{tab:modules}。
+
+\begin{center}
+\footnotesize
+\renewcommand{\arraystretch}{1.18}
+\begin{longtable}{|p{2.0cm}|p{1.9cm}|p{5.2cm}|p{1.8cm}|p{3.6cm}|}
+\caption{鲜厨管家 4 大子系统与 15 个模块职责及表写入归属清单}\label{tab:modules}\\
+\hline
+\rowcolor{HeaderBg}
+\textbf{所属子系统} & \textbf{模块名} & \textbf{核心职责} & \textbf{主要用例} & \textbf{唯一写入的表（24 张）} \\
+\hline
+\endfirsthead
+\hline
+\rowcolor{HeaderBg}
+\textbf{所属子系统} & \textbf{模块名} & \textbf{核心职责} & \textbf{主要用例} & \textbf{唯一写入的表（24 张）} \\
+\hline
+\endhead
+\multirow{3}{=}{用户与权限管理}
+ & \codename{auth} & 账密与微信登录、注册、账密微信互绑、会话签发与吊销、参数化失败锁定 & UC-01 & \codename{user_account} \\
+\cline{2-5}
+ & \codename{profile} & 昵称、居家用餐人数（1 至 10 人）、忌口/过敏原与每日提醒时间管理 & UC-02 & \codename{user_profile} \\
+\cline{2-5}
+ & \codename{sysadmin} & 异常账号封禁解封、全局参数热配与缓存刷新、标准食材保质期/耗速字典、审计查询 & UC-03 & \codename{system_config}\newline \codename{food_dict_item} \\
+\hline
+\multirow{3}{=}{冰箱库存与临期预警}
+ & \codename{inventory} & 手动入库、金额补录、称量换算与估量/调料余量核销、流转流水与单条/批量状态迁移 & UC-04 & \codename{food_item}\newline \codename{consumption_log} \\
+\cline{2-5}
+ & \codename{preentry} & 扫码、账单、小票与采购清单四类预录入批次管理、三层防幻觉校验与双轨分流落库 & UC-05 & \codename{pre_entry_batch}\newline \codename{pre_entry_item} \\
+\cline{2-5}
+ & \codename{expiry} & 编排 J1 每日临期迁移、J2 到点合并提醒及服务重启 5 分钟内漏跑补偿 & UC-06 & 无（调 \codename{inventory} 写库） \\
+\hline
+\multirow{3}{=}{菜谱规划与采购清单}
+ & \codename{recipe} & 公开菜谱与保鲜常识维护、临期 $\times 1.5$ 加权匹配、选菜主料调料拆解与按菜谱扣减编排 & UC-07、UC-11a & \codename{recipe}\newline \codename{recipe_ingredient}\newline \codename{freshness_tip} \\
+\cline{2-5}
+ & \codename{shopping} & 选菜/缺料/手动/常备调料清单合并、多菜谱贡献回减、人数耗速与减量双提示、弱网同步及一键转预录入 & UC-08 & \codename{shopping_item}\newline \codename{shopping_item_recipe} \\
+\cline{2-5}
+ & \codename{aichef} & AI 每日额度预占退还、脱敏调用、8 s 超时降级本地匹配、方案持久化留存与按方案扣减编排 & UC-09 & \codename{ai_recipe_record} \\
+\hline
+\multirow{3}{=}{消费损耗分析与社区}
+ & \codename{ledger} & 食品（\codename{FOOD}）与日用（\codename{NON_FOOD}）双轨记账、金额补录联动、按月汇总与按日明细查询 & UC-04、05、08 记账 & \codename{expense_record} \\
+\cline{2-5}
+ & \codename{report} & J3 月报定时归档与当月实时快照、金额/份数双口径核算与超标品类减量建议生成 & UC-10 & \codename{monthly_report}\newline \codename{reduce_advice} \\
+\cline{2-5}
+ & \codename{community} & 公开菜谱与 AI 菜品快照收藏、用户原创投稿、违规举报工单及内容管理员审核下架 & UC-11b、UC-12 & \codename{recipe_favorite}\newline \codename{report_ticket} \\
+\hline
+\multirow{3}{=}{横切与基础设施}
+ & \codename{notify} & 微信一次性订阅授权次数管理、推送 5 s 内重试 2 次与站内通知降级兜底 & UC-06、UC-12 & \codename{notification}\newline \codename{msg_subscription}\newline \codename{push_log} \\
+\cline{2-5}
+ & \codename{integration} & 微信、条码账单、大模型三类网关及腾讯云 COS 适配，支持 Mock 与真实上游切换 & UC-01、05、06、09 & 无 \\
+\cline{2-5}
+ & \codename{common} & 统一响应与业务码、鉴权与日志中间件、匿名白名单、文件上传接口、\codename{ConfigReader}/\codename{FileStore} 端口、审计与任务记录 & 全部用例 & \codename{audit_log}\newline \codename{job_run_log} \\
+\hline
+\end{longtable}
+\end{center}
+
+\subsubsection{用例与模块对照矩阵}
+为确保需求规约全部 13 个用例均在总体设计中具备完整落点且覆盖 I1/I2 迭代演进，表 \ref{tab:uc_module} 建立用例至主责模块与协作模块的追踪映射。
+
+\begin{table}[H]
+\centering
+\caption{13 个核心用例与模块及迭代落点对照表}
+\label{tab:uc_module}
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{|p{1.3cm}|p{3.6cm}|p{1.2cm}|p{1.9cm}|X|}
+\hline
+\rowcolor{HeaderBg}
+\textbf{用例编号} & \textbf{用例名称} & \textbf{迭代} & \textbf{主责模块} & \textbf{协作模块与关键流转说明} \\
+\hline
+UC-01 & 注册与账号登录 & I1 & \codename{auth} & 调 \codename{profile}（注册初始化偏好）、\codename{integration}（微信鉴权）、\codename{common}（读 $K_{\max}/T_{\text{lock}}$ 与写审计）。 \\
+\hline
+UC-02 & 居家人数与饮食偏好设置 & I1 & \codename{profile} & 独立写入 \codename{user_profile}；变更人数后由 \codename{inventory}/\codename{shopping} 查询时实时重算 $T_{\text{est}}$。 \\
+\hline
+UC-03 & 账号风控、系统参数与字典管理 & I1 & \codename{sysadmin} & 调 \codename{auth}（封禁吊销会话、解封清零失败计数），同事务写 \codename{common} 审计日志并提交后刷 Redis。 \\
+\hline
+UC-04 & 食材入库与消耗状态管理 & I1 & \codename{inventory} & 调 \codename{profile}（人数）、\codename{sysadmin}（字典保质期与基准耗速）、\codename{ledger}（入库记食品账及补录联动）。 \\
+\hline
+UC-05 & 小票/账单智能识别与预录入管理 & I1 / I2 & \codename{preentry} & 调 \codename{integration}（I1 扫码账单 / I2 小票 OCR）、\codename{sysadmin}（词典分类）；确认后单事务调 \codename{inventory} 与 \codename{ledger} 双轨落库。 \\
+\hline
+UC-06 & 临期动态状态迁移与消息提醒 & I1 & \codename{expiry} & J1 调 \codename{inventory} 全分区批量迁移；J2 调 \codename{profile}（提醒时间）与 \codename{notify}（按授权次数推送或转站内）。 \\
+\hline
+UC-07 & 按现有/临期食材匹配菜谱 & I1 & \codename{recipe} & 调 \codename{inventory}（取有效库存及按菜谱扣减）、\codename{profile}（过滤忌口）；导缺料由前端调 \codename{shopping} 入口。 \\
+\hline
+UC-08 & 买前选菜规划与采购清单管理 & I1 & \codename{shopping} & 调 \codename{recipe}、\codename{aichef}、\codename{inventory}、\codename{report}、\codename{profile}、\codename{sysadmin}；一键入库调 \codename{preentry} 建批次并通过同步事件回写 \codename{STOCKED}。 \\
+\hline
+UC-09 & AI 临期智能配菜与方案留存 & I2 & \codename{aichef} & 调 \codename{inventory}、\codename{profile}、\codename{integration}（8 s 熔断），超时降级调 \codename{recipe} 本地匹配；成功方案先写库再返回。 \\
+\hline
+UC-10 & 月度饮食消费与损耗报告 & I1 & \codename{report} & 调 \codename{ledger}（食品/日用消费）与 \codename{inventory}（流转与浪费流水），生成月报与 0.8 减量建议供 \codename{shopping} 读取。 \\
+\hline
+UC-11a & 浏览公开菜谱与保鲜常识 & I1 & \codename{recipe} & 匿名开放列表、搜索与详情（U29）；已登录用户选菜生成清单由前端跳转 \codename{shopping} 接口。 \\
+\hline
+UC-11b & 收藏与发布菜谱帖 & I2 & \codename{community} & 调 \codename{recipe}（提交投稿草稿与校验）、\codename{aichef}（生成 AI 菜品独立收藏快照）、\codename{common}（图片上传对象键）。 \\
+\hline
+UC-12 & 菜谱内容审核与举报处理 & I1 / I2 & \codename{community} & I1 官方菜谱与保鲜常识维护由 \codename{recipe} 承接；I2 投稿审驳与举报下架由 \codename{community} 调 \codename{recipe} 改状态并调 \codename{notify} 通知作者。 \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsubsection{模块调用方向约束（U24）}
+为彻底消除跨子系统循环依赖，系统通过四项结构约定打破潜在调用环：（1）采购清单转入预录入确认后，由 \codename{preentry} 在事务内发布领域同步事件，\codename{shopping} 订阅并更新自身清单状态，\codename{preentry} 不直接调用 \codename{shopping}（U6、R10）；（2）所有“加入采购清单”入口统一归属 \codename{shopping}，由其单向查询 \codename{recipe} 或 \codename{aichef}；（3）$T_{\text{est}}$ 不落库，仅在查询清单或入库时现算；（4）参数读取端口 \codename{ConfigReader} 与文件存储端口 \codename{FileStore} 定义在 \codename{common}，分别由 \codename{sysadmin} 与 \codename{integration} 实现。表 \ref{tab:call_dir} 为全系统唯一允许的模块调用方向（所有模块均可调用 \codename{common}，表中不再重复列出）；第 3.2 节子系统间调用与详细设计均不得超出此边界。
+
+\begin{table}[H]
+\centering
+\caption{鲜厨管家允许的模块调用方向约束表（U24）}
+\label{tab:call_dir}
+\small
+\renewcommand{\arraystretch}{1.16}
+\begin{tabularx}{\textwidth}{|p{2.6cm}|X|p{4.6cm}|}
+\hline
+\rowcolor{HeaderBg}
+\textbf{调用模块} & \textbf{允许调用的目标模块} & \textbf{结构隔离说明} \\
+\hline
+\codename{auth} & \codename{profile}（注册建偏好）、\codename{integration}（微信鉴权） & 外部结果入口之一 \\
+\hline
+\codename{profile} & 无 & 基础域模块，无出向依赖 \\
+\hline
+\codename{sysadmin} & \codename{auth}（封禁吊销会话 / 解封清计数） & 实现 \codename{common.ConfigReader} \\
+\hline
+\codename{inventory} & \codename{profile}、\codename{sysadmin}（字典）、\codename{ledger} & 严禁直调外部网关 \\
+\hline
+\codename{preentry} & \codename{inventory}、\codename{ledger}、\codename{sysadmin}（字典）、\codename{integration} & 外部结果入口，事件回写 \codename{shopping} \\
+\hline
+\codename{expiry} & \codename{inventory}、\codename{profile}（提醒时间）、\codename{notify} & 仅编排调度，不直接写库存表 \\
+\hline
+\codename{recipe} & \codename{inventory}（查库存与按菜谱扣减）、\codename{profile}（忌口） & 不反向依赖 \codename{shopping} \\
+\hline
+\codename{shopping} & \codename{recipe}、\codename{aichef}、\codename{inventory}、\codename{preentry}、\codename{report}、\codename{profile}、\codename{sysadmin} & 统一承接全部“加入清单”入口 \\
+\hline
+\codename{aichef} & \codename{inventory}、\codename{profile}、\codename{recipe}（降级本地匹配）、\codename{integration} & 外部结果入口，编排 AI 方案扣减 \\
+\hline
+\codename{ledger} & 无 & 底层账本模块，无出向依赖 \\
+\hline
+\codename{report} & \codename{ledger}、\codename{inventory}（流转流水） & 产出减量建议供 \codename{shopping} 读取 \\
+\hline
+\codename{community} & \codename{recipe}、\codename{aichef}（收藏快照）、\codename{notify} & 审核与举报治理编排 \\
+\hline
+\codename{notify} & \codename{integration}（订阅消息推送） & 外部推送唯一出口 \\
+\hline
+\codename{integration} & 无 & 实现外部网关与 \codename{common.FileStore} \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsubsection{四个业务子系统设计类图与分析类去向}
+\begingroup\sloppy
+参照概要设计粒度规范，本节按 4 个业务子系统分别给出设计类图（图 \ref{fig:cls_sub1} 至图 \ref{fig:cls_sub4}），每张图表达该子系统内控制器、公开服务接口、核心领域实体类的一句话职责及跨模块接口协作关系；具体编程语言类型、数据访问类（Mapper）与方法签名详见《详细设计规约》第 3、4 章。分析规约中的全部 17 个分析类在设计阶段的去向均可逐一追溯：15 个领域实体类直接落位于对应业务模块（其中 \codename{RegisteredUser} 的个人偏好拆分为 \codename{UserProfile}，\codename{PreEntryItem} 增设批次头 \codename{PreEntryBatch}，\codename{Recipe} 拆出 \codename{RecipeIngredient} 并按 U17 独立建 \codename{FreshnessTip}），2 个外部服务分析类 \codename{WechatAuthService} 与 \codename{LLMService} 映射为 \codename{integration} 模块的 \codename{WechatGateway} 与 \codename{LlmGateway}。
+
+\paragraph{（1）用户与权限管理子系统设计类图}
+本子系统包含 \codename{auth}、\codename{profile} 与 \codename{sysadmin} 三个模块，如图 \ref{fig:cls_sub1} 所示。抽象基类 \codename{User} 派生 \codename{RegisteredUser}、\codename{ContentAdmin} 与 \codename{SystemAdmin} 三个身份子类，对应物理单表继承 \codename{user_account}（U8）；\codename{AuthController} 经 \codename{AuthService} 完成认证与会话吊销，注册时调用 \codename{ProfileService} 初始化 \codename{UserProfile}；\codename{SystemAdminService} 维护 \codename{SystemConfig} 与 \codename{FoodDictItem}，同时实现 \codename{common} 的 \codename{ConfigReader} 端口供全系统只读读取动态参数。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\textwidth,height=0.52\textheight,keepaspectratio]{figures/cls_sub1_user.png}
+  \caption{用户与权限管理子系统设计类图}
+  \label{fig:cls_sub1}
+\end{figure}
+
+\paragraph{（2）冰箱库存与临期预警子系统设计类图}
+本子系统包含 \codename{preentry}、\codename{inventory} 与 \codename{expiry} 三个模块，如图 \ref{fig:cls_sub2} 所示。\codename{PreEntryService} 唯一承接 \codename{BillGateway} 与 \codename{LlmGateway} 返回的外部数据，在 \codename{PreEntryBatch} 与 \codename{PreEntryItem} 中完成三层防幻觉校验与人工复核，确认后单事务调用 \codename{InventoryService} 与 \codename{LedgerService} 双轨落库；\codename{InventoryService} 维护 \codename{FoodItem} 及其聚合的 \codename{ConsumptionLog}，提供单条与批量状态迁移能力，支持连续称量换算（\codename{g}/\codename{kg}/斤、\codename{ml}/\codename{L}）、计件小数估量以及常备调料四档余量更新；\codename{ExpiryService} 编排定时任务 J1、J2，调用 \codename{InventoryService} 批量更新状态并经 \codename{NotifyService} 合并发送临期提醒。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth,height=0.52\textheight,keepaspectratio]{figures/cls_sub2_fridge.png}
+  \caption{冰箱库存与临期预警子系统设计类图}
+  \label{fig:cls_sub2}
+\end{figure}
+
+\paragraph{（3）菜谱规划与采购清单子系统设计类图}
+本子系统包含 \codename{recipe}、\codename{shopping} 与 \codename{aichef} 三个模块，如图 \ref{fig:cls_sub3} 所示。\codename{RecipeService} 管理 \codename{Recipe}、\codename{RecipeIngredient} 与独立保鲜常识 \codename{FreshnessTip}（U17），提供无上限食材多选的临期加权匹配、原料拆解及按公开菜谱扣减库存编排；\codename{ShoppingService} 统一承接各类加入清单入口，维护 \codename{ShoppingItem} 与多对多贡献表 \codename{ShoppingItemRecipe}（U20），查询时现算人数耗速提示并叠加 \codename{ReportService} 减量建议，一键入库时调用 \codename{PreEntryService} 生成预录入批次；\codename{AiChefService} 负责脱敏调用 \codename{LlmGateway}、持久化保存 \codename{AIRecipeRecord}，超时 8 s 自动降级调用 \codename{RecipeService}。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth,height=0.52\textheight,keepaspectratio]{figures/cls_sub3_recipe.png}
+  \caption{菜谱规划与采购清单子系统设计类图}
+  \label{fig:cls_sub3}
+\end{figure}
+
+\paragraph{（4）消费损耗分析与社区子系统设计类图}
+本子系统包含 \codename{ledger}、\codename{report} 与 \codename{community} 三个模块，如图 \ref{fig:cls_sub4} 所示。\codename{LedgerService} 独立管理双轨消费账单 \codename{ExpenseRecord}，同时支撑自然月汇总与按日食品/日用消费明细查询；\codename{ReportService} 汇总 \codename{LedgerService} 账单与 \codename{InventoryService} 流转流水，生成 \codename{MonthlyReport}（含跨月金额浪费率说明 R3）与 \codename{ReduceAdvice}；\codename{CommunityService} 管理 \codename{RecipeFavorite}（区分公开菜谱与 AI 菜品独立快照，U14）与 \codename{ReportTicket}，审核及举报下架时调用 \codename{RecipeService} 更新菜谱状态并经 \codename{NotifyService} 发送站内通知。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth,height=0.50\textheight,keepaspectratio]{figures/cls_sub4_analysis.png}
+  \caption{消费损耗分析与社区子系统设计类图}
+  \label{fig:cls_sub4}
+\end{figure}
+\endgroup

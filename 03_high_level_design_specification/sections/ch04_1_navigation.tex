@@ -1,3 +1,29 @@
 % 负责人：桑治
 \subsection{导航与总体结构}\label{sec:navigation}
-\workitem{桑治}{绘制小程序导航结构，区分游客、注册用户和管理工作台的入口；说明主要任务路径。}
+
+\subsubsection{角色入口隔离与首次登录引导}
+『鲜厨管家』针对四类人类参与者采用严格的端侧入口分离与权限分层设计（U8、U29）：
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{普通注册用户（微信小程序）}：经登录页（\codename{mp01}）完成微信一键登录或账号密码登录/注册后进入主框架，默认落地“我的冰箱”首页（\codename{mp02}）。首次登录提供 3 步轻量化交互引导（设置居家人数 $\rightarrow$ 认识四色保质期状态 $\rightarrow$ 了解账单/小票预录入），若为微信首次建号则额外弹窗提示一次补设账密（可跳过，后续随时在“我的—账号安全”补设，U21）。
+  \item \textbf{游客（微信小程序免登录态）}：无需认证即可从登录页底部“先逛逛公开菜谱”直接进入“发现”广场（\codename{mp09}），浏览或搜索已发布公开菜谱与保鲜常识；点击“按此菜谱生成买菜清单”、收藏、投稿、举报或切换至需要个人数据的 Tab 时，前端统一拦截并弹窗引导登录。
+  \item \textbf{内容管理员与系统管理员（PC 端管理工作台）}：管理员不通过小程序登录，由独立 Web 管理工作台认证入口登录，登录后按角色加载专属左侧菜单（系统管理员菜单覆盖账号风控、参数配置、标准字典与审计日志；内容管理员菜单覆盖公开菜谱、保鲜常识、用户投稿审核与举报工单，详见 4.3 节）。
+\end{enumerate}
+
+\subsubsection{全局主导航与高频任务路径}
+小程序底部常驻五项全局主导航（TabBar）：\textbf{冰箱}、\textbf{今晚吃什么}、\textbf{采购清单}、\textbf{发现}、\textbf{我的}，总体页面层级与跳转路径如图 \ref{fig:nav_miniapp} 所示。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth,height=0.56\textheight,keepaspectratio]{figures/nav_miniapp.png}
+  \caption{鲜厨管家小程序与管理端总体导航结构图}
+  \label{fig:nav_miniapp}
+\end{figure}
+
+遵循分析规约 3.5 节的适老化与极简交互约束，系统所有高频核心任务的操作路径均控制在 \textbf{3 步以内}：
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{食材入库（2 至 3 步）}：冰箱首页 $\rightarrow$ 点击“手动入库 / 同步账单 / 拍小票 / 扫码入库” $\rightarrow$ 核对并确认入库。
+  \item \textbf{做饭消耗或过期丢弃（2 步）}：冰箱首页 $\rightarrow$ 点击目标食材弹出底部操作抽屉 $\rightarrow$ 确认扣减、全部用完或过期丢弃（支持即刻撤销）。
+  \item \textbf{临期配菜决策（2 步）}：点击首页红色临期横幅或底部“今晚吃什么” $\rightarrow$ 直接查看按临期 $\times 1.5$ 加权排序的推荐菜谱并点开详情。
+  \item \textbf{动态切换居家人数（1 步）}：在“我的冰箱”或“采购清单”页面顶部直接点击人数步进器（1 至 10 人）实时切换，无需跳回“我的”页面。
+  \item \textbf{买前选菜生成采购清单（2 至 3 步）}：“发现”页选定目标菜谱 $\rightarrow$ 菜谱详情页点击“缺料加入采购清单” $\rightarrow$ 采购完毕在清单页一键转入预录入（\codename{mp04}）。
+\end{enumerate}

@@ -1,4 +1,4 @@
-"""把 prototype/{styles,core,screens,assets/images} 打包成完全离线的单文件原型网页，并可导出 11 张 375×812 高清 PNG。
+"""把 prototype/{styles,core,screens,assets/images} 打包成完全离线的单文件原型网页，并可导出 15 张 375×812 高清 PNG。
 
 用法（在仓库根目录）：
     python 03_high_level_design_specification/scripts/build_prototype.py          # 只生成网页
@@ -8,6 +8,8 @@ import argparse
 import base64
 import json
 import pathlib
+import shutil
+import subprocess
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parents[1]
@@ -43,6 +45,10 @@ SCREENS = [
     ("Discover", "发现", "mp09_discover"),
     ("Me", "我的", "mp10_me"),
     ("Report", "月度报告", "mp11_report"),
+    ("Preferences", "偏好设置", "mp12_preferences"),
+    ("Security", "账号安全", "mp13_security"),
+    ("Favorites", "收藏与AI历史", "mp14_favorites"),
+    ("Publish", "发布菜谱", "mp15_publish"),
 ]
 
 HTML_SHELL = """<!doctype html>
@@ -140,8 +146,52 @@ def build_html():
     print(f"网页：{OUT.relative_to(HERE.parent)}（{len(html) // 1024} KB）")
 
 
+def _find_chromium():
+    candidates = [
+        shutil.which("chrome"),
+        shutil.which("google-chrome"),
+        shutil.which("msedge"),
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+    ]
+    for c in candidates:
+        if c and pathlib.Path(c).exists():
+            return str(c)
+    return None
+
+
+def _build_png_chrome(scale, theme):
+    exe = _find_chromium()
+    if not exe:
+        sys.exit("未安装 playwright 且未找到本机 Chrome/Edge，无法导出 PNG。")
+    PNG_DIR.mkdir(parents=True, exist_ok=True)
+    for name, label, png in SCREENS:
+        out_png = PNG_DIR / f"{png}.png"
+        url = f"{OUT.as_uri()}?shot=1&theme={theme}#{name}"
+        cmd = [
+            exe,
+            "--headless=new",
+            "--disable-gpu",
+            "--hide-scrollbars",
+            "--lang=zh-CN",
+            "--window-size=375,812",
+            f"--force-device-scale-factor={scale}",
+            "--virtual-time-budget=1200",
+            f"--screenshot={out_png}",
+            url,
+        ]
+        res = subprocess.run(cmd, capture_output=True, text=True)
+        if res.returncode != 0 or not out_png.exists():
+            sys.exit(f"导出 {png}.png 失败：{res.stderr or res.stdout}")
+        print(f"PNG：figures/ui/{png}.png  {label}")
+
+
 def build_png(scale, theme):
-    from playwright.sync_api import sync_playwright
+    try:
+        from playwright.sync_api import sync_playwright
+    except ModuleNotFoundError:
+        _build_png_chrome(scale, theme)
+        return
 
     PNG_DIR.mkdir(parents=True, exist_ok=True)
     errors = []

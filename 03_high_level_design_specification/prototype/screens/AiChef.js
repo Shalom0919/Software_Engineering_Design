@@ -40,21 +40,43 @@
         );
       }).join('');
 
+      const fridgeNames = st.inventory.filter(function (i) { return i.status !== 'OVERDUE'; }).map(function (i) { return i.name; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+      const selectedChipsHtml = ai.selectedInputs.map(function (name) {
+        return '<button type="button" class="pill" aria-pressed="true" data-action="aiIn-' + name + '">' + esc(name) + '</button>';
+      }).join('') + ai.extraInputs.map(function (name) {
+        return '<button type="button" class="pill" aria-pressed="true" data-action="aiExRm-' + name + '">' + esc(name) + ' ×</button>';
+      }).join('');
+
       const view =
         '<header class="sub-header">' +
           '<a href="#Tonight" data-go="Tonight" class="icon-btn" aria-label="返回今晚吃什么">' + I.icon('chevronLeft', { size: 22, stroke: 2 }) + '</a>' +
           '<h1 class="sub-header-title">AI 创意配菜</h1>' +
-          '<button type="button" class="header-text-btn" data-action="openHistory">历史记录</button>' +
+          '<button type="button" class="header-text-btn" data-action="goHistory">历史记录</button>' +
         '</header>' +
         '<main class="screen-scroll" id="main">' +
-          '<section class="surface-inset card-pad section-stack" style="gap:4px" aria-label="配菜输入与脱敏说明">' +
-            '<p style="font-size:var(--text-caption);color:var(--text-primary)">' +
-              '<strong style="font-weight:600">巴氏鲜奶、西兰花</strong>（临期）+ 鸡蛋、冻虾仁 · ' +
-              '<span class="tabular">' + st.user.people + '&nbsp;人</span> · 忌口' + esc(st.user.allergies.join('、') || '无') +
-            '</p>' +
-            '<p class="tabular" style="font-size:var(--text-micro);color:var(--text-secondary)">' +
-              '仅发送食材名与人数，不发送账号信息 · 今日余 <strong style="color:var(--accent-text)">' + st.user.aiQuota + '/' + st.user.aiLimit + '</strong>&nbsp;次' +
-            '</p>' +
+          '<section class="surface-inset card-pad section-stack" style="gap:10px" aria-label="配置配菜输入与脱敏说明">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+              '<span style="font-size:var(--text-caption);font-weight:600">选冰箱食材或临时加料</span>' +
+              '<button type="button" class="btn btn-outline btn-sm btn-pill" style="min-height:28px;padding:0 10px;font-size:var(--text-micro)" data-action="openAiPicker">从冰箱全量选(' + fridgeNames.length + ')</button>' +
+            '</div>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:6px">' + selectedChipsHtml + '</div>' +
+            '<form style="display:flex;gap:6px" data-submit="addAiExtra" novalidate>' +
+              '<label for="ai-extra-in" class="sr-only">临时加料</label>' +
+              '<input id="ai-extra-in" name="extra" class="text-input" style="min-height:36px;flex:1;font-size:var(--text-caption)" placeholder="临时加料（如：洋葱、火腿）">' +
+              '<button type="submit" class="btn btn-outline btn-sm btn-pill">加料</button>' +
+            '</form>' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+              '<span style="font-size:var(--text-micro);color:var(--text-secondary)">最长烹饪时长</span>' +
+              '<div style="display:flex;gap:5px" role="radiogroup" aria-label="最长烹饪时长">' +
+                [15, 20, 30].map(function (t) {
+                  return '<button type="button" class="pill tabular" style="min-height:28px;padding:0 10px;font-size:var(--text-micro)" role="radio" aria-checked="' + (ai.maxTime === t ? 'true' : 'false') + '" aria-pressed="' + (ai.maxTime === t ? 'true' : 'false') + '" data-action="aiTime-' + t + '">' + t + ' 分钟</button>';
+                }).join('') +
+              '</div>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:var(--text-micro);color:var(--text-secondary)">' +
+              '<span class="tabular">' + st.user.people + '&nbsp;人 · 忌口' + esc(st.user.allergies.join('、') || '无') + ' · 余 <strong style="color:var(--accent-text)">' + st.user.aiQuota + '/' + st.user.aiLimit + '</strong>&nbsp;次</span>' +
+              '<a href="#PreEntry" data-go="PreEntry" style="font-weight:600;white-space:nowrap">去拍小票入库 ›</a>' +
+            '</div>' +
           '</section>' +
 
           (ai.degraded
@@ -116,6 +138,25 @@
               '<button type="button" class="btn btn-lg btn-primary btn-pill" style="width:100%" data-action="confirmAiDeduct" data-autofocus>确认扣减库存</button>' +
             '</div>' +
           '</div>';
+      } else if (ai.pickerOpen) {
+        overlay =
+          '<div class="overlay-backdrop">' +
+            '<button type="button" class="overlay-dismiss" data-close aria-label="关闭冰箱全量选材" data-action="closeAiPicker"></button>' +
+            '<div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="ai-pick-title">' +
+              '<div class="sheet-grabber" aria-hidden="true"></div>' +
+              '<div style="display:flex;align-items:center;justify-content:space-between">' +
+                '<h2 id="ai-pick-title" style="font-size:1.125rem;font-weight:700">从冰箱全量挑选食材</h2>' +
+                '<button type="button" class="icon-btn" aria-label="关闭" data-close data-action="closeAiPicker">' + I.icon('x', { size: 18, stroke: 2 }) + '</button>' +
+              '</div>' +
+              '<div class="sheet-scroll" style="display:flex;flex-wrap:wrap;gap:8px;padding-block:4px">' +
+                fridgeNames.map(function (name) {
+                  const on = ai.selectedInputs.indexOf(name) > -1;
+                  return '<button type="button" class="pill" aria-pressed="' + (on ? 'true' : 'false') + '" data-action="aiIn-' + name + '">' + esc(name) + '</button>';
+                }).join('') +
+              '</div>' +
+              '<button type="button" class="btn btn-lg btn-primary btn-pill" style="width:100%" data-action="closeAiPicker" data-autofocus>确认食材（已选 ' + ai.selectedInputs.length + ' 样）</button>' +
+            '</div>' +
+          '</div>';
       } else if (ai.historyOpen) {
         overlay =
           '<div class="overlay-backdrop">' +
@@ -146,12 +187,29 @@
         again: function () { Store.refreshAiBatch(); },
         fbGood: function () { ai.feedback = 'USEFUL'; Store.toast('感谢反馈，将优化后续推荐'); },
         fbBad: function () { ai.feedback = 'UNSUITABLE'; Store.toast('已记录反馈'); },
+        goHistory: function () { st.favoritesView.tab = 'HIS'; FC.App.go('Favorites', true); },
         openHistory: function () { ai.historyOpen = true; FC.App.render(false); },
         closeHistory: function () { ai.historyOpen = false; FC.App.render(false); },
+        openAiPicker: function () { ai.pickerOpen = true; FC.App.render(false); },
+        closeAiPicker: function () { ai.pickerOpen = false; FC.App.render(false); },
+        addAiExtra: function (form) {
+          const inp = form.querySelector('[name="extra"]');
+          Store.addAiExtra(inp.value);
+          inp.value = '';
+        },
         closeSheet: function () { ai.deductDishId = null; FC.App.render(false); },
         confirmAiDeduct: function () { if (selDish) Store.deductInventoryByList(selDish.use, selDish.name); },
         demoTimeout: function () { Store.toggleAiDegraded(); }
       };
+      [15, 20, 30].forEach(function (t) {
+        actions['aiTime-' + t] = function () { ai.maxTime = t; FC.App.render(false); };
+      });
+      fridgeNames.forEach(function (name) {
+        actions['aiIn-' + name] = function () { Store.toggleAiInput(name); };
+      });
+      ai.extraInputs.forEach(function (name) {
+        actions['aiExRm-' + name] = function () { Store.removeAiExtra(name); };
+      });
 
       batch.forEach(function (d) {
         actions['miss-' + d.id] = function () { Store.addMissingToShopping(d.miss, d.name); };

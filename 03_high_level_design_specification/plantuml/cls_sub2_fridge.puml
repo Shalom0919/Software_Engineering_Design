@@ -1,0 +1,92 @@
+@startuml
+!include style.iuml
+scale 2400 width
+left to right direction
+skinparam packageStyle rectangle
+skinparam nodesep 26
+skinparam ranksep 38
+skinparam linetype ortho
+
+package "preentry 模块" as p_pre {
+  class PreEntryController {
+    处理扫码、账单、小票预录入与确认
+  }
+  interface PreEntryService {
+    三层防幻觉校验与双轨分流落库接口
+  }
+  class PreEntryBatch {
+    预录入导入批次与总额偏差告警实体
+  }
+  class PreEntryItem {
+    预录入候选条目与食材日用分类实体
+  }
+  PreEntryController --> PreEntryService
+  PreEntryService ..> PreEntryBatch
+  PreEntryService ..> PreEntryItem
+  PreEntryBatch "1" *-- "1..*" PreEntryItem
+}
+
+package "inventory 模块" as p_inv {
+  class InventoryController {
+    处理手动入库、编辑、消耗与丢弃请求
+  }
+  interface InventoryService {
+    库存台账、状态迁移与流水记录接口
+  }
+  class FoodItem {
+    全分区食材库存与动态临期状态实体
+  }
+  class ConsumptionLog {
+    消耗与过期丢弃份数及耗速流水实体
+  }
+  InventoryController --> InventoryService
+  InventoryService ..> FoodItem
+  InventoryService ..> ConsumptionLog
+  FoodItem "1" o-- "0..*" ConsumptionLog
+}
+
+package "expiry 模块" as p_exp {
+  class ExpiryController {
+    提供预警列表与手动触发检查入口
+  }
+  interface ExpiryService {
+    J1 批量状态迁移与 J2 到点提醒编排
+  }
+  ExpiryController --> ExpiryService
+}
+
+package "跨模块协作与外部网关" as p_ext {
+  interface BillGateway <<integration>> {
+    条码与支付/生鲜账单模拟网关
+  }
+  interface LlmGateway <<integration>> {
+    多模态小票识别外部网关
+  }
+  interface SystemAdminService <<sysadmin>> {
+    查询标准食材保质期字典
+  }
+  interface LedgerService <<ledger>> {
+    写入食品与日用双轨消费账单
+  }
+  interface ProfileService <<profile>> {
+    查询居家人数与每日提醒时间
+  }
+  interface NotifyService <<notify>> {
+    发送订阅消息与站内预警通知
+  }
+}
+
+PreEntryService --> InventoryService
+PreEntryService --> LedgerService
+PreEntryService --> SystemAdminService
+PreEntryService ..> BillGateway
+PreEntryService ..> LlmGateway
+InventoryService --> ProfileService
+InventoryService --> SystemAdminService
+InventoryService --> LedgerService
+ExpiryService --> InventoryService
+ExpiryService --> ProfileService
+ExpiryService --> NotifyService
+p_pre -[hidden]down-> p_inv
+p_inv -[hidden]down-> p_exp
+@enduml

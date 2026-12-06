@@ -36,7 +36,7 @@
         return '<option value="' + c.code + '"' + (f.cat === c.code ? ' selected' : '') + '>' + c.label + '</option>';
       }).join('');
 
-      const unitOptions = ['盒', '克', '千克', '斤', '毫升', '升', '个', '瓶', '袋', '包', '把'].map(function (u) {
+      const unitOptions = ['盒', '克', '千克', '斤', '毫升', '升', '个', '颗', '把', '瓶', '袋', '包'].map(function (u) {
         return '<option value="' + u + '"' + (f.unit === u ? ' selected' : '') + '>' + u + '</option>';
       }).join('');
 

@@ -1,0 +1,82 @@
+@startuml
+!include style.iuml
+scale 2400 width
+left to right direction
+skinparam packageStyle rectangle
+skinparam nodesep 26
+skinparam ranksep 38
+skinparam linetype ortho
+
+package "auth 模块" as p_auth {
+  class AuthController {
+    处理登录、注册、绑定与登出请求
+  }
+  interface AuthService {
+    账号认证、锁定恢复与会话吊销接口
+  }
+  abstract class User {
+    账号凭证、角色与锁定状态基类
+  }
+  class RegisteredUser {
+    普通注册用户身份子类
+  }
+  class ContentAdmin {
+    内容管理员身份子类
+  }
+  class SystemAdmin {
+    系统管理员身份子类
+  }
+  AuthController --> AuthService
+  AuthService ..> User
+  RegisteredUser --|> User
+  ContentAdmin --|> User
+  SystemAdmin --|> User
+}
+
+package "profile 模块" as p_profile {
+  class ProfileController {
+    处理居家人数与饮食偏好请求
+  }
+  interface ProfileService {
+    个人偏好读写与人数变更接口
+  }
+  class UserProfile {
+    昵称、居家人数、忌口与提醒时间
+  }
+  ProfileController --> ProfileService
+  ProfileService ..> UserProfile
+}
+
+package "sysadmin 模块" as p_sysadmin {
+  class SystemAdminController {
+    处理风控、参数、字典与审计查询
+  }
+  interface SystemAdminService {
+    封禁解封、参数热配与字典维护接口
+  }
+  class SystemConfig {
+    可热配安全与预警参数实体
+  }
+  class FoodDictItem {
+    标准食材保质期与耗速基准字典
+  }
+  SystemAdminController --> SystemAdminService
+  SystemAdminService ..> SystemConfig
+  SystemAdminService ..> FoodDictItem
+}
+
+interface ConfigReader <<common>> {
+  全局参数只读读取端口
+}
+interface WechatGateway <<integration>> {
+  微信登录鉴权外部网关
+}
+
+AuthService --> ProfileService
+AuthService ..> WechatGateway
+AuthService ..> ConfigReader
+SystemAdminService --> AuthService
+SystemAdminService ..|> ConfigReader
+p_auth -[hidden]down-> p_profile
+p_profile -[hidden]down-> p_sysadmin
+@enduml

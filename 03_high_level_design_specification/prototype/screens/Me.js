@@ -24,6 +24,7 @@
                 (u.wechatBound ? '微信已绑定' : '微信未绑定') + ' · ' + (u.hasPassword ? '已设密码' : '未设密码') +
               '</p>' +
             '</div>' +
+            '<a href="#Preferences" data-go="Preferences" class="header-pill-link">编辑资料</a>' +
           '</section>' +
 
           '<section class="me-bento" aria-label="数据概览">' +
@@ -46,16 +47,16 @@
                   '<button type="button" class="stepper-btn" aria-label="增加居家人数" data-action="more">' + I.icon('plus', { size: 15, stroke: 2 }) + '</button>' +
                 '</div>' +
               '</div>' +
-              '<button type="button" class="inset-row" data-action="sheetAllergy">' +
+              '<a href="#Preferences" data-go="Preferences" class="inset-row">' +
                 '<span style="flex:1">忌口与过敏</span>' +
                 '<span style="font-size:var(--text-caption);color:var(--text-secondary)">' + esc(u.allergies.join('、') || '无') + '</span>' +
                 '<span style="color:var(--text-tertiary)">' + I.icon('chevronRight', { size: 16, stroke: 2 }) + '</span>' +
-              '</button>' +
-              '<button type="button" class="inset-row" data-action="sheetTime">' +
+              '</a>' +
+              '<a href="#Preferences" data-go="Preferences" class="inset-row">' +
                 '<span style="flex:1">每日临期提醒</span>' +
                 '<span class="tabular" style="font-size:var(--text-caption);color:var(--text-secondary)">' + esc(u.remindTime) + '</span>' +
                 '<span style="color:var(--text-tertiary)">' + I.icon('chevronRight', { size: 16, stroke: 2 }) + '</span>' +
-              '</button>' +
+              '</a>' +
               '<div class="inset-row" style="cursor:default">' +
                 '<div style="flex:1;min-width:0">' +
                   '<p style="font-weight:500">微信订阅消息</p>' +
@@ -74,25 +75,21 @@
                 '<span class="tabular" style="font-size:var(--text-caption);color:var(--danger-text);font-weight:600">11&nbsp;月浪费率 12.0%</span>' +
                 '<span style="color:var(--text-tertiary)">' + I.icon('chevronRight', { size: 16, stroke: 2 }) + '</span>' +
               '</a>' +
-              '<button type="button" class="inset-row" data-action="sheetAi">' +
-                '<span style="flex:1">AI 配菜历史</span>' +
-                '<span class="tabular" style="font-size:var(--text-caption);color:var(--text-secondary)">' + st.aiChef.history.length + '&nbsp;条</span>' +
+              '<a href="#Favorites" data-go="Favorites" class="inset-row">' +
+                '<span style="flex:1">我的收藏与 AI 配菜历史</span>' +
+                '<span class="tabular" style="font-size:var(--text-caption);color:var(--text-secondary)">' + st.favorites.length + '&nbsp;收藏 · ' + st.aiChef.history.length + '&nbsp;历史</span>' +
                 '<span style="color:var(--text-tertiary)">' + I.icon('chevronRight', { size: 16, stroke: 2 }) + '</span>' +
-              '</button>' +
-              '<button type="button" class="inset-row" data-action="sheetFavs">' +
-                '<span style="flex:1">我的收藏</span>' +
-                '<span class="tabular" style="font-size:var(--text-caption);color:var(--text-secondary)">' + st.favorites.length + '&nbsp;道</span>' +
-                '<span style="color:var(--text-tertiary)">' + I.icon('chevronRight', { size: 16, stroke: 2 }) + '</span>' +
-              '</button>' +
-              '<button type="button" class="inset-row" data-action="sheetPosts">' +
+              '</a>' +
+              '<button type="button" class="inset-row" data-action="goMyPosts">' +
                 '<span style="flex:1">我发布的菜谱</span>' +
                 '<span class="tabular" style="font-size:var(--text-caption);color:var(--text-secondary)">' + st.myPosts.length + '&nbsp;篇</span>' +
                 '<span style="color:var(--text-tertiary)">' + I.icon('chevronRight', { size: 16, stroke: 2 }) + '</span>' +
               '</button>' +
-              '<button type="button" class="inset-row" data-action="sheetSecurity">' +
+              '<a href="#Security" data-go="Security" class="inset-row">' +
                 '<span style="flex:1">账号安全</span>' +
+                '<span style="font-size:var(--text-caption);color:var(--text-secondary)">密码与微信绑定</span>' +
                 '<span style="color:var(--text-tertiary)">' + I.icon('chevronRight', { size: 16, stroke: 2 }) + '</span>' +
-              '</button>' +
+              '</a>' +
             '</nav>' +
           '</section>' +
 
@@ -187,6 +184,7 @@
         less: function () { Store.setPeople(u.people - 1); },
         more: function () { Store.setPeople(u.people + 1); },
         grant: function () { Store.grantPushQuota(); },
+        goMyPosts: function () { st.publishView.tab = 'MINE'; FC.App.go('Publish', true); },
         sheetAi: function () { st.aiChef.historyOpen = true; FC.App.go('AiChef', true); },
         sheetFavs: function () { st.me.activeSheet = 'favs'; FC.App.render(false); },
         sheetPosts: function () { st.me.activeSheet = 'posts'; FC.App.render(false); },

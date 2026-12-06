@@ -1,0 +1,100 @@
+@startuml
+!include style.iuml
+scale 2400 width
+left to right direction
+skinparam packageStyle rectangle
+skinparam nodesep 26
+skinparam ranksep 38
+skinparam linetype ortho
+
+package "recipe 模块" as p_rcp {
+  class RecipeController {
+    处理公开菜谱、保鲜常识与匹配扣减
+  }
+  interface RecipeService {
+    临期加权匹配、拆解原料与常识维护
+  }
+  class Recipe {
+    官方与用户公开菜谱及审核状态实体
+  }
+  class RecipeIngredient {
+    菜谱主料调料明细与适量标记实体
+  }
+  class FreshnessTip {
+    食材冷藏冷冻保鲜常识实体
+  }
+  RecipeController --> RecipeService
+  RecipeService ..> Recipe
+  RecipeService ..> FreshnessTip
+  Recipe "1" *-- "1..*" RecipeIngredient
+}
+
+package "shopping 模块" as p_shop {
+  class ShoppingController {
+    处理选菜清单、离线同步与一键入库
+  }
+  interface ShoppingService {
+    清单合并、双防浪费提示与批次转入
+  }
+  class ShoppingItem {
+    待采购条目、来源与离线修订号实体
+  }
+  class ShoppingItemRecipe {
+    采购清单项与来源菜谱贡献量关联表
+  }
+  ShoppingController --> ShoppingService
+  ShoppingService ..> ShoppingItem
+  ShoppingItem "1" *-- "0..*" ShoppingItemRecipe
+}
+
+package "aichef 模块" as p_ai {
+  class AiChefController {
+    处理 AI 配菜生成、历史查询与反馈
+  }
+  interface AiChefService {
+    日额度预占、脱敏调用、降级与留存
+  }
+  class AIRecipeRecord {
+    AI 配菜输入快照、方案与反馈留存实体
+  }
+  AiChefController --> AiChefService
+  AiChefService ..> AIRecipeRecord
+}
+
+package "跨模块协作与外部网关" as p_ext {
+  interface InventoryService <<inventory>> {
+    查询库存与执行菜谱扣减
+  }
+  interface ProfileService <<profile>> {
+    查询居家人数与忌口标签
+  }
+  interface PreEntryService <<preentry>> {
+    接收采购清单转入预录入批次
+  }
+  interface ReportService <<report>> {
+    读取当月品类减量建议系数
+  }
+  interface SystemAdminService <<sysadmin>> {
+    读取字典默认分区与保质期基准
+  }
+  interface LlmGateway <<integration>> {
+    多模态大模型创意配菜网关
+  }
+}
+
+RecipeService --> InventoryService
+RecipeService --> ProfileService
+ShoppingService --> RecipeService
+ShoppingService --> AiChefService
+ShoppingService --> InventoryService
+ShoppingService --> PreEntryService
+ShoppingService --> ReportService
+ShoppingService --> ProfileService
+ShoppingService --> SystemAdminService
+AiChefService --> InventoryService
+AiChefService --> ProfileService
+AiChefService --> RecipeService
+AiChefService ..> LlmGateway
+p_rcp -[hidden]down-> p_shop
+p_shop -[hidden]down-> p_ai
+@enduml

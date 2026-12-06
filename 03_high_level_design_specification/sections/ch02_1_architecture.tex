@@ -1,4 +1,81 @@
 % 负责人：桑治
 \subsection{系统体系架构设计}\label{sec:architecture}
-采用微信原生小程序、Vue 3 工作台及 Java 17 / Spring Boot 3.x 模块化单体。MySQL 8.0 持久化数据，Redis 7.0 保存会话和缓存，COS 存储文件，WireMock 模拟上游。按基线在一台 4 核 8 GB 服务器部署单实例，施压机独立部署。
-\workitem{桑治}{补充架构总图、部署图与完整技术栈表；标明鉴权、日志、子系统、网关和文件上传路径。架构图源保存在 drawio，PNG 保存在 figures。}
+
+\subsubsection{架构风格与选型取舍}
+『鲜厨管家』采用\textbf{前后端分离 + 模块化单体（Modular Monolith）}的整体软件架构，部署形态为\textbf{单机容器化单实例}。该选型基于项目规模、业务一致性约束与团队交付周期综合权衡得出：
+
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{背景与业务特征}：系统共含 13 个核心用例、24 张数据表，面向初期 1,000 名至 3 年 10,000 名居家活跃用户及 200 并发验收目标（分析规约 3.1.2、3.2）。系统存在多处强事务一致性要求，例如预录入确认时库存写入与双轨记账同事务提交、系统参数更新与安全审计日志同事务提交。
+  \item \textbf{备选方案比较与取舍}：若采用微服务架构（按 4 个子系统拆分为独立服务进程），虽具备独立伸缩能力，但会引入分布式事务（如 Seata/Saga）、服务注册发现、跨网络序列化开销与高昂的多实例运维成本，在 4 人课程团队及单台 4 核 8 GB 云服务器条件下得不偿失；若采用云开发 Serverless 函数，则不利于精细控制定时批处理（J1 需 30 秒内完成 1,000 用户全分区迁移）与 JMeter 稳定压测复现。
+  \item \textbf{最终方案与可扩展性预留}：后端整合为单一 Spring Boot 3.x 应用进程，内部严格按 4 个业务子系统与横切基础设施拆分为 15 个低耦合模块，通过公开服务接口交互并强制“每表唯一写入模块”，既在进程内零成本获得本地 ACID 事务保障，又保持清晰的模块边界。同时，所有登录会话均托管于 Redis，应用层保持完全\textbf{无状态}，未来用户量突破单机瓶颈时可直接增加应用实例并在 Nginx 层开启负载均衡实现水平扩展，本期聚焦单实例交付，不引入分布式锁与多节点编排。
+\end{enumerate}
+
+\subsubsection{系统体系架构总图与分层交互}
+系统总体分为客户端表现层、接入代理与横切中间件层、后端模块化单体应用层以及数据存储与外部服务层四个逻辑层次，体系架构总图如图 \ref{fig:arch_overall} 所示。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth,height=0.58\textheight,keepaspectratio]{figures/arch_overall.png}
+  \caption{鲜厨管家系统体系架构总图}
+  \label{fig:arch_overall}
+\end{figure}
+
+各层核心职责与组件交互路径如下：
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{客户端表现层}：分为面向普通注册用户与游客的微信小程序客户端（原生框架 + TypeScript + Vant Weapp，内置本地离线采购清单缓存）以及面向内容管理员与系统管理员的 Web 后台管理工作台（Vue 3 + Vite + Element Plus）。两类客户端严格按接口前缀（\codename{/api/v1/{模块}} 与 \codename{/api/v1/admin/{模块}}）与角色权限隔离访问。
+  \item \textbf{接入代理与横切中间件层}：所有公网流量统一经 Nginx 执行 HTTPS（TLS 1.2 及以上）终止与反向代理，并托管管理工作台静态资源。进入后端应用后，请求依次经过\textbf{鉴权与匿名白名单中间件}（校验 \codename{Authorization: Bearer} 随机令牌、账号封禁/锁定状态及角色权限，仅放行 U29 规定之匿名端点）和\textbf{日志与统一响应中间件}（生成并透传 \codename{traceId}、记录访问审计日志、封装 \codename{{code, message, data, traceId}} 统一响应体）。图片类文件统一经 \codename{/api/v1/common/files} 入口校验真实文件魔数与大小后，通过 \codename{common} 定义的 \codename{FileStore} 端口写入腾讯云 COS，业务接口仅接收并保存对象键（U30）。
+  \item \textbf{后端模块化单体应用层}：包含四大业务子系统（12 个业务模块）以及 \codename{notify}、\codename{common}、\codename{integration} 三个横切与基础设施模块。控制器（Controller）负责参数校验与身份上下文注入，服务层负责业务编排与事务边界控制。所有外部系统调用均收敛于 \codename{integration} 模块，通过端口与适配器模式封装 \codename{WechatGateway}、\codename{BillGateway}、\codename{LlmGateway} 及 COS 适配器，并借助 Resilience4j 实现超时熔断、重试与降级。外部结果在架构层面\textbf{仅允许流向 \codename{auth}、\codename{preentry}、\codename{aichef} 与 \codename{notify}} 四个模块，严禁绕过预录入层直接写入 \codename{food_item}，从结构上固化核心约束 C4。
+  \item \textbf{数据存储与外部服务层}：MySQL 8.0 持久化 24 张业务与审计表；Redis 7.0 托管登录会话令牌、系统参数热缓存及 AI 每日额度计数；腾讯云 COS 托管小票原图、菜谱成品图与审计冷归档。外部微信开放平台、条码/支付账单服务与多模态大模型服务均通过独立 WireMock 或真实上游配置按环境无缝切换。
+\end{enumerate}
+
+\subsubsection{技术栈选型}
+依据分析规约 4.2 节与设计基线 D1、D2、D5，系统前后端、中间件与测试运维技术栈汇总见表 \ref{tab:techstack}。
+
+\begin{table}[H]
+\centering
+\caption{鲜厨管家系统技术栈选型表}
+\label{tab:techstack}
+\small
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{|p{2.6cm}|p{4.8cm}|X|}
+\hline
+\rowcolor{HeaderBg}
+\textbf{技术层级} & \textbf{选定技术与版本} & \textbf{选型依据与职责说明} \\
+\hline
+后端核心框架 & Java 17 + Spring Boot 3.x + MyBatis-Plus & 分析规约 4.2 首选项；原生支持 \codename{BigDecimal} 精确金额计算与 MyBatis-Plus 乐观锁（UC-12 审核并发控制），兼顾声明式本地事务。 \\
+\hline
+密码与会话机制 & BCrypt 加盐哈希；随机令牌托管于 Redis & 满足不可逆加密存储；封禁或改密时直接删除或失效 Redis 会话令牌，实现实时吊销（分析规约 3.3）。 \\
+\hline
+关系库与缓存 & MySQL 8.0（InnoDB、utf8mb4、东八区）；Redis 7.0 & 持久化全部 24 张表与只追加审计日志；Redis 托管会话、\codename{SystemConfig} 热缓存与 AI 日额度计数。 \\
+\hline
+对象存储 & 腾讯云 COS & 托管小票识别原图（按策略 30 天清理）、用户原创菜谱配图及超期审计日志冷归档。 \\
+\hline
+容错与外部模拟 & Resilience4j；WireMock（独立部署） & 统一实现微信/账单 3 s、大模型 8 s 硬超时、重试 2 次与熔断降级；WireMock 独立模拟上游并支持故障延时注入。 \\
+\hline
+小程序客户端 & 微信原生框架 + TypeScript + Vant Weapp & 直接调用微信 \codename{code2Session} 登录、一次性订阅消息授权、相机扫码拍照与本地弱网离线存储能力。 \\
+\hline
+后台管理工作台 & Vue 3 + Vite + TypeScript + Element Plus & 面向内容管理员与系统管理员提供高效率 PC 端表格管理、审核队列与参数配置界面（1440$\times$900 适配）。 \\
+\hline
+服务器与容器化 & Ubuntu 22.04 LTS + Docker Compose + Nginx & 一键编排 Nginx、单实例应用、MySQL、Redis 与 WireMock，确保开发、验收与压测环境完全一致。 \\
+\hline
+测试、压测与构建 & JUnit 5；Apifox；Apache JMeter；Maven / npm / Git & 支撑单元测试、接口联调与独立施压机 200 并发压测实测验收（U15）。 \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsubsection{系统部署设计}
+依据分析规约 4.1 节与基线决策 D5、U1、U15，系统生产验收与压测环境采用\textbf{单台 4 核 8 GB 云服务器 + 独立压测施压机}的部署拓扑，如图 \ref{fig:deploy_arch} 所示。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth,height=0.56\textheight,keepaspectratio]{figures/deploy_arch.png}
+  \caption{鲜厨管家系统部署与压测验收拓扑图}
+  \label{fig:deploy_arch}
+\end{figure}
+
+部署架构的关键设计要点包括：
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{容器编排与网络隔离}：业务云服务器上通过 Docker Compose 运行 Nginx、Spring Boot 应用、MySQL 8.0、Redis 7.0 与 WireMock 五个容器。仅 Nginx 暴露 443（HTTPS）端口至公网；应用端口、MySQL（3306）、Redis（6379）与 WireMock 仅在 Docker 内部私有网桥互通，防止数据库与模拟服务直接暴露。
+  \item \textbf{定时调度与运维备份}：J1（00:05 临期全量迁移）、J2（每分钟到点提醒）、J3（每月 1 日 02:00 月报归档）与 J4（04:00 过期图片与预录入归档清理）均运行于单实例应用内部，启动时核查 \codename{job_run_log} 在 5 分钟内完成漏跑补偿（U1），本期无需引入分布式任务锁。每日 03:00 的数据库备份与超期审计日志向 COS 的冷归档由宿主机 Crontab 运维脚本使用独立专用账号执行，与业务应用权限隔离。
+  \item \textbf{压测与验收环境一致（U15、C6）}：性能实测阶段使用物理分离的独立施压机运行 Apache JMeter，通过公网或同区私网经 Nginx 入口向业务服务器施加 200 并发混合读写（7:3）持续 5 分钟的压力，避免施压端争抢业务服务器 CPU 与内存，保证压测结果（常规接口平均 $\le 1.5\text{s}$、P95 $\le 2.5\text{s}$、错误率 $< 1\%$、TPS $\ge 80$）真实可复现。
+\end{enumerate}

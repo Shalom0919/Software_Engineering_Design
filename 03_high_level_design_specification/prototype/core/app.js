@@ -16,7 +16,11 @@
     { id: 'Shopping', label: '采购清单', group: '菜谱规划与采购清单', uc: 'UC-08' },
     { id: 'Discover', label: '发现', group: '发现、我的与月报', uc: 'UC-11a/11b' },
     { id: 'Me', label: '我的', group: '发现、我的与月报', uc: 'UC-02/06' },
-    { id: 'Report', label: '月度报告', group: '发现、我的与月报', uc: 'UC-10' }
+    { id: 'Report', label: '月度报告', group: '发现、我的与月报', uc: 'UC-10' },
+    { id: 'Preferences', label: '偏好设置', group: '设置与社区子页', uc: 'UC-02' },
+    { id: 'Security', label: '账号安全', group: '设置与社区子页', uc: 'UC-01' },
+    { id: 'Favorites', label: '收藏与AI历史', group: '设置与社区子页', uc: 'UC-09/11b' },
+    { id: 'Publish', label: '发布菜谱', group: '设置与社区子页', uc: 'UC-11b' }
   ];
 
   const TABS = [
@@ -105,6 +109,13 @@
     handlers: {},
 
     init: function () {
+      const qs = new URLSearchParams(global.location.search || '');
+      if (qs.get('shot') === '1') {
+        document.body.classList.add('shot');
+      }
+      if (qs.get('theme') === 'dark') {
+        this.setTheme('dark');
+      }
       this.renderStudioNav();
       this.bindGlobalEvents();
       const hash = (global.location.hash || '').replace('#', '');

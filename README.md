@@ -42,17 +42,18 @@ Software_Engineering_Design/
 │       ├── gen_analysis_figs_2.py             # 13 个用例活动图 + 13 张泳道图源码（共 26 张）
 │       ├── gen_analysis_figs_3.py             # 13 个用例 UML 2.5 标准时序图源码（共 13 张）
 │       └── inspect_analysis_pdf.py            # PDF 页数、目录书签与版面密度巡检脚本
-├── 03_high_level_design_specification/        # 第三阶段：概要设计规约（编写中）
-│   ├── 鲜厨管家概要设计规约.tex                 # 主文件（当前为编写骨架）
-│   ├── 鲜厨管家概要设计规约.pdf                 # 编译后的骨架 PDF
+├── 03_high_level_design_specification/        # 第三阶段：概要设计规约（合稿评审版 v0.8）
+│   ├── 鲜厨管家概要设计规约.tex                 # 主文件（含修订历史表）
+│   ├── 鲜厨管家概要设计规约.pdf                 # 最新编译合稿 PDF
 │   ├── preamble.tex                           # 公共导言区与样式
-│   ├── sections/                              # 按三人分工拆分的 13 个章节文件
-│   ├── plantuml/style.iuml                     # UML 公共样式
-│   ├── figures/ui/                            # 界面原型 PNG（小程序 11 页，375×812）
-│   ├── prototype/                             # 可点击小程序原型：screens/ 页面源文件 + 离线网页
-│   ├── drawio/                                # 架构图与部署图源文件目录
+│   ├── sections/                              # 按三人分工拆分的 13 个章节文件（第 1、2、4、6、7 章已完成）
+│   ├── plantuml/                              # 4 张设计类图、4 张关键时序图、3 张 ER 图源及 style.iuml
+│   ├── figures/ui/                            # 界面原型 PNG（小程序 15 页 375×812 + 管理工作台 5 页 1440×900）
+│   ├── prototype/                             # 可点击小程序原型（Pure Airy Kitchen 15 页 JS/CSS）+ 管理台 HTML
+│   ├── drawio/                                # 架构图、部署图与导航图 Draw.io 源文件
+│   ├── sql/schema.sql                         # MySQL 8.0 24 张表建表与 U10 初始化脚本
 │   ├── scripts/build.py                       # 三遍编译及日志检查
-│   ├── scripts/build_prototype.py             # 打包离线原型网页、导出每页 PNG
+│   ├── scripts/build_prototype.py             # 打包 15 页离线原型网页、导出每页 2x PNG（支持 Playwright / Chrome）
 │   ├── checks/                                # 迁移明细与基线文件摘要
 │   ├── 核对记录.md                             # 基线、迁移与构建结果
 │   ├── 编写与构建说明.md                       # 编辑分工与构建方法

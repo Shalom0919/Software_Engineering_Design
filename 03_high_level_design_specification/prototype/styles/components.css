@@ -1640,6 +1640,121 @@
   opacity: 0.75;
 }
 
+/* Interactive KPI & Drill-down Rows */
+button.kpi-tile {
+  border: 0;
+  text-align: start;
+  cursor: pointer;
+  color: inherit;
+  transition: background var(--dur-fast) var(--ease-std), transform var(--dur-fast) var(--ease-std);
+}
+
+button.kpi-tile:hover {
+  background: var(--bg-hover);
+}
+
+button.kpi-tile:active {
+  transform: scale(0.985);
+}
+
+button.waste-row {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 5px 4px;
+  border-radius: 10px;
+  text-align: start;
+  color: inherit;
+  cursor: pointer;
+}
+
+button.waste-row:hover {
+  background: var(--bg-hover);
+}
+
+/* Seasoning 3-Cell Battery Gauge */
+.bat-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bat {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2.5px 3.5px;
+  border: 1.5px solid var(--border-strong, var(--text-tertiary));
+  border-radius: 5px;
+  background: var(--bg-elevated);
+}
+
+.bat-cell {
+  width: 8px;
+  height: 11px;
+  border-radius: 2px;
+  background: var(--bg-surface);
+}
+
+.bat-cap {
+  width: 2.5px;
+  height: 6px;
+  border-radius: 0 2px 2px 0;
+  background: var(--border-strong, var(--text-tertiary));
+  margin-inline-start: -1px;
+}
+
+/* Compact Inline Stepper (Header / Shopping Row) */
+.stepper-compact {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+}
+
+.stepper-compact-btn {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.stepper-compact-btn:hover {
+  background: var(--bg-hover);
+}
+
+.stepper-compact-val {
+  min-width: 38px;
+  text-align: center;
+  font-size: var(--text-caption);
+  font-weight: 700;
+}
+
+.text-area {
+  width: 100%;
+  min-height: 76px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: var(--text-ui);
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.text-area:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 1px;
+}
+
 /* Screenshot Capture Cleanliness */
 body.shot *,
 body.shot *::before,

@@ -39,6 +39,7 @@
     return {
       user: {
         nickname: '小鲜',
+        username: 'freshchef_demo',
         people: 2,
         allergies: ['香菜', '花生'],
         remindTime: '09:00',
@@ -58,6 +59,7 @@
       },
       fridge: {
         zone: 'ALL',
+        query: '',
         selectedId: null,
         useQty: 1,
         priceInput: '',
@@ -72,7 +74,8 @@
         { id: 6, name: '五花肉', cat: 'MEAT', zone: 'FREEZER', qty: 500, unit: '克', due: '01-12', status: 'NORMAL', daysLeft: 40, price: 28.00 },
         { id: 7, name: '速冻水饺', cat: 'STAPLE', zone: 'FREEZER', qty: 1, unit: '袋', due: '02-01', status: 'NORMAL', daysLeft: 60, price: 22.90 },
         { id: 8, name: '大米', cat: 'STAPLE', zone: 'AMBIENT', qty: 5, unit: '千克', due: '04-02', status: 'NORMAL', daysLeft: 120, price: 0 },
-        { id: 9, name: '生抽', cat: 'SEASONING', zone: 'AMBIENT', qty: 1, unit: '瓶', due: '08-20', status: 'NORMAL', daysLeft: 260, price: 9.90 },
+        { id: 9, name: '生抽', cat: 'SEASONING', zone: 'AMBIENT', qty: 1, unit: '瓶', due: '08-20', status: 'NORMAL', daysLeft: 260, price: 9.90, seasoningLevel: 2, lastCheckedDays: 18 },
+        { id: 12, name: '料酒', cat: 'SEASONING', zone: 'AMBIENT', qty: 1, unit: '瓶', due: '09-15', status: 'NORMAL', daysLeft: 286, price: 7.50, seasoningLevel: 1, lastCheckedDays: 21 },
         { id: 10, name: '番茄', cat: 'VEGETABLE', zone: 'FRIDGE', qty: 2, unit: '个', due: '12-01', status: 'OVERDUE', daysLeft: -2, price: 5.20 },
         { id: 11, name: '原味酸奶', cat: 'EGG_DAIRY', zone: 'FRIDGE', qty: 1, unit: '杯', due: '12-02', status: 'OVERDUE', daysLeft: -1, price: 3.50 }
       ],
@@ -93,19 +96,20 @@
         filteredCount: 2,
         orderTotal: 74.00,
         totalChecked: false,
+        editingId: null,
         done: false,
         lastConfirm: null,
         items: [
           { id: 1, name: '五花肉', cat: 'MEAT', qty: 500, unit: '克', price: 28.00, type: 'FOOD', review: false, zone: 'FREEZER', shelfDays: 90, meta: '肉类 · 冷冻 · 默认保质期 90 天' },
           { id: 2, name: '番茄', cat: 'VEGETABLE', qty: 4, unit: '个', price: 9.60, type: 'FOOD', review: false, zone: 'FRIDGE', shelfDays: 5, meta: '蔬菜 · 冷藏 · 默认保质期 5 天' },
-          { id: 3, name: '有机罗马生菜', cat: 'VEGETABLE', qty: 1, unit: '颗', price: 4.20, type: 'FOOD', review: true, zone: 'FRIDGE', shelfDays: null, meta: '品类待确认 · 无默认保质期' },
+          { id: 3, name: '有机罗马生菜', cat: 'VEGETABLE', qty: 1, unit: '颗', price: 4.20, type: 'FOOD', review: true, zone: 'FRIDGE', shelfDays: null, meta: '未命中标准字典，请编辑核对品类与保质期' },
           { id: 4, name: '抽纸', cat: 'HOUSEHOLD', qty: 3, unit: '包', price: 15.90, type: 'NON_FOOD', review: false, zone: null, shelfDays: null, meta: '日用百货' },
           { id: 5, name: '洗洁精', cat: 'HOUSEHOLD', qty: 1, unit: '瓶', price: 12.50, type: 'NON_FOOD', review: false, zone: null, shelfDays: null, meta: '日用百货' }
         ]
       },
       tonight: {
         picked: [],
-        triedOverLimit: false
+        pickerOpen: false
       },
       selectedRecipeId: 1,
       recipes: [
@@ -267,6 +271,10 @@
         degraded: false,
         deductDishId: null,
         historyOpen: false,
+        pickerOpen: false,
+        selectedInputs: ['巴氏鲜奶', '西兰花', '鸡蛋', '冻虾仁'],
+        extraInputs: [],
+        maxTime: 20,
         batches: [
           [
             {
@@ -319,11 +327,30 @@
         publishOpen: false
       },
       favorites: [
-        { key: 'RECIPE:1', type: 'RECIPE', id: 1, name: '西兰花炒虾仁', meta: '官方菜谱 · 15 分钟', art: 'broccoli_shrimp' }
+        { key: 'RECIPE:1', type: 'RECIPE', id: 1, name: '西兰花炒虾仁', meta: '官方菜谱 · 15 分钟', art: 'broccoli_shrimp', offline: false },
+        { key: 'AI_DISH:ai-1', type: 'AI_DISH', id: 'ai-1', name: '奶香西兰花虾仁', meta: 'AI 创意菜谱独立快照 · 20 分钟', art: 'creamy_shrimp', offline: false },
+        { key: 'RECIPE:99', type: 'RECIPE', id: 99, name: '网红脆皮五花肉', meta: '用户投稿 · 因内容违规已下架', art: 'braised_pork', offline: true }
       ],
       myPosts: [
-        { id: 201, name: '番茄鸡蛋疙瘩汤', status: 'PENDING', statusLabel: '待审核', time: '15 分钟', submittedAt: '12-02' }
+        { id: 201, name: '番茄鸡蛋疙瘩汤', tag: '汤羹', servings: 2, status: 'PENDING', statusLabel: '待审核', time: '15 分钟', submittedAt: '12-02', rejectReason: '' },
+        { id: 202, name: '西兰花豆腐汤', tag: '素菜', servings: 2, status: 'PUBLISHED', statusLabel: '已发布', time: '15 分钟', submittedAt: '11-26', rejectReason: '' },
+        { id: 203, name: '快手秘制拌面', tag: '快手菜', servings: 2, status: 'REJECTED', statusLabel: '已驳回', time: '10 分钟', submittedAt: '11-20', rejectReason: '步骤过于简略，请补充调料用量与关键火候说明。' }
       ],
+      favoritesView: {
+        tab: 'FAV'
+      },
+      publishView: {
+        tab: 'NEW',
+        title: '',
+        tag: '家常菜',
+        servings: '2',
+        ingredients: '红薯粉条 150 克\n猪肉末 100 克\n生抽 适量',
+        steps: '1. 粉条温水泡软剪段；\n2. 炒香肉末淋生抽，加水下粉条煮至收汁。',
+        error: ''
+      },
+      securityView: {
+        error: ''
+      },
       freshnessTips: [
         { id: 1, name: '西兰花', tip: '用保鲜袋装好竖放冷藏，3–5 天内吃完；焯水后可冷冻 1 个月。' },
         { id: 2, name: '巴氏鲜奶', tip: '开封后放冷藏内层并在 2 天内喝完，不要长期置于门架或常温放置。' },
@@ -334,6 +361,26 @@
       },
       report: {
         month: 'NOV',
+        drillType: null,
+        drillCatCode: null,
+        dailyLedger: [
+          { date: '11-28', food: 68.50, nonFood: 28.40, note: '生鲜订单（双轨分流）' },
+          { date: '11-24', food: 42.00, nonFood: 0.00, note: '菜市场手动入库' },
+          { date: '11-19', food: 95.60, nonFood: 45.00, note: '超市购物小票识别' },
+          { date: '11-12', food: 54.20, nonFood: 15.90, note: '生鲜订单（含抽纸）' }
+        ],
+        nonFoodItems: [
+          { date: '11-28', name: '抽纸 3 包', price: 15.90, src: '生鲜订单过滤' },
+          { date: '11-28', name: '洗洁精 1 瓶', price: 12.50, src: '生鲜订单过滤' },
+          { date: '11-19', name: '保鲜袋 + 厨房湿巾', price: 45.00, src: '购物小票过滤' },
+          { date: '11-12', name: '垃圾袋 2 卷', price: 15.90, src: '生鲜订单过滤' }
+        ],
+        catDetails: {
+          VEG: { name: '蔬菜', buy: 620.00, waste: 161.20, pct: 26, topItems: ['菠菜（过期 3 次）', '有机生菜（过期 2 次）'] },
+          DAIRY: { name: '蛋奶', buy: 540.00, waste: 124.20, pct: 23, topItems: ['原味酸奶（过期 3 次）', '巴氏鲜奶（过期 1 次）'] },
+          FRUIT: { name: '水果', buy: 480.00, waste: 57.60, pct: 12, topItems: ['草莓（过期 2 次）'] },
+          MEAT: { name: '肉类', buy: 760.00, waste: 60.80, pct: 8, topItems: ['冷鲜鸡胸肉（过期 1 次）'] }
+        },
         nov: {
           title: '11 月 · 已归档',
           note: '11 月已于 12 月 1 日归档。之后补录的金额只改账单，不改这份月报。',
@@ -647,22 +694,21 @@
     toggleTonightChip: function (name) {
       const p = data.tonight.picked;
       const idx = p.indexOf(name);
-      if (idx > -1) {
-        p.splice(idx, 1);
-        data.tonight.triedOverLimit = false;
-      } else if (p.length < 3) {
-        p.push(name);
-        data.tonight.triedOverLimit = false;
-      } else {
-        data.tonight.triedOverLimit = true;
-      }
+      if (idx > -1) p.splice(idx, 1);
+      else p.push(name);
       FC.App.render(false);
     },
 
     clearTonightChips: function () {
       data.tonight.picked = [];
-      data.tonight.triedOverLimit = false;
       FC.App.render(false);
+    },
+
+    sendPickedToAi: function () {
+      if (data.tonight.picked.length > 0) {
+        data.aiChef.selectedInputs = data.tonight.picked.slice();
+      }
+      FC.App.go('AiChef', true);
     },
 
     openRecipe: function (id) {
@@ -901,6 +947,166 @@
     grantPushQuota: function () {
       data.user.pushQuota += 1;
       this.toast('授权成功，剩余微信提醒 ' + data.user.pushQuota + ' 次');
+    },
+
+    // ---- Seasoning, PreEntry Edit/Delete, AiChef Inputs, Shopping Stepper & Subpages ----
+    setSeasoningLevel: function (id, level) {
+      const it = data.inventory.find(function (x) { return x.id === id; });
+      if (!it) return;
+      const labels = ['已用完', '快没了', '约剩一半', '充足'];
+      const snapshot = JSON.parse(JSON.stringify({ inventory: data.inventory, dec: data.report.dec }));
+      it.lastCheckedDays = 0;
+      if (level === 0) {
+        data.inventory = data.inventory.filter(function (x) { return x.id !== id; });
+        data.ui.undoMsg = it.name + '已标记用完，可一键补货';
+      } else {
+        it.seasoningLevel = level;
+        data.ui.undoMsg = it.name + '余量已更新为「' + labels[level] + '」';
+      }
+      data.fridge.selectedId = null;
+      data.fridge.undo = snapshot;
+      FC.App.render(false);
+    },
+
+    deletePreEntryItem: function (id) {
+      data.preEntry.items = data.preEntry.items.filter(function (x) { return x.id !== id; });
+      this.toast('已删除该预录入条目');
+    },
+
+    savePreEntryEdit: function (id, fields) {
+      const it = data.preEntry.items.find(function (x) { return x.id === id; });
+      if (!it) return;
+      it.name = (fields.name || it.name).trim();
+      it.cat = fields.cat || it.cat;
+      const q = parseFloat(fields.qty);
+      if (!isNaN(q) && q > 0) it.qty = q;
+      if (fields.unit) it.unit = fields.unit;
+      const p = parseFloat(fields.price);
+      if (!isNaN(p) && p >= 0) it.price = p;
+      it.zone = fields.zone || it.zone;
+      const s = parseInt(fields.shelfDays, 10);
+      if (!isNaN(s) && s > 0) it.shelfDays = s;
+      it.review = false;
+      const catObj = CATEGORIES.find(function (c) { return c.code === it.cat; });
+      const zObj = ZONES[it.zone] || ZONES.FRIDGE;
+      it.meta = (catObj ? catObj.label : '食材') + ' · ' + zObj.label + ' · 保质期 ' + (it.shelfDays || 5) + ' 天（已复核）';
+      data.preEntry.editingId = null;
+      this.toast('已更新「' + it.name + '」');
+    },
+
+    toggleAiInput: function (name) {
+      const arr = data.aiChef.selectedInputs;
+      const idx = arr.indexOf(name);
+      if (idx > -1) arr.splice(idx, 1);
+      else arr.push(name);
+      FC.App.render(false);
+    },
+
+    addAiExtra: function (raw) {
+      const v = (raw || '').trim();
+      if (!v) return;
+      if (data.aiChef.extraInputs.indexOf(v) === -1) data.aiChef.extraInputs.push(v);
+      this.toast('已加入临时食材：' + v);
+    },
+
+    removeAiExtra: function (name) {
+      data.aiChef.extraInputs = data.aiChef.extraInputs.filter(function (x) { return x !== name; });
+      FC.App.render(false);
+    },
+
+    stepShoppingQty: function (id, delta) {
+      const it = data.shopping.items.find(function (x) { return x.id === id; });
+      if (!it) return;
+      const step = it.qty >= 50 ? 50 : 1;
+      it.qty = Math.max(step, +(it.qty + delta * step).toFixed(1));
+      FC.App.render(false);
+    },
+
+    removeShoppingItem: function (id) {
+      const it = data.shopping.items.find(function (x) { return x.id === id; });
+      data.shopping.items = data.shopping.items.filter(function (x) { return x.id !== id; });
+      this.toast(it ? '已移除 ' + it.name : '已移除采购条目');
+    },
+
+    removeFavorite: function (key) {
+      data.favorites = data.favorites.filter(function (f) { return f.key !== key; });
+      this.toast('已取消收藏');
+    },
+
+    deleteAiHistory: function (idx) {
+      data.aiChef.history.splice(idx, 1);
+      this.toast('已删除该条 AI 历史（不影响已收藏菜品快照）');
+    },
+
+    savePreferences: function (fields) {
+      const nick = (fields.nickname || '').trim();
+      if (nick.length < 2 || nick.length > 12) {
+        this.toast('昵称长度需为 2 至 12 字');
+        return false;
+      }
+      data.user.nickname = nick;
+      data.user.remindTime = fields.remindTime || data.user.remindTime;
+      data.user.allergies = fields.allergies || [];
+      this.toast('已保存居家人数与饮食偏好');
+      return true;
+    },
+
+    toggleWechatBind: function () {
+      if (data.user.wechatBound && !data.user.hasPassword) {
+        this.toast('请先设置登录密码后再解绑微信，避免无法登录');
+        return;
+      }
+      data.user.wechatBound = !data.user.wechatBound;
+      this.toast(data.user.wechatBound ? '已绑定微信快捷登录（已写入审计日志）' : '已解绑微信（已写入审计日志）');
+    },
+
+    savePassword: function (username, pwd) {
+      const u = (username || '').trim();
+      if (u.length < 4 || u.length > 16) {
+        data.securityView.error = '用户名需为 4 至 16 位字母、数字或下划线';
+        FC.App.render(false);
+        return false;
+      }
+      if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,20}$/.test(pwd || '')) {
+        data.securityView.error = '密码需 8 至 20 位且同时包含大写字母、小写字母与数字';
+        FC.App.render(false);
+        return false;
+      }
+      data.user.username = u;
+      data.user.hasPassword = true;
+      data.securityView.error = '';
+      this.toast('密码已更新，旧设备令牌已吊销并写入审计日志');
+      return true;
+    },
+
+    submitFullRecipe: function (fields) {
+      const title = (fields.title || '').trim();
+      if (title.length < 2 || title.length > 30) {
+        data.publishView.error = '菜谱标题需为 2 至 30 字';
+        FC.App.render(false);
+        return false;
+      }
+      if (!(fields.steps || '').trim()) {
+        data.publishView.error = '请填写分步做法说明';
+        FC.App.render(false);
+        return false;
+      }
+      data.myPosts.unshift({
+        id: Date.now(),
+        name: title,
+        tag: fields.tag || '家常菜',
+        servings: parseInt(fields.servings, 10) || 2,
+        status: 'PENDING',
+        statusLabel: '待审核',
+        time: '20 分钟',
+        submittedAt: '12-06',
+        rejectReason: ''
+      });
+      data.publishView.title = '';
+      data.publishView.error = '';
+      data.publishView.tab = 'MINE';
+      this.toast('已提交《' + title + '》至内容管理员审核队列');
+      return true;
     }
   };
 

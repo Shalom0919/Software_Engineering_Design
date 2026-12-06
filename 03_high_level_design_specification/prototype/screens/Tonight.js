@@ -17,16 +17,17 @@
         if (!invStatus[i.name] || i.status === 'URGENT') invStatus[i.name] = i.status;
       });
 
-      const chipPool = ['巴氏鲜奶', '西兰花', '鸡蛋', '冻虾仁', '嫩豆腐', '五花肉'].filter(function (n) { return invNames[n]; });
+      const allActiveFridge = st.inventory.filter(function (i) { return i.status !== 'OVERDUE'; });
+      const chipPool = allActiveFridge.map(function (i) { return i.name; }).filter(function (v, idx, arr) { return arr.indexOf(v) === idx; });
+      const quickPool = chipPool.slice(0, 6);
       const picked = st.tonight.picked;
 
-      const chipsHtml = chipPool.map(function (name) {
+      const chipsHtml = quickPool.map(function (name) {
         const on = picked.indexOf(name) > -1;
         const stCode = invStatus[name];
-        const dis = !on && picked.length >= 3;
         const dotColor = stCode === 'URGENT' ? 'var(--urgent-dot)' : (stCode === 'NEAR' ? 'var(--near-dot)' : 'var(--fresh-dot)');
         return (
-          '<button type="button" class="pill" aria-pressed="' + (on ? 'true' : 'false') + '" aria-disabled="' + (dis ? 'true' : 'false') + '" data-action="chip-' + name + '">' +
+          '<button type="button" class="pill" aria-pressed="' + (on ? 'true' : 'false') + '" data-action="chip-' + name + '">' +
             (on ? '' : '<span class="badge-dot" style="background:' + dotColor + '" aria-hidden="true"></span>') +
             '<span>' + esc(name) + '</span>' +
           '</button>'
@@ -122,15 +123,18 @@
         '<header class="screen-header">' +
           '<div>' +
             '<h1 class="screen-title">今晚吃什么</h1>' +
-            '<p class="screen-sub">已滤忌口：' + esc(st.user.allergies.join('、') || '无') + ' · 优先消耗临期</p>' +
+            '<p class="screen-sub tabular">在库 ' + allActiveFridge.length + ' 件 · 已滤忌口：' + esc(st.user.allergies.join('、') || '无') + '</p>' +
           '</div>' +
-          (picked.length ? '<button type="button" class="header-text-btn" data-action="clearChips">清空(' + picked.length + ')</button>' : '') +
+          '<button type="button" class="header-pill-link" data-action="openPicker">从冰箱选(' + allActiveFridge.length + ')</button>' +
         '</header>' +
 
         '<main class="screen-scroll has-dock" id="main">' +
           '<section class="section-stack" style="gap:8px" aria-label="指定优先消耗食材">' +
-            '<div class="peeking-scroller" role="group" aria-label="点选最多 3 样优先用掉的食材">' + chipsHtml + '</div>' +
-            (picked.length >= 3 ? '<p data-live style="font-size:var(--text-micro);color:var(--near-fg);font-weight:500">已选满 3 样优先食材</p>' : '') +
+            '<div class="section-heading-row">' +
+              '<span style="font-size:var(--text-micro);color:var(--text-secondary)">不限数量多选冰箱食材</span>' +
+              (picked.length ? '<button type="button" class="header-text-btn" style="min-height:24px;font-size:var(--text-micro)" data-action="clearChips">清空(' + picked.length + ')</button>' : '') +
+            '</div>' +
+            '<div class="peeking-scroller" role="group" aria-label="点选优先用掉的冰箱食材">' + chipsHtml + '</div>' +
           '</section>' +
 
           '<a href="#AiChef" data-go="AiChef" class="ai-obsidian-bar">' +
@@ -143,9 +147,12 @@
           '</a>' +
 
           (relaxed && pool.length > 0
-            ? '<div class="callout callout-near" data-live>' +
-                I.icon('info', { size: 17, stroke: 2 }) +
-                '<p class="callout-body">已放宽至只缺 1–2 样主料的菜谱结果。</p>' +
+            ? '<div class="callout callout-near" data-live style="flex-direction:column;gap:8px">' +
+                '<div style="display:flex;align-items:center;gap:8px">' +
+                  I.icon('info', { size: 17, stroke: 2 }) +
+                  '<p class="callout-body">无单道菜同时含全部所选食材，已按命中数排序。</p>' +
+                '</div>' +
+                '<button type="button" class="btn btn-outline btn-sm btn-pill" style="align-self:flex-start" data-action="sendToAi">交给 AI 拆成 2～3 道菜组合 ›</button>' +
               '</div>'
             : '') +
 
@@ -157,20 +164,42 @@
           '</section>' +
         '</main>';
 
+      let overlay = '';
+      if (st.tonight.pickerOpen) {
+        overlay =
+          '<div class="overlay-backdrop">' +
+            '<button type="button" class="overlay-dismiss" data-close aria-label="关闭冰箱选材" data-action="closePicker"></button>' +
+            '<div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="tn-pick-title">' +
+              '<div class="sheet-grabber" aria-hidden="true"></div>' +
+              '<div style="display:flex;align-items:center;justify-content:space-between">' +
+                '<h2 id="tn-pick-title" style="font-size:1.125rem;font-weight:700">从冰箱全量选择（不限数量）</h2>' +
+                '<button type="button" class="icon-btn" aria-label="关闭" data-close data-action="closePicker">' + I.icon('x', { size: 18, stroke: 2 }) + '</button>' +
+              '</div>' +
+              '<div class="sheet-scroll" style="display:flex;flex-wrap:wrap;gap:8px;padding-block:4px">' +
+                chipPool.map(function (name) {
+                  const on = picked.indexOf(name) > -1;
+                  return '<button type="button" class="pill" aria-pressed="' + (on ? 'true' : 'false') + '" data-action="chip-' + name + '">' + esc(name) + '</button>';
+                }).join('') +
+              '</div>' +
+              '<button type="button" class="btn btn-lg btn-primary btn-pill" style="width:100%" data-action="closePicker" data-autofocus>完成选择（已选 ' + picked.length + ' 样）</button>' +
+            '</div>' +
+          '</div>';
+      }
+
       const actions = {
-        clearChips: function () { Store.clearTonightChips(); }
+        clearChips: function () { Store.clearTonightChips(); },
+        openPicker: function () { st.tonight.pickerOpen = true; FC.App.render(false); },
+        closePicker: function () { st.tonight.pickerOpen = false; FC.App.render(false); },
+        sendToAi: function () { Store.sendPickedToAi(); }
       };
       chipPool.forEach(function (name) {
-        actions['chip-' + name] = function () {
-          if (picked.indexOf(name) === -1 && picked.length >= 3) return;
-          Store.toggleTonightChip(name);
-        };
+        actions['chip-' + name] = function () { Store.toggleTonightChip(name); };
       });
       st.recipes.forEach(function (r) {
         actions['open-' + r.id] = function (el, e) { e.preventDefault(); Store.openRecipe(r.id); };
       });
 
-      return { view: view, actions: actions };
+      return { view: view, overlay: overlay, actions: actions };
     }
   };
 })(window);

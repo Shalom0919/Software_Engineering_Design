@@ -57,14 +57,14 @@
         const over = c.pct > 20;
         const barW = Math.min(100, c.pct * 2.5);
         return (
-          '<div class="waste-row">' +
+          '<button type="button" class="waste-row" data-action="drillCat-' + c.code + '">' +
             '<span style="font-weight:500">' + esc(c.name) + '</span>' +
             '<div class="waste-track">' +
               '<div class="waste-fill" style="width:' + barW + '%;background:' + (over ? 'var(--urgent-dot)' : 'var(--fresh-dot)') + '"></div>' +
               '<div class="waste-threshold" title="20% 减量建议阈值线"></div>' +
             '</div>' +
             '<span class="tabular" style="text-align:end;font-weight:' + (over ? '700' : '500') + ';color:' + (over ? 'var(--danger-text)' : 'var(--text-secondary)') + '">' + c.pct + '%</span>' +
-          '</div>'
+          '</button>'
         );
       }).join('');
 
@@ -116,19 +116,19 @@
             '</section>' +
 
             '<section class="kpi-grid" aria-label="收支与损耗指标">' +
-              '<div class="kpi-tile">' +
-                '<span style="font-size:var(--text-micro);color:var(--text-secondary)">家庭总花销</span>' +
+              '<button type="button" class="kpi-tile" data-action="openDaily">' +
+                '<span style="font-size:var(--text-micro);color:var(--text-secondary)">家庭总花销（按日明细 ›）</span>' +
                 '<strong class="tabular" style="font-size:1.125rem;font-weight:700">¥' + d.totalSpend.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</strong>' +
-              '</div>' +
+              '</button>' +
               '<div class="kpi-tile">' +
                 '<span style="font-size:var(--text-micro);color:var(--text-secondary)">入库食品支出</span>' +
                 '<strong class="tabular" style="font-size:1.125rem;font-weight:700">¥' + d.foodSpend.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</strong>' +
                 '<span class="tabular" style="font-size:var(--text-micro);color:var(--text-secondary)">占比 ' + d.foodShare + '</span>' +
               '</div>' +
-              '<div class="kpi-tile">' +
-                '<span style="font-size:var(--text-micro);color:var(--text-secondary)">日用品支出</span>' +
+              '<button type="button" class="kpi-tile" data-action="openNonFood">' +
+                '<span style="font-size:var(--text-micro);color:var(--text-secondary)">日用品支出（看明细 ›）</span>' +
                 '<strong class="tabular" style="font-size:1.125rem;font-weight:700">¥' + d.nonFoodSpend.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</strong>' +
-              '</div>' +
+              '</button>' +
               '<div class="kpi-tile">' +
                 '<span style="font-size:var(--text-micro);color:var(--text-secondary)">过期浪费金额</span>' +
                 '<strong class="tabular" style="font-size:1.125rem;font-weight:700;color:var(--danger-text)">¥' + d.wasteSpend.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</strong>' +
@@ -136,10 +136,12 @@
               '</div>' +
             '</section>' +
 
+            '<p style="font-size:var(--text-micro);color:var(--text-secondary);margin-top:-10px">口径说明：金额浪费率按自然月核算；含上月结转过期食材时可能超过 100%（R3）。</p>' +
+
             '<section class="section-stack" style="gap:10px" aria-label="各品类浪费比例">' +
               '<div class="section-heading-row">' +
                 '<h2 class="section-heading" style="color:var(--text-primary)">各品类浪费比例</h2>' +
-                '<span style="font-size:var(--text-micro);color:var(--text-secondary)">虚线为 20% 预警线</span>' +
+                '<span style="font-size:var(--text-micro);color:var(--text-secondary)">点击可看明细 · 虚线 20%</span>' +
               '</div>' +
               catsHtml +
             '</section>' +
@@ -151,16 +153,77 @@
           '</div>' +
         '</main>';
 
+      let overlay = '';
+      if (rpt.drillType === 'DAILY') {
+        overlay =
+          '<div class="overlay-backdrop">' +
+            '<button type="button" class="overlay-dismiss" data-close aria-label="关闭按日明细" data-action="closeDrill"></button>' +
+            '<div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="rpt-daily-title">' +
+              '<div class="sheet-grabber" aria-hidden="true"></div>' +
+              '<div style="display:flex;align-items:center;justify-content:space-between"><h2 id="rpt-daily-title" style="font-size:1.125rem;font-weight:700">按日总消费对照（食品 + 日用）</h2><button type="button" class="icon-btn" aria-label="关闭" data-close data-action="closeDrill">' + I.icon('x', { size: 18, stroke: 2 }) + '</button></div>' +
+              '<div class="sheet-scroll">' +
+                rpt.dailyLedger.map(function (row) {
+                  return '<div class="surface-inset" style="padding:10px 12px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+                    '<div><p class="tabular" style="font-size:var(--text-ui);font-weight:600">' + esc(row.date) + '</p><p style="font-size:var(--text-micro);color:var(--text-secondary)">' + esc(row.note) + '</p></div>' +
+                    '<div class="tabular" style="text-align:end;font-size:var(--text-micro)"><p style="font-weight:700;color:var(--text-primary)">食品 ¥' + row.food.toFixed(2) + '</p><p style="color:var(--text-secondary)">日用 ¥' + row.nonFood.toFixed(2) + '</p></div>' +
+                  '</div>';
+                }).join('') +
+              '</div>' +
+            '</div>' +
+          '</div>';
+      } else if (rpt.drillType === 'NON_FOOD') {
+        overlay =
+          '<div class="overlay-backdrop">' +
+            '<button type="button" class="overlay-dismiss" data-close aria-label="关闭日用品明细" data-action="closeDrill"></button>' +
+            '<div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="rpt-non-title">' +
+              '<div class="sheet-grabber" aria-hidden="true"></div>' +
+              '<div style="display:flex;align-items:center;justify-content:space-between"><h2 id="rpt-non-title" style="font-size:1.125rem;font-weight:700">预录入归档日用品流水</h2><button type="button" class="icon-btn" aria-label="关闭" data-close data-action="closeDrill">' + I.icon('x', { size: 18, stroke: 2 }) + '</button></div>' +
+              '<div class="sheet-scroll">' +
+                rpt.nonFoodItems.map(function (row) {
+                  return '<div class="surface-inset" style="padding:10px 12px;border-radius:14px;display:flex;justify-content:space-between;align-items:center">' +
+                    '<div><p style="font-size:var(--text-ui);font-weight:600">' + esc(row.name) + '</p><p class="tabular" style="font-size:var(--text-micro);color:var(--text-secondary)">' + esc(row.date) + ' · ' + esc(row.src) + '</p></div>' +
+                    '<strong class="tabular" style="font-size:var(--text-ui)">¥' + row.price.toFixed(2) + '</strong>' +
+                  '</div>';
+                }).join('') +
+              '</div>' +
+            '</div>' +
+          '</div>';
+      } else if (rpt.drillType === 'CAT' && rpt.catDetails[rpt.drillCatCode]) {
+        const cd = rpt.catDetails[rpt.drillCatCode];
+        overlay =
+          '<div class="overlay-backdrop">' +
+            '<button type="button" class="overlay-dismiss" data-close aria-label="关闭品类下钻" data-action="closeDrill"></button>' +
+            '<div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="rpt-cat-title">' +
+              '<div class="sheet-grabber" aria-hidden="true"></div>' +
+              '<div style="display:flex;align-items:center;justify-content:space-between"><h2 id="rpt-cat-title" style="font-size:1.125rem;font-weight:700">' + esc(cd.name) + '品类损耗明细</h2><button type="button" class="icon-btn" aria-label="关闭" data-close data-action="closeDrill">' + I.icon('x', { size: 18, stroke: 2 }) + '</button></div>' +
+              '<div class="kpi-grid">' +
+                '<div class="kpi-tile"><span style="font-size:var(--text-micro);color:var(--text-secondary)">本月购入</span><strong class="tabular" style="font-size:1.0625rem">¥' + cd.buy.toFixed(2) + '</strong></div>' +
+                '<div class="kpi-tile"><span style="font-size:var(--text-micro);color:var(--text-secondary)">过期折算</span><strong class="tabular" style="font-size:1.0625rem;color:var(--danger-text)">¥' + cd.waste.toFixed(2) + '（' + cd.pct + '%）</strong></div>' +
+              '</div>' +
+              '<div class="surface-inset" style="padding:12px 14px;border-radius:14px">' +
+                '<p style="font-size:var(--text-micro);color:var(--text-secondary);margin-bottom:6px">高频过期单品</p>' +
+                '<p style="font-size:var(--text-ui);font-weight:600">' + esc(cd.topItems.join(' · ')) + '</p>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+      }
+
       const actions = {
         toNov: function () { Store.setReportMonth('NOV'); },
-        toDec: function () { Store.setReportMonth('DEC'); }
+        toDec: function () { Store.setReportMonth('DEC'); },
+        openDaily: function () { rpt.drillType = 'DAILY'; FC.App.render(false); },
+        openNonFood: function () { rpt.drillType = 'NON_FOOD'; FC.App.render(false); },
+        closeDrill: function () { rpt.drillType = null; rpt.drillCatCode = null; FC.App.render(false); }
       };
       ['VEG', 'DAIRY'].forEach(function (code) {
         actions['app-' + code] = function () { Store.setAdviceStatus(code, 'APPLIED'); };
         actions['ign-' + code] = function () { Store.setAdviceStatus(code, 'IGNORED'); };
       });
+      d.cats.forEach(function (c) {
+        actions['drillCat-' + c.code] = function () { rpt.drillType = 'CAT'; rpt.drillCatCode = c.code; FC.App.render(false); };
+      });
 
-      return { view: view, actions: actions };
+      return { view: view, overlay: overlay, actions: actions };
     }
   };
 })(window);

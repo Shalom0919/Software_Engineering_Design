@@ -1,0 +1,83 @@
+@startuml
+!include style.iuml
+scale 2400 width
+left to right direction
+skinparam packageStyle rectangle
+skinparam nodesep 26
+skinparam ranksep 38
+skinparam linetype ortho
+
+package "ledger 模块" as p_ledg {
+  class LedgerController {
+    提供消费账单与按日明细查询入口
+  }
+  interface LedgerService {
+    食品与日用双轨记账及按月汇总接口
+  }
+  class ExpenseRecord {
+    双轨消费账单与归属日期金额实体
+  }
+  LedgerController --> LedgerService
+  LedgerService ..> ExpenseRecord
+}
+
+package "report 模块" as p_rpt {
+  class ReportController {
+    处理月报快照、归档查询与建议采纳
+  }
+  interface ReportService {
+    月度消费损耗核算与减量建议生成
+  }
+  class MonthlyReport {
+    自然月消费、浪费率与综合得分实体
+  }
+  class ReduceAdvice {
+    超标品类减量系数与采纳状态实体
+  }
+  ReportController --> ReportService
+  ReportService ..> MonthlyReport
+  ReportService ..> ReduceAdvice
+  MonthlyReport "1" -- "0..*" ReduceAdvice
+}
+
+package "community 模块" as p_comm {
+  class CommunityController {
+    处理收藏、投稿、举报与内容审核
+  }
+  interface CommunityService {
+    收藏快照管理、投稿审核与举报处置
+  }
+  class RecipeFavorite {
+    公开菜谱与 AI 菜品独立快照收藏实体
+  }
+  class ReportTicket {
+    社区违规举报工单与处理结论实体
+  }
+  CommunityController --> CommunityService
+  CommunityService ..> RecipeFavorite
+  CommunityService ..> ReportTicket
+}
+
+package "跨模块协作接口" as p_ext {
+  interface InventoryService <<inventory>> {
+    查询当月食材消耗与丢弃流转流水
+  }
+  interface RecipeService <<recipe>> {
+    更新菜谱发布、驳回与下架状态
+  }
+  interface AiChefService <<aichef>> {
+    读取 AI 菜品内容以生成收藏快照
+  }
+  interface NotifyService <<notify>> {
+    向作者推送审核与举报处理站内通知
+  }
+}
+
+ReportService --> LedgerService
+ReportService --> InventoryService
+CommunityService --> RecipeService
+CommunityService --> AiChefService
+CommunityService --> NotifyService
+p_ledg -[hidden]down-> p_rpt
+p_rpt -[hidden]down-> p_comm
+@enduml

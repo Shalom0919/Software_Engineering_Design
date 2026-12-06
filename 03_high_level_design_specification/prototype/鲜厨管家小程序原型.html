@@ -2011,6 +2011,121 @@ main[tabindex="-1"]:focus {
   opacity: 0.75;
 }
 
+/* Interactive KPI & Drill-down Rows */
+button.kpi-tile {
+  border: 0;
+  text-align: start;
+  cursor: pointer;
+  color: inherit;
+  transition: background var(--dur-fast) var(--ease-std), transform var(--dur-fast) var(--ease-std);
+}
+
+button.kpi-tile:hover {
+  background: var(--bg-hover);
+}
+
+button.kpi-tile:active {
+  transform: scale(0.985);
+}
+
+button.waste-row {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 5px 4px;
+  border-radius: 10px;
+  text-align: start;
+  color: inherit;
+  cursor: pointer;
+}
+
+button.waste-row:hover {
+  background: var(--bg-hover);
+}
+
+/* Seasoning 3-Cell Battery Gauge */
+.bat-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bat {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2.5px 3.5px;
+  border: 1.5px solid var(--border-strong, var(--text-tertiary));
+  border-radius: 5px;
+  background: var(--bg-elevated);
+}
+
+.bat-cell {
+  width: 8px;
+  height: 11px;
+  border-radius: 2px;
+  background: var(--bg-surface);
+}
+
+.bat-cap {
+  width: 2.5px;
+  height: 6px;
+  border-radius: 0 2px 2px 0;
+  background: var(--border-strong, var(--text-tertiary));
+  margin-inline-start: -1px;
+}
+
+/* Compact Inline Stepper (Header / Shopping Row) */
+.stepper-compact {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+}
+
+.stepper-compact-btn {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.stepper-compact-btn:hover {
+  background: var(--bg-hover);
+}
+
+.stepper-compact-val {
+  min-width: 38px;
+  text-align: center;
+  font-size: var(--text-caption);
+  font-weight: 700;
+}
+
+.text-area {
+  width: 100%;
+  min-height: 76px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: var(--text-ui);
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.text-area:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 1px;
+}
+
 /* Screenshot Capture Cleanliness */
 body.shot *,
 body.shot *::before,
@@ -2217,12 +2332,18 @@ body.shot *::after {
 
 body.shot {
   background: var(--bg-canvas);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
 }
 
 body.shot .studio {
   min-height: 0;
   padding: 0;
+  margin: 0;
   gap: 0;
+  justify-content: flex-start;
+  align-items: flex-start;
 }
 
 body.shot .studio-side,
@@ -2230,15 +2351,25 @@ body.shot .skip-link {
   display: none;
 }
 
+body.shot .device-stage,
 body.shot .device-bezel {
+  width: 375px;
+  max-width: 375px;
   padding: 0;
+  margin: 0;
   border-radius: 0;
   background: none;
   box-shadow: none;
 }
 
 body.shot #phone {
-  width: 375px;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  max-width: 375px;
+  height: 100vh;
+  max-height: 812px;
   border-radius: 0;
 }
 
@@ -2536,6 +2667,7 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
     return {
       user: {
         nickname: '小鲜',
+        username: 'freshchef_demo',
         people: 2,
         allergies: ['香菜', '花生'],
         remindTime: '09:00',
@@ -2555,6 +2687,7 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
       },
       fridge: {
         zone: 'ALL',
+        query: '',
         selectedId: null,
         useQty: 1,
         priceInput: '',
@@ -2569,7 +2702,8 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
         { id: 6, name: '五花肉', cat: 'MEAT', zone: 'FREEZER', qty: 500, unit: '克', due: '01-12', status: 'NORMAL', daysLeft: 40, price: 28.00 },
         { id: 7, name: '速冻水饺', cat: 'STAPLE', zone: 'FREEZER', qty: 1, unit: '袋', due: '02-01', status: 'NORMAL', daysLeft: 60, price: 22.90 },
         { id: 8, name: '大米', cat: 'STAPLE', zone: 'AMBIENT', qty: 5, unit: '千克', due: '04-02', status: 'NORMAL', daysLeft: 120, price: 0 },
-        { id: 9, name: '生抽', cat: 'SEASONING', zone: 'AMBIENT', qty: 1, unit: '瓶', due: '08-20', status: 'NORMAL', daysLeft: 260, price: 9.90 },
+        { id: 9, name: '生抽', cat: 'SEASONING', zone: 'AMBIENT', qty: 1, unit: '瓶', due: '08-20', status: 'NORMAL', daysLeft: 260, price: 9.90, seasoningLevel: 2, lastCheckedDays: 18 },
+        { id: 12, name: '料酒', cat: 'SEASONING', zone: 'AMBIENT', qty: 1, unit: '瓶', due: '09-15', status: 'NORMAL', daysLeft: 286, price: 7.50, seasoningLevel: 1, lastCheckedDays: 21 },
         { id: 10, name: '番茄', cat: 'VEGETABLE', zone: 'FRIDGE', qty: 2, unit: '个', due: '12-01', status: 'OVERDUE', daysLeft: -2, price: 5.20 },
         { id: 11, name: '原味酸奶', cat: 'EGG_DAIRY', zone: 'FRIDGE', qty: 1, unit: '杯', due: '12-02', status: 'OVERDUE', daysLeft: -1, price: 3.50 }
       ],
@@ -2590,19 +2724,20 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
         filteredCount: 2,
         orderTotal: 74.00,
         totalChecked: false,
+        editingId: null,
         done: false,
         lastConfirm: null,
         items: [
           { id: 1, name: '五花肉', cat: 'MEAT', qty: 500, unit: '克', price: 28.00, type: 'FOOD', review: false, zone: 'FREEZER', shelfDays: 90, meta: '肉类 · 冷冻 · 默认保质期 90 天' },
           { id: 2, name: '番茄', cat: 'VEGETABLE', qty: 4, unit: '个', price: 9.60, type: 'FOOD', review: false, zone: 'FRIDGE', shelfDays: 5, meta: '蔬菜 · 冷藏 · 默认保质期 5 天' },
-          { id: 3, name: '有机罗马生菜', cat: 'VEGETABLE', qty: 1, unit: '颗', price: 4.20, type: 'FOOD', review: true, zone: 'FRIDGE', shelfDays: null, meta: '品类待确认 · 无默认保质期' },
+          { id: 3, name: '有机罗马生菜', cat: 'VEGETABLE', qty: 1, unit: '颗', price: 4.20, type: 'FOOD', review: true, zone: 'FRIDGE', shelfDays: null, meta: '未命中标准字典，请编辑核对品类与保质期' },
           { id: 4, name: '抽纸', cat: 'HOUSEHOLD', qty: 3, unit: '包', price: 15.90, type: 'NON_FOOD', review: false, zone: null, shelfDays: null, meta: '日用百货' },
           { id: 5, name: '洗洁精', cat: 'HOUSEHOLD', qty: 1, unit: '瓶', price: 12.50, type: 'NON_FOOD', review: false, zone: null, shelfDays: null, meta: '日用百货' }
         ]
       },
       tonight: {
         picked: [],
-        triedOverLimit: false
+        pickerOpen: false
       },
       selectedRecipeId: 1,
       recipes: [
@@ -2764,6 +2899,10 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
         degraded: false,
         deductDishId: null,
         historyOpen: false,
+        pickerOpen: false,
+        selectedInputs: ['巴氏鲜奶', '西兰花', '鸡蛋', '冻虾仁'],
+        extraInputs: [],
+        maxTime: 20,
         batches: [
           [
             {
@@ -2816,11 +2955,30 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
         publishOpen: false
       },
       favorites: [
-        { key: 'RECIPE:1', type: 'RECIPE', id: 1, name: '西兰花炒虾仁', meta: '官方菜谱 · 15 分钟', art: 'broccoli_shrimp' }
+        { key: 'RECIPE:1', type: 'RECIPE', id: 1, name: '西兰花炒虾仁', meta: '官方菜谱 · 15 分钟', art: 'broccoli_shrimp', offline: false },
+        { key: 'AI_DISH:ai-1', type: 'AI_DISH', id: 'ai-1', name: '奶香西兰花虾仁', meta: 'AI 创意菜谱独立快照 · 20 分钟', art: 'creamy_shrimp', offline: false },
+        { key: 'RECIPE:99', type: 'RECIPE', id: 99, name: '网红脆皮五花肉', meta: '用户投稿 · 因内容违规已下架', art: 'braised_pork', offline: true }
       ],
       myPosts: [
-        { id: 201, name: '番茄鸡蛋疙瘩汤', status: 'PENDING', statusLabel: '待审核', time: '15 分钟', submittedAt: '12-02' }
+        { id: 201, name: '番茄鸡蛋疙瘩汤', tag: '汤羹', servings: 2, status: 'PENDING', statusLabel: '待审核', time: '15 分钟', submittedAt: '12-02', rejectReason: '' },
+        { id: 202, name: '西兰花豆腐汤', tag: '素菜', servings: 2, status: 'PUBLISHED', statusLabel: '已发布', time: '15 分钟', submittedAt: '11-26', rejectReason: '' },
+        { id: 203, name: '快手秘制拌面', tag: '快手菜', servings: 2, status: 'REJECTED', statusLabel: '已驳回', time: '10 分钟', submittedAt: '11-20', rejectReason: '步骤过于简略，请补充调料用量与关键火候说明。' }
       ],
+      favoritesView: {
+        tab: 'FAV'
+      },
+      publishView: {
+        tab: 'NEW',
+        title: '',
+        tag: '家常菜',
+        servings: '2',
+        ingredients: '红薯粉条 150 克\n猪肉末 100 克\n生抽 适量',
+        steps: '1. 粉条温水泡软剪段；\n2. 炒香肉末淋生抽，加水下粉条煮至收汁。',
+        error: ''
+      },
+      securityView: {
+        error: ''
+      },
       freshnessTips: [
         { id: 1, name: '西兰花', tip: '用保鲜袋装好竖放冷藏，3–5 天内吃完；焯水后可冷冻 1 个月。' },
         { id: 2, name: '巴氏鲜奶', tip: '开封后放冷藏内层并在 2 天内喝完，不要长期置于门架或常温放置。' },
@@ -2831,6 +2989,26 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
       },
       report: {
         month: 'NOV',
+        drillType: null,
+        drillCatCode: null,
+        dailyLedger: [
+          { date: '11-28', food: 68.50, nonFood: 28.40, note: '生鲜订单（双轨分流）' },
+          { date: '11-24', food: 42.00, nonFood: 0.00, note: '菜市场手动入库' },
+          { date: '11-19', food: 95.60, nonFood: 45.00, note: '超市购物小票识别' },
+          { date: '11-12', food: 54.20, nonFood: 15.90, note: '生鲜订单（含抽纸）' }
+        ],
+        nonFoodItems: [
+          { date: '11-28', name: '抽纸 3 包', price: 15.90, src: '生鲜订单过滤' },
+          { date: '11-28', name: '洗洁精 1 瓶', price: 12.50, src: '生鲜订单过滤' },
+          { date: '11-19', name: '保鲜袋 + 厨房湿巾', price: 45.00, src: '购物小票过滤' },
+          { date: '11-12', name: '垃圾袋 2 卷', price: 15.90, src: '生鲜订单过滤' }
+        ],
+        catDetails: {
+          VEG: { name: '蔬菜', buy: 620.00, waste: 161.20, pct: 26, topItems: ['菠菜（过期 3 次）', '有机生菜（过期 2 次）'] },
+          DAIRY: { name: '蛋奶', buy: 540.00, waste: 124.20, pct: 23, topItems: ['原味酸奶（过期 3 次）', '巴氏鲜奶（过期 1 次）'] },
+          FRUIT: { name: '水果', buy: 480.00, waste: 57.60, pct: 12, topItems: ['草莓（过期 2 次）'] },
+          MEAT: { name: '肉类', buy: 760.00, waste: 60.80, pct: 8, topItems: ['冷鲜鸡胸肉（过期 1 次）'] }
+        },
         nov: {
           title: '11 月 · 已归档',
           note: '11 月已于 12 月 1 日归档。之后补录的金额只改账单，不改这份月报。',
@@ -3144,22 +3322,21 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
     toggleTonightChip: function (name) {
       const p = data.tonight.picked;
       const idx = p.indexOf(name);
-      if (idx > -1) {
-        p.splice(idx, 1);
-        data.tonight.triedOverLimit = false;
-      } else if (p.length < 3) {
-        p.push(name);
-        data.tonight.triedOverLimit = false;
-      } else {
-        data.tonight.triedOverLimit = true;
-      }
+      if (idx > -1) p.splice(idx, 1);
+      else p.push(name);
       FC.App.render(false);
     },
 
     clearTonightChips: function () {
       data.tonight.picked = [];
-      data.tonight.triedOverLimit = false;
       FC.App.render(false);
+    },
+
+    sendPickedToAi: function () {
+      if (data.tonight.picked.length > 0) {
+        data.aiChef.selectedInputs = data.tonight.picked.slice();
+      }
+      FC.App.go('AiChef', true);
     },
 
     openRecipe: function (id) {
@@ -3398,6 +3575,166 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
     grantPushQuota: function () {
       data.user.pushQuota += 1;
       this.toast('授权成功，剩余微信提醒 ' + data.user.pushQuota + ' 次');
+    },
+
+    // ---- Seasoning, PreEntry Edit/Delete, AiChef Inputs, Shopping Stepper & Subpages ----
+    setSeasoningLevel: function (id, level) {
+      const it = data.inventory.find(function (x) { return x.id === id; });
+      if (!it) return;
+      const labels = ['已用完', '快没了', '约剩一半', '充足'];
+      const snapshot = JSON.parse(JSON.stringify({ inventory: data.inventory, dec: data.report.dec }));
+      it.lastCheckedDays = 0;
+      if (level === 0) {
+        data.inventory = data.inventory.filter(function (x) { return x.id !== id; });
+        data.ui.undoMsg = it.name + '已标记用完，可一键补货';
+      } else {
+        it.seasoningLevel = level;
+        data.ui.undoMsg = it.name + '余量已更新为「' + labels[level] + '」';
+      }
+      data.fridge.selectedId = null;
+      data.fridge.undo = snapshot;
+      FC.App.render(false);
+    },
+
+    deletePreEntryItem: function (id) {
+      data.preEntry.items = data.preEntry.items.filter(function (x) { return x.id !== id; });
+      this.toast('已删除该预录入条目');
+    },
+
+    savePreEntryEdit: function (id, fields) {
+      const it = data.preEntry.items.find(function (x) { return x.id === id; });
+      if (!it) return;
+      it.name = (fields.name || it.name).trim();
+      it.cat = fields.cat || it.cat;
+      const q = parseFloat(fields.qty);
+      if (!isNaN(q) && q > 0) it.qty = q;
+      if (fields.unit) it.unit = fields.unit;
+      const p = parseFloat(fields.price);
+      if (!isNaN(p) && p >= 0) it.price = p;
+      it.zone = fields.zone || it.zone;
+      const s = parseInt(fields.shelfDays, 10);
+      if (!isNaN(s) && s > 0) it.shelfDays = s;
+      it.review = false;
+      const catObj = CATEGORIES.find(function (c) { return c.code === it.cat; });
+      const zObj = ZONES[it.zone] || ZONES.FRIDGE;
+      it.meta = (catObj ? catObj.label : '食材') + ' · ' + zObj.label + ' · 保质期 ' + (it.shelfDays || 5) + ' 天（已复核）';
+      data.preEntry.editingId = null;
+      this.toast('已更新「' + it.name + '」');
+    },
+
+    toggleAiInput: function (name) {
+      const arr = data.aiChef.selectedInputs;
+      const idx = arr.indexOf(name);
+      if (idx > -1) arr.splice(idx, 1);
+      else arr.push(name);
+      FC.App.render(false);
+    },
+
+    addAiExtra: function (raw) {
+      const v = (raw || '').trim();
+      if (!v) return;
+      if (data.aiChef.extraInputs.indexOf(v) === -1) data.aiChef.extraInputs.push(v);
+      this.toast('已加入临时食材：' + v);
+    },
+
+    removeAiExtra: function (name) {
+      data.aiChef.extraInputs = data.aiChef.extraInputs.filter(function (x) { return x !== name; });
+      FC.App.render(false);
+    },
+
+    stepShoppingQty: function (id, delta) {
+      const it = data.shopping.items.find(function (x) { return x.id === id; });
+      if (!it) return;
+      const step = it.qty >= 50 ? 50 : 1;
+      it.qty = Math.max(step, +(it.qty + delta * step).toFixed(1));
+      FC.App.render(false);
+    },
+
+    removeShoppingItem: function (id) {
+      const it = data.shopping.items.find(function (x) { return x.id === id; });
+      data.shopping.items = data.shopping.items.filter(function (x) { return x.id !== id; });
+      this.toast(it ? '已移除 ' + it.name : '已移除采购条目');
+    },
+
+    removeFavorite: function (key) {
+      data.favorites = data.favorites.filter(function (f) { return f.key !== key; });
+      this.toast('已取消收藏');
+    },
+
+    deleteAiHistory: function (idx) {
+      data.aiChef.history.splice(idx, 1);
+      this.toast('已删除该条 AI 历史（不影响已收藏菜品快照）');
+    },
+
+    savePreferences: function (fields) {
+      const nick = (fields.nickname || '').trim();
+      if (nick.length < 2 || nick.length > 12) {
+        this.toast('昵称长度需为 2 至 12 字');
+        return false;
+      }
+      data.user.nickname = nick;
+      data.user.remindTime = fields.remindTime || data.user.remindTime;
+      data.user.allergies = fields.allergies || [];
+      this.toast('已保存居家人数与饮食偏好');
+      return true;
+    },
+
+    toggleWechatBind: function () {
+      if (data.user.wechatBound && !data.user.hasPassword) {
+        this.toast('请先设置登录密码后再解绑微信，避免无法登录');
+        return;
+      }
+      data.user.wechatBound = !data.user.wechatBound;
+      this.toast(data.user.wechatBound ? '已绑定微信快捷登录（已写入审计日志）' : '已解绑微信（已写入审计日志）');
+    },
+
+    savePassword: function (username, pwd) {
+      const u = (username || '').trim();
+      if (u.length < 4 || u.length > 16) {
+        data.securityView.error = '用户名需为 4 至 16 位字母、数字或下划线';
+        FC.App.render(false);
+        return false;
+      }
+      if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,20}$/.test(pwd || '')) {
+        data.securityView.error = '密码需 8 至 20 位且同时包含大写字母、小写字母与数字';
+        FC.App.render(false);
+        return false;
+      }
+      data.user.username = u;
+      data.user.hasPassword = true;
+      data.securityView.error = '';
+      this.toast('密码已更新，旧设备令牌已吊销并写入审计日志');
+      return true;
+    },
+
+    submitFullRecipe: function (fields) {
+      const title = (fields.title || '').trim();
+      if (title.length < 2 || title.length > 30) {
+        data.publishView.error = '菜谱标题需为 2 至 30 字';
+        FC.App.render(false);
+        return false;
+      }
+      if (!(fields.steps || '').trim()) {
+        data.publishView.error = '请填写分步做法说明';
+        FC.App.render(false);
+        return false;
+      }
+      data.myPosts.unshift({
+        id: Date.now(),
+        name: title,
+        tag: fields.tag || '家常菜',
+        servings: parseInt(fields.servings, 10) || 2,
+        status: 'PENDING',
+        statusLabel: '待审核',
+        time: '20 分钟',
+        submittedAt: '12-06',
+        rejectReason: ''
+      });
+      data.publishView.title = '';
+      data.publishView.error = '';
+      data.publishView.tab = 'MINE';
+      this.toast('已提交《' + title + '》至内容管理员审核队列');
+      return true;
     }
   };
 
@@ -3424,7 +3761,11 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
     { id: 'Shopping', label: '采购清单', group: '菜谱规划与采购清单', uc: 'UC-08' },
     { id: 'Discover', label: '发现', group: '发现、我的与月报', uc: 'UC-11a/11b' },
     { id: 'Me', label: '我的', group: '发现、我的与月报', uc: 'UC-02/06' },
-    { id: 'Report', label: '月度报告', group: '发现、我的与月报', uc: 'UC-10' }
+    { id: 'Report', label: '月度报告', group: '发现、我的与月报', uc: 'UC-10' },
+    { id: 'Preferences', label: '偏好设置', group: '设置与社区子页', uc: 'UC-02' },
+    { id: 'Security', label: '账号安全', group: '设置与社区子页', uc: 'UC-01' },
+    { id: 'Favorites', label: '收藏与AI历史', group: '设置与社区子页', uc: 'UC-09/11b' },
+    { id: 'Publish', label: '发布菜谱', group: '设置与社区子页', uc: 'UC-11b' }
   ];
 
   const TABS = [
@@ -3513,6 +3854,13 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
     handlers: {},
 
     init: function () {
+      const qs = new URLSearchParams(global.location.search || '');
+      if (qs.get('shot') === '1') {
+        document.body.classList.add('shot');
+      }
+      if (qs.get('theme') === 'dark') {
+        this.setTheme('dark');
+      }
       this.renderStudioNav();
       this.bindGlobalEvents();
       const hash = (global.location.hash || '').replace('#', '');
@@ -3968,16 +4316,49 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
     return '剩\u00A0' + it.daysLeft + '\u00A0天';
   }
 
+  const SEASONING_META = [
+    { label: '已用完', color: 'var(--overdue-fg)', fill: 'var(--overdue-dot)' },
+    { label: '快没了', color: 'var(--urgent-fg)', fill: 'var(--urgent-dot)' },
+    { label: '约剩一半', color: 'var(--near-fg)', fill: 'var(--near-dot)' },
+    { label: '充足', color: 'var(--fresh-fg)', fill: 'var(--fresh-dot)' }
+  ];
+
+  function renderBattery(level) {
+    const lv = Math.max(0, Math.min(3, level == null ? 3 : level));
+    const m = SEASONING_META[lv];
+    return (
+      '<span class="bat-wrap" aria-label="余量' + m.label + '">' +
+        '<span style="display:inline-flex;align-items:center">' +
+          '<span class="bat">' +
+            '<span class="bat-cell" style="background:' + (lv >= 1 ? m.fill : 'var(--bg-surface)') + '"></span>' +
+            '<span class="bat-cell" style="background:' + (lv >= 2 ? m.fill : 'var(--bg-surface)') + '"></span>' +
+            '<span class="bat-cell" style="background:' + (lv >= 3 ? m.fill : 'var(--bg-surface)') + '"></span>' +
+          '</span>' +
+          '<span class="bat-cap"></span>' +
+        '</span>' +
+        '<span style="font-size:var(--text-micro);font-weight:700;color:' + m.color + ';min-width:44px;text-align:end">' + m.label + '</span>' +
+      '</span>'
+    );
+  }
+
   FC.Screens.Main = {
     render: function (st, Store) {
       const all = st.inventory;
       const activeZone = st.fridge.zone;
-      const inZone = all.filter(function (i) { return activeZone === 'ALL' || i.zone === activeZone; });
+      const kw = (st.fridge.query || '').trim().toLowerCase();
+      const inZone = all.filter(function (i) {
+        const zOk = activeZone === 'ALL'
+          || (activeZone === 'SEASONING' ? i.cat === 'SEASONING' : (activeZone === 'OVERDUE' ? i.status === 'OVERDUE' : i.zone === activeZone));
+        if (!zOk) return false;
+        return !kw || i.name.toLowerCase().indexOf(kw) > -1;
+      });
       const active = inZone
         .filter(function (i) { return i.status !== 'OVERDUE'; })
         .sort(function (a, b) { return STATUS_META[a.status].rank - STATUS_META[b.status].rank || a.daysLeft - b.daysLeft; });
       const overdue = inZone.filter(function (i) { return i.status === 'OVERDUE'; });
       const urgentAll = all.filter(function (i) { return i.status === 'URGENT'; });
+      const overdueAll = all.filter(function (i) { return i.status === 'OVERDUE'; });
+      const staleSeasonings = all.filter(function (i) { return i.cat === 'SEASONING' && (i.lastCheckedDays || 0) >= 14; });
 
       const pods = [
         { k: 'FRIDGE', name: '冷藏舱', temp: '4°C' },
@@ -4005,31 +4386,43 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
         ? '<a href="#Tonight" data-go="Tonight" class="urgent-strip">' +
             I.icon('alert', { size: 17, stroke: 2 }) +
             '<span class="tabular" style="flex:1;min-width:0;font-size:var(--text-caption);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
-              urgentAll.length + '&nbsp;件临期：' + esc(urgentAll.map(function (u) { return u.name; }).join('、')) +
+              urgentAll.length + '&nbsp;件临期（' + esc(urgentAll.map(function (u) { return u.name; }).join('、')) + '）' +
+              (overdueAll.length ? ' · ' + overdueAll.length + '&nbsp;件超期' : '') +
             '</span>' +
             '<span style="font-size:var(--text-micro);font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;gap:2px">去配菜' + I.icon('chevronRight', { size: 14, stroke: 2 }) + '</span>' +
           '</a>'
         : '';
 
+      const staleStrip = staleSeasonings.length > 0
+        ? '<div class="callout callout-near" style="padding:9px 12px;align-items:center">' +
+            I.icon('clock', { size: 16, stroke: 2 }) +
+            '<span style="flex:1;min-width:0;font-size:var(--text-micro);line-height:1.45">' +
+              '<strong>调料定期核查：</strong>' + esc(staleSeasonings.map(function (s) { return s.name; }).join('、')) + '已超 14 天未核对' +
+            '</span>' +
+            '<button type="button" class="btn btn-outline btn-sm btn-pill" style="flex:none" data-action="pod-SEASONING">去核对</button>' +
+          '</div>'
+        : '';
+
       const renderRow = function (it) {
         const m = STATUS_META[it.status];
         const zLabel = Store.ZONES[it.zone].label;
+        const isSeasoning = it.cat === 'SEASONING';
         const barW = it.status === 'NORMAL' ? Math.max(12, Math.min(48, Math.round(100 - Math.min(it.daysLeft, 90)))) : m.pct;
         return (
           '<button type="button" class="timeline-row" data-action="open-' + it.id + '">' +
             A.categoryIcon(it.cat) +
             '<div style="flex:1;min-width:0">' +
-              '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
                 '<span style="font-size:var(--text-body);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(it.name) + '</span>' +
-                '<span class="tabular" style="font-size:var(--text-caption);font-weight:700;color:' + m.color + ';white-space:nowrap">' + formatCountdown(it) + '</span>' +
+                (isSeasoning
+                  ? renderBattery(it.seasoningLevel)
+                  : '<span class="tabular" style="font-size:var(--text-caption);font-weight:700;color:' + m.color + ';white-space:nowrap">' + formatCountdown(it) + '</span>') +
               '</div>' +
               '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px">' +
                 '<span class="tabular" style="font-size:var(--text-micro);color:var(--text-secondary)">' + zLabel + ' · ' + it.qty + '&nbsp;' + esc(it.unit) + (it.price === 0 ? ' · 待补录金额' : '') + '</span>' +
-                '<span class="tabular" style="font-size:var(--text-micro);color:var(--text-tertiary)">' + esc(it.due) + '&nbsp;到期</span>' +
+                '<span class="tabular" style="font-size:var(--text-micro);color:var(--text-tertiary)">' + (isSeasoning ? (it.lastCheckedDays ? it.lastCheckedDays + ' 天前核对' : '今日已核对') : esc(it.due) + '&nbsp;到期') + '</span>' +
               '</div>' +
-              '<div class="fresh-bar-track" aria-hidden="true">' +
-                '<div class="fresh-bar-fill" style="width:' + barW + '%;background:' + m.bar + '"></div>' +
-              '</div>' +
+              (isSeasoning ? '' : '<div class="fresh-bar-track" aria-hidden="true"><div class="fresh-bar-fill" style="width:' + barW + '%;background:' + m.bar + '"></div></div>') +
             '</div>' +
           '</button>'
         );
@@ -4038,28 +4431,40 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
       const activeSection = active.length > 0
         ? '<div class="timeline-list">' + active.map(renderRow).join('') + '</div>'
         : '<div class="surface-inset card-pad" style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px 16px">' +
-            '<p style="font-size:var(--text-ui);font-weight:600">当前分区暂无在库食材</p>' +
-            '<p style="font-size:var(--text-caption);color:var(--text-secondary)">可手动录入或通过小票、账单快速导入。</p>' +
+            '<p style="font-size:var(--text-ui);font-weight:600">当前筛选暂无在库食材</p>' +
+            '<p style="font-size:var(--text-caption);color:var(--text-secondary)">可切换分区、清空搜索或立即录入新食材。</p>' +
             '<a href="#AddItem" data-go="AddItem" class="btn btn-primary btn-sm btn-pill">立即录入</a>' +
           '</div>';
 
       const overdueSection = overdue.length > 0
         ? '<section class="section-stack" aria-label="待清理">' +
-            '<div class="section-heading-row"><h2 class="section-heading">已超期 · 待清理</h2></div>' +
+            '<div class="section-heading-row"><h2 class="section-heading">待清理 · 已超期（' + overdue.length + '）</h2></div>' +
             '<div class="timeline-list">' + overdue.map(renderRow).join('') + '</div>' +
           '</section>'
         : '';
+
+      const filterPills = [
+        { k: 'ALL', label: '全部' },
+        { k: 'FRIDGE', label: '冷藏' },
+        { k: 'FREEZER', label: '冷冻' },
+        { k: 'AMBIENT', label: '常温' },
+        { k: 'SEASONING', label: '调料' },
+        { k: 'OVERDUE', label: '超期(' + overdueAll.length + ')' }
+      ].map(function (fp) {
+        return '<button type="button" class="pill" aria-pressed="' + (activeZone === fp.k ? 'true' : 'false') + '" data-action="pod-' + fp.k + '">' + fp.label + '</button>';
+      }).join('');
 
       const view =
         '<header class="screen-header">' +
           '<div>' +
             '<h1 class="screen-title">我的冰箱</h1>' +
-            '<p class="screen-sub tabular">居家&nbsp;' + st.user.people + '&nbsp;人 · 在库&nbsp;' + all.length + '&nbsp;件</p>' +
+            '<p class="screen-sub tabular">在库&nbsp;' + all.length + '&nbsp;件 · 提醒&nbsp;' + esc(st.user.remindTime) + '</p>' +
           '</div>' +
-          '<a href="#Me" data-go="Me" class="header-pill-link tabular">' +
-            I.icon('bell', { size: 14, stroke: 2 }) +
-            '<span>' + esc(st.user.remindTime) + '</span>' +
-          '</a>' +
+          '<div class="stepper-compact" role="group" aria-label="快速切换居家人数">' +
+            '<button type="button" class="stepper-compact-btn" aria-label="减少居家人数" data-action="lessPeople">' + I.icon('minus', { size: 14, stroke: 2 }) + '</button>' +
+            '<span class="stepper-compact-val tabular">' + st.user.people + '&nbsp;人</span>' +
+            '<button type="button" class="stepper-compact-btn" aria-label="增加居家人数" data-action="morePeople">' + I.icon('plus', { size: 14, stroke: 2 }) + '</button>' +
+          '</div>' +
         '</header>' +
 
         '<main class="screen-scroll ' + (st.ui.undoMsg ? 'has-undo' : 'has-dock') + '" id="main">' +
@@ -4072,14 +4477,24 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
             '<a class="qa-circle-link" href="#AddItem" data-go="AddItem"><span class="qa-circle-icon">' + I.icon('barcode', { size: 20, stroke: 1.9 }) + '</span><span>扫码入库</span></a>' +
           '</section>' +
 
-          '<section class="section-stack" aria-label="保鲜时间轴">' +
-            '<div class="section-heading-row">' +
-              '<h2 class="section-heading tabular">' + (activeZone === 'ALL' ? '全部在库' : Store.ZONES[activeZone].label + '在库') + ' · ' + active.length + '&nbsp;件</h2>' +
-              (activeZone !== 'ALL' ? '<button type="button" class="btn-ghost" style="border:0;min-height:32px;padding:0 8px;border-radius:8px;font-size:var(--text-micro);font-weight:600" data-action="pod-ALL">显示全部</button>' : '') +
-            '</div>' +
-            activeSection +
-          '</section>' +
+          '<label class="search-pill">' +
+            '<span style="color:var(--text-tertiary);display:grid;place-items:center">' + I.icon('search', { size: 16, stroke: 1.9 }) + '</span>' +
+            '<span class="sr-only">搜索冰箱食材</span>' +
+            '<input id="fridge-search" class="search-input" type="search" placeholder="搜食材或调料，点击条目更新余量" value="' + esc(st.fridge.query) + '" data-input="fridgeSearch">' +
+            (st.fridge.query ? '<button type="button" class="icon-btn" style="width:32px;height:32px" aria-label="清空搜索" data-action="clearFridgeSearch">' + I.icon('x', { size: 15, stroke: 2 }) + '</button>' : '') +
+          '</label>' +
+
+          '<div class="peeking-scroller" role="group" aria-label="按存放分区或专题筛选">' + filterPills + '</div>' +
+          staleStrip +
           overdueSection +
+          (activeZone !== 'OVERDUE'
+            ? '<section class="section-stack" aria-label="保鲜时间轴">' +
+                '<div class="section-heading-row">' +
+                  '<h2 class="section-heading tabular">' + (activeZone === 'ALL' ? '全部在库' : (activeZone === 'SEASONING' ? '常备调料' : Store.ZONES[activeZone].label + '在库')) + ' · ' + active.length + '&nbsp;件</h2>' +
+                '</div>' +
+                activeSection +
+              '</section>'
+            : '') +
         '</main>';
 
       // Action Sheet
@@ -4095,6 +4510,32 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
               '<button type="submit" class="btn btn-primary btn-sm">保存</button>' +
             '</form>'
           : '';
+
+        const isSeasoningSel = sel.cat === 'SEASONING';
+        const controlHtml = isSeasoningSel
+          ? '<div class="section-stack" style="gap:8px">' +
+              '<p style="font-size:var(--text-caption);color:var(--text-secondary)">点击四档余量格一键更新常备调料余量：</p>' +
+              '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">' +
+                [3, 2, 1, 0].map(function (lv) {
+                  return '<button type="button" class="btn ' + (sel.seasoningLevel === lv ? 'btn-primary' : 'btn-secondary') + ' btn-sm" data-action="sLv-' + lv + '">' + SEASONING_META[lv].label + '</button>';
+                }).join('') +
+              '</div>' +
+              '<button type="button" class="btn btn-outline btn-pill" style="width:100%" data-action="addSeasoningShop">缺料了，加入采购清单</button>' +
+            '</div>'
+          : '<div class="surface-inset" style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:14px">' +
+              '<span style="font-size:var(--text-ui);font-weight:500">本次扣减</span>' +
+              '<div class="stepper">' +
+                '<button type="button" class="stepper-btn" aria-label="减少扣减数量" data-action="decQty">' + I.icon('minus', { size: 15, stroke: 2 }) + '</button>' +
+                '<span class="stepper-val tabular">' + st.fridge.useQty + '&nbsp;' + esc(sel.unit) + '</span>' +
+                '<button type="button" class="stepper-btn" aria-label="增加扣减数量" data-action="incQty">' + I.icon('plus', { size: 15, stroke: 2 }) + '</button>' +
+              '</div>' +
+            '</div>' +
+            '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">' +
+              '<button type="button" class="btn btn-primary" data-action="consume" data-autofocus>扣减库存</button>' +
+              '<button type="button" class="btn btn-secondary" data-action="finish">全部用完</button>' +
+              '<button type="button" class="btn btn-danger-soft" data-action="waste">过期丢弃</button>' +
+            '</div>' +
+            '<button type="button" class="btn btn-outline btn-pill" style="width:100%" data-action="cookWithSel">用这项食材去配菜</button>';
 
         overlay =
           '<div class="overlay-backdrop">' +
@@ -4112,22 +4553,10 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
                     '</p>' +
                   '</div>' +
                 '</div>' +
-                '<span class="tabular" style="font-size:var(--text-caption);font-weight:700;color:' + m.color + '">' + formatCountdown(sel) + '</span>' +
+                (isSeasoningSel ? renderBattery(sel.seasoningLevel) : '<span class="tabular" style="font-size:var(--text-caption);font-weight:700;color:' + m.color + '">' + formatCountdown(sel) + '</span>') +
               '</div>' +
               priceHtml +
-              '<div class="surface-inset" style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:14px">' +
-                '<span style="font-size:var(--text-ui);font-weight:500">本次扣减</span>' +
-                '<div class="stepper">' +
-                  '<button type="button" class="stepper-btn" aria-label="减少扣减数量" data-action="decQty">' + I.icon('minus', { size: 15, stroke: 2 }) + '</button>' +
-                  '<span class="stepper-val tabular">' + st.fridge.useQty + '&nbsp;' + esc(sel.unit) + '</span>' +
-                  '<button type="button" class="stepper-btn" aria-label="增加扣减数量" data-action="incQty">' + I.icon('plus', { size: 15, stroke: 2 }) + '</button>' +
-                '</div>' +
-              '</div>' +
-              '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">' +
-                '<button type="button" class="btn btn-primary" data-action="consume" data-autofocus>扣减库存</button>' +
-                '<button type="button" class="btn btn-secondary" data-action="finish">全部用完</button>' +
-                '<button type="button" class="btn btn-danger-soft" data-action="waste">过期丢弃</button>' +
-              '</div>' +
+              controlHtml +
             '</div>' +
           '</div>';
       }
@@ -4140,8 +4569,25 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
         finish: function () { Store.finishSelected(); },
         waste: function () { Store.discardSelected(); },
         savePrice: function (form) { Store.saveItemPrice(form.querySelector('[name="price"]').value); },
-        'pod-ALL': function () { Store.setZone('ALL'); }
+        lessPeople: function () { Store.setPeople(st.user.people - 1); },
+        morePeople: function () { Store.setPeople(st.user.people + 1); },
+        fridgeSearch: function (el) { st.fridge.query = el.value; FC.App.render(false); },
+        clearFridgeSearch: function () { st.fridge.query = ''; FC.App.render(false); },
+        addSeasoningShop: function () { if (sel) { Store.addShoppingQuick(sel.name + ' 1 瓶'); Store.closeItemSheet(); } },
+        cookWithSel: function () {
+          if (sel) {
+            st.tonight.picked = [sel.name];
+            Store.closeItemSheet();
+            FC.App.go('Tonight', true);
+          }
+        },
+        'pod-ALL': function () { Store.setZone('ALL'); },
+        'pod-SEASONING': function () { Store.setZone(st.fridge.zone === 'SEASONING' ? 'ALL' : 'SEASONING'); },
+        'pod-OVERDUE': function () { Store.setZone(st.fridge.zone === 'OVERDUE' ? 'ALL' : 'OVERDUE'); }
       };
+      [0, 1, 2, 3].forEach(function (lv) {
+        actions['sLv-' + lv] = function () { if (sel) Store.setSeasoningLevel(sel.id, lv); };
+      });
       ['FRIDGE', 'FREEZER', 'AMBIENT'].forEach(function (k) {
         actions['pod-' + k] = function () {
           Store.setZone(st.fridge.zone === k ? 'ALL' : k);
@@ -4196,7 +4642,7 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
         return '<option value="' + c.code + '"' + (f.cat === c.code ? ' selected' : '') + '>' + c.label + '</option>';
       }).join('');
 
-      const unitOptions = ['盒', '克', '千克', '斤', '毫升', '升', '个', '瓶', '袋', '包', '把'].map(function (u) {
+      const unitOptions = ['盒', '克', '千克', '斤', '毫升', '升', '个', '颗', '把', '瓶', '袋', '包'].map(function (u) {
         return '<option value="' + u + '"' + (f.unit === u ? ' selected' : '') + '>' + u + '</option>';
       }).join('');
 
@@ -4372,8 +4818,12 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
               '</div>' +
             '</div>' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
-              '<span class="tabular" style="font-size:var(--text-micro);color:var(--text-secondary)">' + it.qty + '&nbsp;' + esc(it.unit) + ' · ' + esc(it.meta) + '</span>' +
-              (it.review ? '<button type="button" class="btn btn-primary btn-sm btn-pill" data-review-ok data-action="ok-' + it.id + '">确认无误</button>' : '') +
+              '<span class="tabular" style="font-size:var(--text-micro);color:var(--text-secondary);flex:1;min-width:0">' + it.qty + '&nbsp;' + esc(it.unit) + ' · ' + esc(it.meta) + '</span>' +
+              '<div style="display:flex;gap:5px;flex:none">' +
+                '<button type="button" class="btn btn-outline btn-sm btn-pill" style="min-height:28px;padding:0 9px;font-size:var(--text-micro)" data-action="edit-' + it.id + '">编辑</button>' +
+                '<button type="button" class="btn btn-danger-soft btn-sm btn-pill" style="min-height:28px;padding:0 9px;font-size:var(--text-micro)" data-action="del-' + it.id + '">删除</button>' +
+                (it.review ? '<button type="button" class="btn btn-primary btn-sm btn-pill" style="min-height:28px;padding:0 10px;font-size:var(--text-micro)" data-review-ok data-action="ok-' + it.id + '">确认无误</button>' : '') +
+              '</div>' +
             '</div>' +
           '</div>'
         );
@@ -4411,7 +4861,36 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
         '</div>';
 
       let overlay = '';
-      if (pe.done && pe.lastConfirm) {
+      const editingItem = pe.items.find(function (x) { return x.id === pe.editingId; });
+      if (editingItem) {
+        const catOpts = Store.CATEGORIES.map(function (c) {
+          return '<option value="' + c.code + '"' + (editingItem.cat === c.code ? ' selected' : '') + '>' + c.label + '</option>';
+        }).join('');
+        overlay =
+          '<div class="overlay-backdrop">' +
+            '<button type="button" class="overlay-dismiss" data-close aria-label="关闭编辑窗口" data-action="closeEdit"></button>' +
+            '<form class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="pe-edit-title" data-submit="saveEdit">' +
+              '<div class="sheet-grabber" aria-hidden="true"></div>' +
+              '<div style="display:flex;align-items:center;justify-content:space-between">' +
+                '<h2 id="pe-edit-title" style="font-size:1.125rem;font-weight:700">核对并修改条目</h2>' +
+                '<button type="button" class="icon-btn" aria-label="关闭" data-close data-action="closeEdit">' + I.icon('x', { size: 18, stroke: 2 }) + '</button>' +
+              '</div>' +
+              '<div class="surface-inset" style="overflow:hidden">' +
+                '<label class="form-row"><span class="form-row-label">名称</span><input class="form-row-input" type="text" name="name" value="' + esc(editingItem.name) + '" data-autofocus required></label>' +
+                '<label class="form-row"><span class="form-row-label">品类</span><span class="select-wrap"><select class="form-select" name="cat">' + catOpts + '</select><span class="select-chevron">' + I.icon('chevronDown', { size: 15, stroke: 2 }) + '</span></span></label>' +
+                '<label class="form-row"><span class="form-row-label">数量</span><input class="form-row-input tabular" type="text" inputmode="decimal" name="qty" value="' + esc(editingItem.qty) + '"><span style="font-size:var(--text-caption);color:var(--text-secondary)">' + esc(editingItem.unit) + '</span></label>' +
+                '<label class="form-row"><span class="form-row-label">金额</span><input class="form-row-input tabular" type="text" inputmode="decimal" name="price" value="' + editingItem.price.toFixed(2) + '"><span style="font-size:var(--text-caption);color:var(--text-secondary)">元</span></label>' +
+                '<label class="form-row"><span class="form-row-label">温区</span><span class="select-wrap"><select class="form-select" name="zone">' +
+                  '<option value="FRIDGE"' + (editingItem.zone === 'FRIDGE' ? ' selected' : '') + '>冷藏</option>' +
+                  '<option value="FREEZER"' + (editingItem.zone === 'FREEZER' ? ' selected' : '') + '>冷冻</option>' +
+                  '<option value="AMBIENT"' + (editingItem.zone === 'AMBIENT' ? ' selected' : '') + '>常温</option>' +
+                '</select><span class="select-chevron">' + I.icon('chevronDown', { size: 15, stroke: 2 }) + '</span></span></label>' +
+                '<label class="form-row"><span class="form-row-label">保质期</span><input class="form-row-input tabular" type="text" inputmode="numeric" name="shelfDays" value="' + esc(editingItem.shelfDays || 5) + '"><span style="font-size:var(--text-caption);color:var(--text-secondary)">天</span></label>' +
+              '</div>' +
+              '<button type="submit" class="btn btn-lg btn-primary btn-pill" style="width:100%">保存并标记已复核</button>' +
+            '</form>' +
+          '</div>';
+      } else if (pe.done && pe.lastConfirm) {
         const c = pe.lastConfirm;
         overlay =
           '<div class="overlay-backdrop is-center">' +
@@ -4420,6 +4899,7 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
               '<h2 id="pe-done-title" style="font-size:1.125rem;font-weight:700" class="tabular">已入库 ' + c.foodCount + '&nbsp;项食材，同步记账 ' + c.nonCount + '&nbsp;项日用品</h2>' +
               '<p class="tabular" style="font-size:var(--text-caption);color:var(--text-secondary)">12 月食品支出 +¥' + c.foodSum + '，日用支出 +¥' + c.nonSum + '</p>' +
               '<a href="#Main" data-go="Main" class="btn btn-lg btn-primary btn-pill" style="width:100%;margin-top:6px" data-autofocus>回到我的冰箱</a>' +
+              '<a href="#AiChef" data-go="AiChef" class="btn btn-outline btn-pill" style="width:100%">用刚入库的菜去 AI 配菜</a>' +
               '<button type="button" class="btn btn-ghost" style="width:100%" data-close data-action="closeDone">留在本页</button>' +
             '</div>' +
           '</div>';
@@ -4428,6 +4908,18 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
       const actions = {
         toggleTotal: function () { Store.toggleTotalChecked(); },
         closeDone: function () { Store.closePreEntryDone(); },
+        closeEdit: function () { pe.editingId = null; FC.App.render(false); },
+        saveEdit: function (form) {
+          if (!editingItem) return;
+          Store.savePreEntryEdit(editingItem.id, {
+            name: form.querySelector('[name="name"]').value,
+            cat: form.querySelector('[name="cat"]').value,
+            qty: form.querySelector('[name="qty"]').value,
+            price: form.querySelector('[name="price"]').value,
+            zone: form.querySelector('[name="zone"]').value,
+            shelfDays: form.querySelector('[name="shelfDays"]').value
+          });
+        },
         confirmBatch: function () {
           if (!blocked) { Store.confirmPreEntry(); return; }
           const t = document.querySelector(pendingReviews.length > 0 ? '#phone [data-review-ok]' : '#phone [data-total-check]');
@@ -4444,6 +4936,8 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
           if (it.type !== 'NON_FOOD') Store.togglePreEntryType(it.id);
         };
         actions['ok-' + it.id] = function () { Store.approvePreEntryItem(it.id); };
+        actions['edit-' + it.id] = function () { pe.editingId = it.id; FC.App.render(false); };
+        actions['del-' + it.id] = function () { Store.deletePreEntryItem(it.id); };
       });
 
       return { view: view, overlay: overlay, actions: actions };
@@ -4472,16 +4966,17 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
         if (!invStatus[i.name] || i.status === 'URGENT') invStatus[i.name] = i.status;
       });
 
-      const chipPool = ['巴氏鲜奶', '西兰花', '鸡蛋', '冻虾仁', '嫩豆腐', '五花肉'].filter(function (n) { return invNames[n]; });
+      const allActiveFridge = st.inventory.filter(function (i) { return i.status !== 'OVERDUE'; });
+      const chipPool = allActiveFridge.map(function (i) { return i.name; }).filter(function (v, idx, arr) { return arr.indexOf(v) === idx; });
+      const quickPool = chipPool.slice(0, 6);
       const picked = st.tonight.picked;
 
-      const chipsHtml = chipPool.map(function (name) {
+      const chipsHtml = quickPool.map(function (name) {
         const on = picked.indexOf(name) > -1;
         const stCode = invStatus[name];
-        const dis = !on && picked.length >= 3;
         const dotColor = stCode === 'URGENT' ? 'var(--urgent-dot)' : (stCode === 'NEAR' ? 'var(--near-dot)' : 'var(--fresh-dot)');
         return (
-          '<button type="button" class="pill" aria-pressed="' + (on ? 'true' : 'false') + '" aria-disabled="' + (dis ? 'true' : 'false') + '" data-action="chip-' + name + '">' +
+          '<button type="button" class="pill" aria-pressed="' + (on ? 'true' : 'false') + '" data-action="chip-' + name + '">' +
             (on ? '' : '<span class="badge-dot" style="background:' + dotColor + '" aria-hidden="true"></span>') +
             '<span>' + esc(name) + '</span>' +
           '</button>'
@@ -4577,15 +5072,18 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
         '<header class="screen-header">' +
           '<div>' +
             '<h1 class="screen-title">今晚吃什么</h1>' +
-            '<p class="screen-sub">已滤忌口：' + esc(st.user.allergies.join('、') || '无') + ' · 优先消耗临期</p>' +
+            '<p class="screen-sub tabular">在库 ' + allActiveFridge.length + ' 件 · 已滤忌口：' + esc(st.user.allergies.join('、') || '无') + '</p>' +
           '</div>' +
-          (picked.length ? '<button type="button" class="header-text-btn" data-action="clearChips">清空(' + picked.length + ')</button>' : '') +
+          '<button type="button" class="header-pill-link" data-action="openPicker">从冰箱选(' + allActiveFridge.length + ')</button>' +
         '</header>' +
 
         '<main class="screen-scroll has-dock" id="main">' +
           '<section class="section-stack" style="gap:8px" aria-label="指定优先消耗食材">' +
-            '<div class="peeking-scroller" role="group" aria-label="点选最多 3 样优先用掉的食材">' + chipsHtml + '</div>' +
-            (picked.length >= 3 ? '<p data-live style="font-size:var(--text-micro);color:var(--near-fg);font-weight:500">已选满 3 样优先食材</p>' : '') +
+            '<div class="section-heading-row">' +
+              '<span style="font-size:var(--text-micro);color:var(--text-secondary)">不限数量多选冰箱食材</span>' +
+              (picked.length ? '<button type="button" class="header-text-btn" style="min-height:24px;font-size:var(--text-micro)" data-action="clearChips">清空(' + picked.length + ')</button>' : '') +
+            '</div>' +
+            '<div class="peeking-scroller" role="group" aria-label="点选优先用掉的冰箱食材">' + chipsHtml + '</div>' +
           '</section>' +
 
           '<a href="#AiChef" data-go="AiChef" class="ai-obsidian-bar">' +
@@ -4598,9 +5096,12 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
           '</a>' +
 
           (relaxed && pool.length > 0
-            ? '<div class="callout callout-near" data-live>' +
-                I.icon('info', { size: 17, stroke: 2 }) +
-                '<p class="callout-body">已放宽至只缺 1–2 样主料的菜谱结果。</p>' +
+            ? '<div class="callout callout-near" data-live style="flex-direction:column;gap:8px">' +
+                '<div style="display:flex;align-items:center;gap:8px">' +
+                  I.icon('info', { size: 17, stroke: 2 }) +
+                  '<p class="callout-body">无单道菜同时含全部所选食材，已按命中数排序。</p>' +
+                '</div>' +
+                '<button type="button" class="btn btn-outline btn-sm btn-pill" style="align-self:flex-start" data-action="sendToAi">交给 AI 拆成 2～3 道菜组合 ›</button>' +
               '</div>'
             : '') +
 
@@ -4612,20 +5113,42 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
           '</section>' +
         '</main>';
 
+      let overlay = '';
+      if (st.tonight.pickerOpen) {
+        overlay =
+          '<div class="overlay-backdrop">' +
+            '<button type="button" class="overlay-dismiss" data-close aria-label="关闭冰箱选材" data-action="closePicker"></button>' +
+            '<div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="tn-pick-title">' +
+              '<div class="sheet-grabber" aria-hidden="true"></div>' +
+              '<div style="display:flex;align-items:center;justify-content:space-between">' +
+                '<h2 id="tn-pick-title" style="font-size:1.125rem;font-weight:700">从冰箱全量选择（不限数量）</h2>' +
+                '<button type="button" class="icon-btn" aria-label="关闭" data-close data-action="closePicker">' + I.icon('x', { size: 18, stroke: 2 }) + '</button>' +
+              '</div>' +
+              '<div class="sheet-scroll" style="display:flex;flex-wrap:wrap;gap:8px;padding-block:4px">' +
+                chipPool.map(function (name) {
+                  const on = picked.indexOf(name) > -1;
+                  return '<button type="button" class="pill" aria-pressed="' + (on ? 'true' : 'false') + '" data-action="chip-' + name + '">' + esc(name) + '</button>';
+                }).join('') +
+              '</div>' +
+              '<button type="button" class="btn btn-lg btn-primary btn-pill" style="width:100%" data-action="closePicker" data-autofocus>完成选择（已选 ' + picked.length + ' 样）</button>' +
+            '</div>' +
+          '</div>';
+      }
+
       const actions = {
-        clearChips: function () { Store.clearTonightChips(); }
+        clearChips: function () { Store.clearTonightChips(); },
+        openPicker: function () { st.tonight.pickerOpen = true; FC.App.render(false); },
+        closePicker: function () { st.tonight.pickerOpen = false; FC.App.render(false); },
+        sendToAi: function () { Store.sendPickedToAi(); }
       };
       chipPool.forEach(function (name) {
-        actions['chip-' + name] = function () {
-          if (picked.indexOf(name) === -1 && picked.length >= 3) return;
-          Store.toggleTonightChip(name);
-        };
+        actions['chip-' + name] = function () { Store.toggleTonightChip(name); };
       });
       st.recipes.forEach(function (r) {
         actions['open-' + r.id] = function (el, e) { e.preventDefault(); Store.openRecipe(r.id); };
       });
 
-      return { view: view, actions: actions };
+      return { view: view, overlay: overlay, actions: actions };
     }
   };
 })(window);
@@ -4836,21 +5359,43 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
         );
       }).join('');
 
+      const fridgeNames = st.inventory.filter(function (i) { return i.status !== 'OVERDUE'; }).map(function (i) { return i.name; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+      const selectedChipsHtml = ai.selectedInputs.map(function (name) {
+        return '<button type="button" class="pill" aria-pressed="true" data-action="aiIn-' + name + '">' + esc(name) + '</button>';
+      }).join('') + ai.extraInputs.map(function (name) {
+        return '<button type="button" class="pill" aria-pressed="true" data-action="aiExRm-' + name + '">' + esc(name) + ' ×</button>';
+      }).join('');
+
       const view =
         '<header class="sub-header">' +
           '<a href="#Tonight" data-go="Tonight" class="icon-btn" aria-label="返回今晚吃什么">' + I.icon('chevronLeft', { size: 22, stroke: 2 }) + '</a>' +
           '<h1 class="sub-header-title">AI 创意配菜</h1>' +
-          '<button type="button" class="header-text-btn" data-action="openHistory">历史记录</button>' +
+          '<button type="button" class="header-text-btn" data-action="goHistory">历史记录</button>' +
         '</header>' +
         '<main class="screen-scroll" id="main">' +
-          '<section class="surface-inset card-pad section-stack" style="gap:4px" aria-label="配菜输入与脱敏说明">' +
-            '<p style="font-size:var(--text-caption);color:var(--text-primary)">' +
-              '<strong style="font-weight:600">巴氏鲜奶、西兰花</strong>（临期）+ 鸡蛋、冻虾仁 · ' +
-              '<span class="tabular">' + st.user.people + '&nbsp;人</span> · 忌口' + esc(st.user.allergies.join('、') || '无') +
-            '</p>' +
-            '<p class="tabular" style="font-size:var(--text-micro);color:var(--text-secondary)">' +
-              '仅发送食材名与人数，不发送账号信息 · 今日余 <strong style="color:var(--accent-text)">' + st.user.aiQuota + '/' + st.user.aiLimit + '</strong>&nbsp;次' +
-            '</p>' +
+          '<section class="surface-inset card-pad section-stack" style="gap:10px" aria-label="配置配菜输入与脱敏说明">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+              '<span style="font-size:var(--text-caption);font-weight:600">选冰箱食材或临时加料</span>' +
+              '<button type="button" class="btn btn-outline btn-sm btn-pill" style="min-height:28px;padding:0 10px;font-size:var(--text-micro)" data-action="openAiPicker">从冰箱全量选(' + fridgeNames.length + ')</button>' +
+            '</div>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:6px">' + selectedChipsHtml + '</div>' +
+            '<form style="display:flex;gap:6px" data-submit="addAiExtra" novalidate>' +
+              '<label for="ai-extra-in" class="sr-only">临时加料</label>' +
+              '<input id="ai-extra-in" name="extra" class="text-input" style="min-height:36px;flex:1;font-size:var(--text-caption)" placeholder="临时加料（如：洋葱、火腿）">' +
+              '<button type="submit" class="btn btn-outline btn-sm btn-pill">加料</button>' +
+            '</form>' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+              '<span style="font-size:var(--text-micro);color:var(--text-secondary)">最长烹饪时长</span>' +
+              '<div style="display:flex;gap:5px" role="radiogroup" aria-label="最长烹饪时长">' +
+                [15, 20, 30].map(function (t) {
+                  return '<button type="button" class="pill tabular" style="min-height:28px;padding:0 10px;font-size:var(--text-micro)" role="radio" aria-checked="' + (ai.maxTime === t ? 'true' : 'false') + '" aria-pressed="' + (ai.maxTime === t ? 'true' : 'false') + '" data-action="aiTime-' + t + '">' + t + ' 分钟</button>';
+                }).join('') +
+              '</div>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:var(--text-micro);color:var(--text-secondary)">' +
+              '<span class="tabular">' + st.user.people + '&nbsp;人 · 忌口' + esc(st.user.allergies.join('、') || '无') + ' · 余 <strong style="color:var(--accent-text)">' + st.user.aiQuota + '/' + st.user.aiLimit + '</strong>&nbsp;次</span>' +
+              '<a href="#PreEntry" data-go="PreEntry" style="font-weight:600;white-space:nowrap">去拍小票入库 ›</a>' +
+            '</div>' +
           '</section>' +
 
           (ai.degraded
@@ -4912,6 +5457,25 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
               '<button type="button" class="btn btn-lg btn-primary btn-pill" style="width:100%" data-action="confirmAiDeduct" data-autofocus>确认扣减库存</button>' +
             '</div>' +
           '</div>';
+      } else if (ai.pickerOpen) {
+        overlay =
+          '<div class="overlay-backdrop">' +
+            '<button type="button" class="overlay-dismiss" data-close aria-label="关闭冰箱全量选材" data-action="closeAiPicker"></button>' +
+            '<div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="ai-pick-title">' +
+              '<div class="sheet-grabber" aria-hidden="true"></div>' +
+              '<div style="display:flex;align-items:center;justify-content:space-between">' +
+                '<h2 id="ai-pick-title" style="font-size:1.125rem;font-weight:700">从冰箱全量挑选食材</h2>' +
+                '<button type="button" class="icon-btn" aria-label="关闭" data-close data-action="closeAiPicker">' + I.icon('x', { size: 18, stroke: 2 }) + '</button>' +
+              '</div>' +
+              '<div class="sheet-scroll" style="display:flex;flex-wrap:wrap;gap:8px;padding-block:4px">' +
+                fridgeNames.map(function (name) {
+                  const on = ai.selectedInputs.indexOf(name) > -1;
+                  return '<button type="button" class="pill" aria-pressed="' + (on ? 'true' : 'false') + '" data-action="aiIn-' + name + '">' + esc(name) + '</button>';
+                }).join('') +
+              '</div>' +
+              '<button type="button" class="btn btn-lg btn-primary btn-pill" style="width:100%" data-action="closeAiPicker" data-autofocus>确认食材（已选 ' + ai.selectedInputs.length + ' 样）</button>' +
+            '</div>' +
+          '</div>';
       } else if (ai.historyOpen) {
         overlay =
           '<div class="overlay-backdrop">' +
@@ -4942,12 +5506,29 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
         again: function () { Store.refreshAiBatch(); },
         fbGood: function () { ai.feedback = 'USEFUL'; Store.toast('感谢反馈，将优化后续推荐'); },
         fbBad: function () { ai.feedback = 'UNSUITABLE'; Store.toast('已记录反馈'); },
+        goHistory: function () { st.favoritesView.tab = 'HIS'; FC.App.go('Favorites', true); },
         openHistory: function () { ai.historyOpen = true; FC.App.render(false); },
         closeHistory: function () { ai.historyOpen = false; FC.App.render(false); },
+        openAiPicker: function () { ai.pickerOpen = true; FC.App.render(false); },
+        closeAiPicker: function () { ai.pickerOpen = false; FC.App.render(false); },
+        addAiExtra: function (form) {
+          const inp = form.querySelector('[name="extra"]');
+          Store.addAiExtra(inp.value);
+          inp.value = '';
+        },
         closeSheet: function () { ai.deductDishId = null; FC.App.render(false); },
         confirmAiDeduct: function () { if (selDish) Store.deductInventoryByList(selDish.use, selDish.name); },
         demoTimeout: function () { Store.toggleAiDegraded(); }
       };
+      [15, 20, 30].forEach(function (t) {
+        actions['aiTime-' + t] = function () { ai.maxTime = t; FC.App.render(false); };
+      });
+      fridgeNames.forEach(function (name) {
+        actions['aiIn-' + name] = function () { Store.toggleAiInput(name); };
+      });
+      ai.extraInputs.forEach(function (name) {
+        actions['aiExRm-' + name] = function () { Store.removeAiExtra(name); };
+      });
 
       batch.forEach(function (d) {
         actions['miss-' + d.id] = function () { Store.addMissingToShopping(d.miss, d.name); };
@@ -5017,17 +5598,31 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
 
         return (
           '<div class="rem-row">' +
-            '<label class="rem-check-label">' +
-              '<input type="checkbox" class="rem-checkbox"' + (it.bought ? ' checked' : '') + ' data-change="tog-' + it.id + '">' +
-              '<span style="flex:1;font-size:var(--text-body);font-weight:500;' + (it.bought ? 'color:var(--text-tertiary);text-decoration:line-through' : 'color:var(--text-primary)') + '">' + esc(it.name) + '</span>' +
-              '<span class="tabular" style="font-size:var(--text-ui);font-weight:600;color:var(--text-secondary)">' + scaledQty + '&nbsp;' + esc(it.unit) + '</span>' +
-            '</label>' +
+            '<div style="display:flex;align-items:center;gap:6px">' +
+              '<label class="rem-check-label" style="flex:1;min-width:0">' +
+                '<input type="checkbox" class="rem-checkbox"' + (it.bought ? ' checked' : '') + ' data-change="tog-' + it.id + '">' +
+                '<span style="flex:1;min-width:0;font-size:var(--text-body);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' + (it.bought ? 'color:var(--text-tertiary);text-decoration:line-through' : 'color:var(--text-primary)') + '">' + esc(it.name) + '</span>' +
+              '</label>' +
+              '<div class="stepper-compact" aria-label="调整数量">' +
+                '<button type="button" class="stepper-compact-btn" style="width:26px;height:26px" aria-label="减少数量" data-action="dec-' + it.id + '">' + I.icon('minus', { size: 12, stroke: 2 }) + '</button>' +
+                '<span class="tabular" style="min-width:44px;text-align:center;font-size:var(--text-micro);font-weight:700;color:var(--text-secondary)">' + scaledQty + '&nbsp;' + esc(it.unit) + '</span>' +
+                '<button type="button" class="stepper-compact-btn" style="width:26px;height:26px" aria-label="增加数量" data-action="inc-' + it.id + '">' + I.icon('plus', { size: 12, stroke: 2 }) + '</button>' +
+              '</div>' +
+              '<button type="button" class="icon-btn" style="width:28px;height:28px;color:var(--danger-text)" aria-label="删除' + esc(it.name) + '" data-action="rm-' + it.id + '">' + I.icon('x', { size: 14, stroke: 2 }) + '</button>' +
+            '</div>' +
             '<p style="margin-inline-start:34px;font-size:var(--text-micro);color:var(--text-secondary)">' + esc(srcText) + '</p>' +
             expiryTipHtml +
             adviceHtml +
           '</div>'
         );
       }).join('');
+
+      const staples = [
+        { key: 'onion', label: '葱 1 把' },
+        { key: 'ginger', label: '姜 1 块' },
+        { key: 'soy', label: '生抽 1 瓶' },
+        { key: 'wine', label: '料酒 1 瓶' }
+      ];
 
       const view =
         '<header class="screen-header">' +
@@ -5037,9 +5632,10 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
               (st.user.offlineMode ? I.icon('wifiOff', { size: 13, stroke: 2 }) + '<span>离线模式 · 本地暂存，联网同步</span>' : '<span>已缓存本地 · 弱网可看可勾选</span>') +
             '</p>' +
           '</div>' +
-          '<div class="seg-track" role="radiogroup" aria-label="切换居家用餐人数" style="flex:none;width:110px">' +
-            '<button type="button" class="seg-btn tabular" role="radio" aria-checked="' + (p === 2 ? 'true' : 'false') + '" data-action="p2">2&nbsp;人</button>' +
-            '<button type="button" class="seg-btn tabular" role="radio" aria-checked="' + (p === 4 ? 'true' : 'false') + '" data-action="p4">4&nbsp;人</button>' +
+          '<div class="stepper-compact" role="group" aria-label="切换居家用餐人数">' +
+            '<button type="button" class="stepper-compact-btn" aria-label="减少居家人数" data-action="lessP">' + I.icon('minus', { size: 14, stroke: 2 }) + '</button>' +
+            '<span class="stepper-compact-val tabular">' + p + '&nbsp;人</span>' +
+            '<button type="button" class="stepper-compact-btn" aria-label="增加居家人数" data-action="moreP">' + I.icon('plus', { size: 14, stroke: 2 }) + '</button>' +
           '</div>' +
         '</header>' +
 
@@ -5050,6 +5646,13 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
             '<button type="submit" class="btn btn-primary btn-pill" style="flex:none">添加</button>' +
           '</form>' +
           (hasErr ? '<p id="shop-add-err" class="field-error" data-live>' + I.icon('alert', { size: 16, stroke: 2 }) + '<span>' + esc(st.shopping.addError) + '</span></p>' : '') +
+
+          '<section class="surface-inset" style="padding:8px 12px;border-radius:14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap" aria-label="常备调料快补">' +
+            '<span style="font-size:var(--text-micro);color:var(--text-secondary);font-weight:600">常备调料快补：</span>' +
+            staples.map(function (s) {
+              return '<button type="button" class="pill" style="min-height:28px;padding:0 10px;font-size:var(--text-micro)" data-action="staple-' + s.key + '">+ ' + esc(s.label.split(' ')[0]) + '</button>';
+            }).join('') +
+          '</section>' +
 
           '<section aria-label="待采购食材列表">' +
             (items.length ? itemsHtml : '<div class="surface-inset" style="padding:28px 16px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px"><p style="font-size:var(--text-ui);font-weight:600">采购清单为空</p><p style="font-size:var(--text-caption);color:var(--text-secondary)">在上方添加食材，或从菜谱详情一键导入缺料。</p><a href="#Discover" data-go="Discover" class="btn btn-outline btn-sm btn-pill">去挑几道菜</a></div>') +
@@ -5067,8 +5670,8 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
         '</div>';
 
       const actions = {
-        p2: function () { Store.setPeople(2); },
-        p4: function () { Store.setPeople(4); },
+        lessP: function () { Store.setPeople(p - 1); },
+        moreP: function () { Store.setPeople(p + 1); },
         transfer: function () { Store.transferBoughtToPreEntry(); },
         demoOffline: function () { st.user.offlineMode = !st.user.offlineMode; FC.App.render(false); },
         addQuick: function (form) {
@@ -5079,9 +5682,15 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
         }
       };
 
+      staples.forEach(function (s) {
+        actions['staple-' + s.key] = function () { Store.addShoppingQuick(s.label); };
+      });
       items.forEach(function (it) {
         actions['tog-' + it.id] = function () { Store.toggleBought(it.id); };
         actions['adv-' + it.id] = function () { Store.toggleItemAdvice(it.id); };
+        actions['dec-' + it.id] = function () { Store.stepShoppingQty(it.id, -1); };
+        actions['inc-' + it.id] = function () { Store.stepShoppingQty(it.id, 1); };
+        actions['rm-' + it.id] = function () { Store.removeShoppingItem(it.id); };
       });
 
       return {
@@ -5173,10 +5782,10 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
             '<h1 class="screen-title">发现</h1>' +
             '<p class="screen-sub">公开菜谱广场与保鲜常识</p>' +
           '</div>' +
-          '<button type="button" class="header-pill-link" data-action="openPublish">' +
+          '<a href="#Publish" data-go="Publish" class="header-pill-link">' +
             I.icon('plus', { size: 15, stroke: 2.2 }) +
-            '<span>投稿</span>' +
-          '</button>' +
+            '<span>发布菜谱</span>' +
+          '</a>' +
         '</header>' +
 
         '<main class="screen-scroll has-dock" id="main">' +
@@ -5285,6 +5894,7 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
                 (u.wechatBound ? '微信已绑定' : '微信未绑定') + ' · ' + (u.hasPassword ? '已设密码' : '未设密码') +
               '</p>' +
             '</div>' +
+            '<a href="#Preferences" data-go="Preferences" class="header-pill-link">编辑资料</a>' +
           '</section>' +
 
           '<section class="me-bento" aria-label="数据概览">' +
@@ -5307,16 +5917,16 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
                   '<button type="button" class="stepper-btn" aria-label="增加居家人数" data-action="more">' + I.icon('plus', { size: 15, stroke: 2 }) + '</button>' +
                 '</div>' +
               '</div>' +
-              '<button type="button" class="inset-row" data-action="sheetAllergy">' +
+              '<a href="#Preferences" data-go="Preferences" class="inset-row">' +
                 '<span style="flex:1">忌口与过敏</span>' +
                 '<span style="font-size:var(--text-caption);color:var(--text-secondary)">' + esc(u.allergies.join('、') || '无') + '</span>' +
                 '<span style="color:var(--text-tertiary)">' + I.icon('chevronRight', { size: 16, stroke: 2 }) + '</span>' +
-              '</button>' +
-              '<button type="button" class="inset-row" data-action="sheetTime">' +
+              '</a>' +
+              '<a href="#Preferences" data-go="Preferences" class="inset-row">' +
                 '<span style="flex:1">每日临期提醒</span>' +
                 '<span class="tabular" style="font-size:var(--text-caption);color:var(--text-secondary)">' + esc(u.remindTime) + '</span>' +
                 '<span style="color:var(--text-tertiary)">' + I.icon('chevronRight', { size: 16, stroke: 2 }) + '</span>' +
-              '</button>' +
+              '</a>' +
               '<div class="inset-row" style="cursor:default">' +
                 '<div style="flex:1;min-width:0">' +
                   '<p style="font-weight:500">微信订阅消息</p>' +
@@ -5335,25 +5945,21 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
                 '<span class="tabular" style="font-size:var(--text-caption);color:var(--danger-text);font-weight:600">11&nbsp;月浪费率 12.0%</span>' +
                 '<span style="color:var(--text-tertiary)">' + I.icon('chevronRight', { size: 16, stroke: 2 }) + '</span>' +
               '</a>' +
-              '<button type="button" class="inset-row" data-action="sheetAi">' +
-                '<span style="flex:1">AI 配菜历史</span>' +
-                '<span class="tabular" style="font-size:var(--text-caption);color:var(--text-secondary)">' + st.aiChef.history.length + '&nbsp;条</span>' +
+              '<a href="#Favorites" data-go="Favorites" class="inset-row">' +
+                '<span style="flex:1">我的收藏与 AI 配菜历史</span>' +
+                '<span class="tabular" style="font-size:var(--text-caption);color:var(--text-secondary)">' + st.favorites.length + '&nbsp;收藏 · ' + st.aiChef.history.length + '&nbsp;历史</span>' +
                 '<span style="color:var(--text-tertiary)">' + I.icon('chevronRight', { size: 16, stroke: 2 }) + '</span>' +
-              '</button>' +
-              '<button type="button" class="inset-row" data-action="sheetFavs">' +
-                '<span style="flex:1">我的收藏</span>' +
-                '<span class="tabular" style="font-size:var(--text-caption);color:var(--text-secondary)">' + st.favorites.length + '&nbsp;道</span>' +
-                '<span style="color:var(--text-tertiary)">' + I.icon('chevronRight', { size: 16, stroke: 2 }) + '</span>' +
-              '</button>' +
-              '<button type="button" class="inset-row" data-action="sheetPosts">' +
+              '</a>' +
+              '<button type="button" class="inset-row" data-action="goMyPosts">' +
                 '<span style="flex:1">我发布的菜谱</span>' +
                 '<span class="tabular" style="font-size:var(--text-caption);color:var(--text-secondary)">' + st.myPosts.length + '&nbsp;篇</span>' +
                 '<span style="color:var(--text-tertiary)">' + I.icon('chevronRight', { size: 16, stroke: 2 }) + '</span>' +
               '</button>' +
-              '<button type="button" class="inset-row" data-action="sheetSecurity">' +
+              '<a href="#Security" data-go="Security" class="inset-row">' +
                 '<span style="flex:1">账号安全</span>' +
+                '<span style="font-size:var(--text-caption);color:var(--text-secondary)">密码与微信绑定</span>' +
                 '<span style="color:var(--text-tertiary)">' + I.icon('chevronRight', { size: 16, stroke: 2 }) + '</span>' +
-              '</button>' +
+              '</a>' +
             '</nav>' +
           '</section>' +
 
@@ -5448,6 +6054,7 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
         less: function () { Store.setPeople(u.people - 1); },
         more: function () { Store.setPeople(u.people + 1); },
         grant: function () { Store.grantPushQuota(); },
+        goMyPosts: function () { st.publishView.tab = 'MINE'; FC.App.go('Publish', true); },
         sheetAi: function () { st.aiChef.historyOpen = true; FC.App.go('AiChef', true); },
         sheetFavs: function () { st.me.activeSheet = 'favs'; FC.App.render(false); },
         sheetPosts: function () { st.me.activeSheet = 'posts'; FC.App.render(false); },
@@ -5534,14 +6141,14 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
         const over = c.pct > 20;
         const barW = Math.min(100, c.pct * 2.5);
         return (
-          '<div class="waste-row">' +
+          '<button type="button" class="waste-row" data-action="drillCat-' + c.code + '">' +
             '<span style="font-weight:500">' + esc(c.name) + '</span>' +
             '<div class="waste-track">' +
               '<div class="waste-fill" style="width:' + barW + '%;background:' + (over ? 'var(--urgent-dot)' : 'var(--fresh-dot)') + '"></div>' +
               '<div class="waste-threshold" title="20% 减量建议阈值线"></div>' +
             '</div>' +
             '<span class="tabular" style="text-align:end;font-weight:' + (over ? '700' : '500') + ';color:' + (over ? 'var(--danger-text)' : 'var(--text-secondary)') + '">' + c.pct + '%</span>' +
-          '</div>'
+          '</button>'
         );
       }).join('');
 
@@ -5593,19 +6200,19 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
             '</section>' +
 
             '<section class="kpi-grid" aria-label="收支与损耗指标">' +
-              '<div class="kpi-tile">' +
-                '<span style="font-size:var(--text-micro);color:var(--text-secondary)">家庭总花销</span>' +
+              '<button type="button" class="kpi-tile" data-action="openDaily">' +
+                '<span style="font-size:var(--text-micro);color:var(--text-secondary)">家庭总花销（按日明细 ›）</span>' +
                 '<strong class="tabular" style="font-size:1.125rem;font-weight:700">¥' + d.totalSpend.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</strong>' +
-              '</div>' +
+              '</button>' +
               '<div class="kpi-tile">' +
                 '<span style="font-size:var(--text-micro);color:var(--text-secondary)">入库食品支出</span>' +
                 '<strong class="tabular" style="font-size:1.125rem;font-weight:700">¥' + d.foodSpend.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</strong>' +
                 '<span class="tabular" style="font-size:var(--text-micro);color:var(--text-secondary)">占比 ' + d.foodShare + '</span>' +
               '</div>' +
-              '<div class="kpi-tile">' +
-                '<span style="font-size:var(--text-micro);color:var(--text-secondary)">日用品支出</span>' +
+              '<button type="button" class="kpi-tile" data-action="openNonFood">' +
+                '<span style="font-size:var(--text-micro);color:var(--text-secondary)">日用品支出（看明细 ›）</span>' +
                 '<strong class="tabular" style="font-size:1.125rem;font-weight:700">¥' + d.nonFoodSpend.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</strong>' +
-              '</div>' +
+              '</button>' +
               '<div class="kpi-tile">' +
                 '<span style="font-size:var(--text-micro);color:var(--text-secondary)">过期浪费金额</span>' +
                 '<strong class="tabular" style="font-size:1.125rem;font-weight:700;color:var(--danger-text)">¥' + d.wasteSpend.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</strong>' +
@@ -5613,10 +6220,12 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
               '</div>' +
             '</section>' +
 
+            '<p style="font-size:var(--text-micro);color:var(--text-secondary);margin-top:-10px">口径说明：金额浪费率按自然月核算；含上月结转过期食材时可能超过 100%（R3）。</p>' +
+
             '<section class="section-stack" style="gap:10px" aria-label="各品类浪费比例">' +
               '<div class="section-heading-row">' +
                 '<h2 class="section-heading" style="color:var(--text-primary)">各品类浪费比例</h2>' +
-                '<span style="font-size:var(--text-micro);color:var(--text-secondary)">虚线为 20% 预警线</span>' +
+                '<span style="font-size:var(--text-micro);color:var(--text-secondary)">点击可看明细 · 虚线 20%</span>' +
               '</div>' +
               catsHtml +
             '</section>' +
@@ -5628,13 +6237,505 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
           '</div>' +
         '</main>';
 
+      let overlay = '';
+      if (rpt.drillType === 'DAILY') {
+        overlay =
+          '<div class="overlay-backdrop">' +
+            '<button type="button" class="overlay-dismiss" data-close aria-label="关闭按日明细" data-action="closeDrill"></button>' +
+            '<div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="rpt-daily-title">' +
+              '<div class="sheet-grabber" aria-hidden="true"></div>' +
+              '<div style="display:flex;align-items:center;justify-content:space-between"><h2 id="rpt-daily-title" style="font-size:1.125rem;font-weight:700">按日总消费对照（食品 + 日用）</h2><button type="button" class="icon-btn" aria-label="关闭" data-close data-action="closeDrill">' + I.icon('x', { size: 18, stroke: 2 }) + '</button></div>' +
+              '<div class="sheet-scroll">' +
+                rpt.dailyLedger.map(function (row) {
+                  return '<div class="surface-inset" style="padding:10px 12px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+                    '<div><p class="tabular" style="font-size:var(--text-ui);font-weight:600">' + esc(row.date) + '</p><p style="font-size:var(--text-micro);color:var(--text-secondary)">' + esc(row.note) + '</p></div>' +
+                    '<div class="tabular" style="text-align:end;font-size:var(--text-micro)"><p style="font-weight:700;color:var(--text-primary)">食品 ¥' + row.food.toFixed(2) + '</p><p style="color:var(--text-secondary)">日用 ¥' + row.nonFood.toFixed(2) + '</p></div>' +
+                  '</div>';
+                }).join('') +
+              '</div>' +
+            '</div>' +
+          '</div>';
+      } else if (rpt.drillType === 'NON_FOOD') {
+        overlay =
+          '<div class="overlay-backdrop">' +
+            '<button type="button" class="overlay-dismiss" data-close aria-label="关闭日用品明细" data-action="closeDrill"></button>' +
+            '<div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="rpt-non-title">' +
+              '<div class="sheet-grabber" aria-hidden="true"></div>' +
+              '<div style="display:flex;align-items:center;justify-content:space-between"><h2 id="rpt-non-title" style="font-size:1.125rem;font-weight:700">预录入归档日用品流水</h2><button type="button" class="icon-btn" aria-label="关闭" data-close data-action="closeDrill">' + I.icon('x', { size: 18, stroke: 2 }) + '</button></div>' +
+              '<div class="sheet-scroll">' +
+                rpt.nonFoodItems.map(function (row) {
+                  return '<div class="surface-inset" style="padding:10px 12px;border-radius:14px;display:flex;justify-content:space-between;align-items:center">' +
+                    '<div><p style="font-size:var(--text-ui);font-weight:600">' + esc(row.name) + '</p><p class="tabular" style="font-size:var(--text-micro);color:var(--text-secondary)">' + esc(row.date) + ' · ' + esc(row.src) + '</p></div>' +
+                    '<strong class="tabular" style="font-size:var(--text-ui)">¥' + row.price.toFixed(2) + '</strong>' +
+                  '</div>';
+                }).join('') +
+              '</div>' +
+            '</div>' +
+          '</div>';
+      } else if (rpt.drillType === 'CAT' && rpt.catDetails[rpt.drillCatCode]) {
+        const cd = rpt.catDetails[rpt.drillCatCode];
+        overlay =
+          '<div class="overlay-backdrop">' +
+            '<button type="button" class="overlay-dismiss" data-close aria-label="关闭品类下钻" data-action="closeDrill"></button>' +
+            '<div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="rpt-cat-title">' +
+              '<div class="sheet-grabber" aria-hidden="true"></div>' +
+              '<div style="display:flex;align-items:center;justify-content:space-between"><h2 id="rpt-cat-title" style="font-size:1.125rem;font-weight:700">' + esc(cd.name) + '品类损耗明细</h2><button type="button" class="icon-btn" aria-label="关闭" data-close data-action="closeDrill">' + I.icon('x', { size: 18, stroke: 2 }) + '</button></div>' +
+              '<div class="kpi-grid">' +
+                '<div class="kpi-tile"><span style="font-size:var(--text-micro);color:var(--text-secondary)">本月购入</span><strong class="tabular" style="font-size:1.0625rem">¥' + cd.buy.toFixed(2) + '</strong></div>' +
+                '<div class="kpi-tile"><span style="font-size:var(--text-micro);color:var(--text-secondary)">过期折算</span><strong class="tabular" style="font-size:1.0625rem;color:var(--danger-text)">¥' + cd.waste.toFixed(2) + '（' + cd.pct + '%）</strong></div>' +
+              '</div>' +
+              '<div class="surface-inset" style="padding:12px 14px;border-radius:14px">' +
+                '<p style="font-size:var(--text-micro);color:var(--text-secondary);margin-bottom:6px">高频过期单品</p>' +
+                '<p style="font-size:var(--text-ui);font-weight:600">' + esc(cd.topItems.join(' · ')) + '</p>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+      }
+
       const actions = {
         toNov: function () { Store.setReportMonth('NOV'); },
-        toDec: function () { Store.setReportMonth('DEC'); }
+        toDec: function () { Store.setReportMonth('DEC'); },
+        openDaily: function () { rpt.drillType = 'DAILY'; FC.App.render(false); },
+        openNonFood: function () { rpt.drillType = 'NON_FOOD'; FC.App.render(false); },
+        closeDrill: function () { rpt.drillType = null; rpt.drillCatCode = null; FC.App.render(false); }
       };
       ['VEG', 'DAIRY'].forEach(function (code) {
         actions['app-' + code] = function () { Store.setAdviceStatus(code, 'APPLIED'); };
         actions['ign-' + code] = function () { Store.setAdviceStatus(code, 'IGNORED'); };
+      });
+      d.cats.forEach(function (c) {
+        actions['drillCat-' + c.code] = function () { rpt.drillType = 'CAT'; rpt.drillCatCode = c.code; FC.App.render(false); };
+      });
+
+      return { view: view, overlay: overlay, actions: actions };
+    }
+  };
+})(window);
+
+
+// --- screens/Preferences.js ---
+/* ==========================================================================
+   mp12_preferences — 居家人数、每日提醒与忌口/过敏原设置 (UC-02)
+   ========================================================================== */
+(function (global) {
+  const FC = (global.FC = global.FC || {});
+  const I = FC.Icons;
+  const esc = FC.esc;
+
+  const PRESET_ALLERGIES = ['香菜', '花生', '海鲜', '牛奶', '坚果', '芒果', '辣椒', '葱姜蒜'];
+
+  FC.Screens.Preferences = {
+    render: function (st, Store) {
+      const u = st.user;
+      const customAllergies = u.allergies.filter(function (a) { return PRESET_ALLERGIES.indexOf(a) === -1; });
+
+      const presetHtml = PRESET_ALLERGIES.map(function (a) {
+        const on = u.allergies.indexOf(a) > -1;
+        return '<button type="button" class="pill" aria-pressed="' + (on ? 'true' : 'false') + '" data-action="alg-' + a + '">' + esc(a) + '</button>';
+      }).join('') + customAllergies.map(function (a) {
+        return '<button type="button" class="pill" aria-pressed="true" data-action="alg-' + a + '">' + esc(a) + ' ×</button>';
+      }).join('');
+
+      const view =
+        '<header class="sub-header">' +
+          '<a href="#Me" data-go="Me" class="icon-btn" aria-label="返回我的">' + I.icon('chevronLeft', { size: 22, stroke: 2 }) + '</a>' +
+          '<h1 class="sub-header-title">居家人数与饮食偏好</h1>' +
+        '</header>' +
+
+        '<form id="pref-form" data-submit="savePref" style="flex:1;min-height:0;display:flex;flex-direction:column" novalidate>' +
+          '<main class="screen-scroll" id="main">' +
+            '<section class="section-stack" aria-label="基础资料与提醒">' +
+              '<h2 class="section-heading">基础资料</h2>' +
+              '<div class="surface-inset" style="overflow:hidden">' +
+                '<label class="form-row">' +
+                  '<span class="form-row-label">用户昵称</span>' +
+                  '<input class="form-row-input" type="text" name="nickname" maxlength="12" value="' + esc(u.nickname) + '" placeholder="2 至 12 字">' +
+                '</label>' +
+                '<div class="form-row">' +
+                  '<span class="form-row-label" style="flex:1">当前居家人数</span>' +
+                  '<div class="stepper" style="background:var(--bg-canvas)">' +
+                    '<button type="button" class="stepper-btn" aria-label="减少居家人数" data-action="lessP">' + I.icon('minus', { size: 15, stroke: 2 }) + '</button>' +
+                    '<span class="stepper-val tabular">' + u.people + '&nbsp;人</span>' +
+                    '<button type="button" class="stepper-btn" aria-label="增加居家人数" data-action="moreP">' + I.icon('plus', { size: 15, stroke: 2 }) + '</button>' +
+                  '</div>' +
+                '</div>' +
+                '<label class="form-row">' +
+                  '<span class="form-row-label" style="width:auto;white-space:nowrap">每日提醒时间</span>' +
+                  '<input class="form-row-input tabular" type="time" name="remindTime" value="' + esc(u.remindTime) + '">' +
+                '</label>' +
+              '</div>' +
+            '</section>' +
+
+            '<section class="section-stack" aria-label="忌口与过敏原">' +
+              '<div class="section-heading-row">' +
+                '<h2 class="section-heading">忌口与过敏原</h2>' +
+                '<span class="tabular" style="font-size:var(--text-micro);color:var(--text-secondary)">已选 ' + u.allergies.length + ' 项</span>' +
+              '</div>' +
+              '<div class="surface-inset card-pad section-stack" style="gap:12px">' +
+                '<p style="font-size:var(--text-micro);color:var(--text-secondary)">勾选后，本地菜谱匹配与 AI 创意配菜会自动排除相关食材。</p>' +
+                '<div style="display:flex;flex-wrap:wrap;gap:8px" role="group" aria-label="选择忌口或过敏原">' + presetHtml + '</div>' +
+                '<div style="display:flex;gap:8px;align-items:center">' +
+                  '<label for="custom-alg-in" class="sr-only">添加自定义忌口</label>' +
+                  '<input id="custom-alg-in" class="text-input" type="text" maxlength="10" placeholder="自定义忌口（1 至 10 字，如：芹菜）" style="min-height:38px;flex:1">' +
+                  '<button type="button" class="btn btn-outline btn-sm btn-pill" data-action="addCustomAlg">添加</button>' +
+                '</div>' +
+              '</div>' +
+            '</section>' +
+
+            '<div class="callout callout-fresh" role="note">' +
+              I.icon('info', { size: 17, stroke: 2 }) +
+              '<p class="callout-body">修改居家人数后，冰箱入库与采购清单的预计消耗天数将立即按新人数实时重算。</p>' +
+            '</div>' +
+          '</main>' +
+
+          '<div class="bottom-bar">' +
+            '<button type="submit" class="btn btn-lg btn-primary btn-pill" style="width:100%">保存偏好设置</button>' +
+          '</div>' +
+        '</form>';
+
+      const actions = {
+        lessP: function () { Store.setPeople(u.people - 1); },
+        moreP: function () { Store.setPeople(u.people + 1); },
+        addCustomAlg: function () {
+          const inp = document.getElementById('custom-alg-in');
+          const v = inp ? inp.value.trim() : '';
+          if (!v || v.length > 10) { Store.toast('请输入 1 至 10 字的自定义忌口'); return; }
+          if (u.allergies.indexOf(v) === -1) u.allergies.push(v);
+          FC.App.render(false);
+        },
+        savePref: function (form) {
+          const ok = Store.savePreferences({
+            nickname: form.querySelector('[name="nickname"]').value,
+            remindTime: form.querySelector('[name="remindTime"]').value,
+            allergies: u.allergies.slice()
+          });
+          if (ok) FC.App.go('Me', true);
+        }
+      };
+
+      PRESET_ALLERGIES.concat(customAllergies).forEach(function (a) {
+        actions['alg-' + a] = function () {
+          const idx = u.allergies.indexOf(a);
+          if (idx > -1) u.allergies.splice(idx, 1);
+          else u.allergies.push(a);
+          FC.App.render(false);
+        };
+      });
+
+      return { view: view, actions: actions };
+    }
+  };
+})(window);
+
+
+// --- screens/Security.js ---
+/* ==========================================================================
+   mp13_security — 账号安全与微信/账密双向绑定 (UC-01, U8, U21)
+   ========================================================================== */
+(function (global) {
+  const FC = (global.FC = global.FC || {});
+  const I = FC.Icons;
+  const esc = FC.esc;
+
+  FC.Screens.Security = {
+    render: function (st, Store) {
+      const u = st.user;
+      const err = st.securityView.error;
+
+      const view =
+        '<header class="sub-header">' +
+          '<a href="#Me" data-go="Me" class="icon-btn" aria-label="返回我的">' + I.icon('chevronLeft', { size: 22, stroke: 2 }) + '</a>' +
+          '<h1 class="sub-header-title">账号安全</h1>' +
+        '</header>' +
+
+        '<main class="screen-scroll" id="main">' +
+          '<section class="section-stack" aria-label="登录方式绑定状态">' +
+            '<h2 class="section-heading">登录方式绑定</h2>' +
+            '<div class="inset-group">' +
+              '<div class="inset-row" style="cursor:default">' +
+                '<div style="flex:1;min-width:0">' +
+                  '<p style="font-weight:600">微信快捷登录</p>' +
+                  '<p style="font-size:var(--text-micro);color:var(--text-secondary)">' + (u.wechatBound ? '已绑定当前微信号（open_id 唯一占用）' : '未绑定微信号，点击可绑定') + '</p>' +
+                '</div>' +
+                '<button type="button" class="btn ' + (u.wechatBound ? 'btn-outline' : 'btn-primary') + ' btn-sm btn-pill" data-action="toggleWx">' + (u.wechatBound ? '解绑' : '立即绑定') + '</button>' +
+              '</div>' +
+              '<div class="inset-row" style="cursor:default">' +
+                '<div style="flex:1;min-width:0">' +
+                  '<p style="font-weight:600">账号密码登录</p>' +
+                  '<p style="font-size:var(--text-micro);color:var(--text-secondary)">' + (u.hasPassword ? '用户名：' + esc(u.username) + ' · 可用于微信超时降级' : '未设置密码，建议补设以防微信超时') + '</p>' +
+                '</div>' +
+                '<span class="badge ' + (u.hasPassword ? 'badge-fresh' : 'badge-near') + '">' + (u.hasPassword ? '已设置' : '未设置') + '</span>' +
+              '</div>' +
+            '</div>' +
+          '</section>' +
+
+          '<section class="section-stack" aria-label="补设或修改密码">' +
+            '<h2 class="section-heading">' + (u.hasPassword ? '修改登录密码' : '补设用户名与密码') + '</h2>' +
+            '<form class="surface-inset card-pad section-stack" style="gap:12px" data-submit="savePwd" novalidate>' +
+              (err ? '<p class="field-error" data-live>' + I.icon('alert', { size: 16, stroke: 2 }) + '<span>' + esc(err) + '</span></p>' : '') +
+              '<div class="form-field">' +
+                '<label class="form-label" for="sec-user">登录用户名（4 至 16 位）</label>' +
+                '<input id="sec-user" name="username" class="text-input" type="text" value="' + esc(u.username) + '" placeholder="字母、数字或下划线">' +
+              '</div>' +
+              '<div class="form-field">' +
+                '<label class="form-label" for="sec-pwd">新密码（8 至 20 位，含大小写字母与数字）</label>' +
+                '<input id="sec-pwd" name="password" class="text-input" type="password" placeholder="如 FreshChef2026">' +
+              '</div>' +
+              '<p style="font-size:var(--text-micro);color:var(--text-secondary);line-height:1.55">密码经 BCrypt 加盐不可逆存储；改密成功后将递增会话版本，立即吊销旧设备令牌并写入不可篡改审计日志。</p>' +
+              '<button type="submit" class="btn btn-lg btn-primary btn-pill" style="width:100%">保存密码设置</button>' +
+            '</form>' +
+          '</section>' +
+
+          '<div class="callout callout-near" role="note">' +
+            I.icon('shield', { size: 17, stroke: 2 }) +
+            '<p class="callout-body">安全约束（U21）：未设置密码时禁止解绑微信；绑定已被占用的微信号返回 409 拒绝且不合并账号。</p>' +
+          '</div>' +
+        '</main>';
+
+      return {
+        view: view,
+        actions: {
+          toggleWx: function () { Store.toggleWechatBind(); },
+          savePwd: function (form) {
+            const un = form.querySelector('[name="username"]').value;
+            const pw = form.querySelector('[name="password"]').value;
+            Store.savePassword(un, pw);
+          }
+        }
+      };
+    }
+  };
+})(window);
+
+
+// --- screens/Favorites.js ---
+/* ==========================================================================
+   mp14_favorites — 我的收藏与 AI 配菜历史双标签页 (UC-09, UC-11b, U14)
+   ========================================================================== */
+(function (global) {
+  const FC = (global.FC = global.FC || {});
+  const I = FC.Icons;
+  const A = FC.Artwork;
+  const esc = FC.esc;
+
+  FC.Screens.Favorites = {
+    render: function (st, Store) {
+      const tab = st.favoritesView.tab;
+      const isFav = tab === 'FAV';
+
+      const favListHtml = st.favorites.length
+        ? st.favorites.map(function (f) {
+            const isAi = f.type === 'AI_DISH';
+            const off = !!f.offline;
+            return (
+              '<article class="surface-elevated card-pad" style="display:flex;flex-direction:column;gap:10px;' + (off ? 'opacity:0.72' : '') + '">' +
+                '<div style="display:flex;align-items:center;gap:12px">' +
+                  '<div class="photo-frame" style="width:58px;height:58px;border-radius:12px;flex:none;' + (off ? 'filter:grayscale(1)' : '') + '">' + A.dishArt(f.art, f.name) + '</div>' +
+                  '<div style="flex:1;min-width:0">' +
+                    '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px">' +
+                      '<h2 style="font-size:var(--text-heading);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(f.name) + '</h2>' +
+                      '<span class="badge ' + (off ? 'badge-overdue' : (isAi ? 'badge-ice' : 'badge-fresh')) + '">' + (off ? '已下架' : (isAi ? 'AI 快照' : '公开菜谱')) + '</span>' +
+                    '</div>' +
+                    '<p style="font-size:var(--text-micro);color:var(--text-secondary);margin-top:3px">' + esc(f.meta) + '</p>' +
+                  '</div>' +
+                '</div>' +
+                '<div style="display:flex;justify-content:flex-end;gap:8px">' +
+                  (!off
+                    ? '<button type="button" class="btn btn-outline btn-sm btn-pill" data-action="openFav-' + f.key + '">查看做法</button>'
+                    : '') +
+                  '<button type="button" class="btn btn-secondary btn-sm btn-pill" data-action="unfav-' + f.key + '">取消收藏</button>' +
+                '</div>' +
+              '</article>'
+            );
+          }).join('')
+        : '<div class="surface-inset card-pad" style="text-align:center;padding:28px 16px;display:flex;flex-direction:column;align-items:center;gap:10px"><p style="font-weight:600">暂无收藏菜谱</p><p style="font-size:var(--text-caption);color:var(--text-secondary)">去发现广场或 AI 配菜收藏喜欢的菜品吧。</p><a href="#Discover" data-go="Discover" class="btn btn-primary btn-sm btn-pill">去逛发现广场</a></div>';
+
+      const hisListHtml = st.aiChef.history.length
+        ? st.aiChef.history.map(function (h, idx) {
+            return (
+              '<article class="surface-elevated card-pad section-stack" style="gap:8px">' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+                  '<span class="tabular" style="font-size:var(--text-micro);color:var(--text-secondary)">' + esc(h.date) + ' · ' + st.user.people + ' 人</span>' +
+                  '<span class="badge ' + (h.fb === 'USEFUL' ? 'badge-fresh' : 'badge-ice') + '">' + (h.fb === 'USEFUL' ? '已评好用' : '已自动留存') + '</span>' +
+                '</div>' +
+                '<h2 style="font-size:var(--text-heading);font-weight:600">' + esc(h.dishes.join(' / ')) + '</h2>' +
+                '<p style="font-size:var(--text-micro);color:var(--text-secondary)">输入临期食材快照：' + esc(h.input) + '</p>' +
+                '<div style="display:flex;justify-content:flex-end;gap:8px">' +
+                  '<button type="button" class="btn btn-outline btn-sm btn-pill" data-action="reuseHis-' + idx + '">缺料复用到清单</button>' +
+                  '<button type="button" class="btn btn-danger-soft btn-sm btn-pill" data-action="delHis-' + idx + '">删除历史</button>' +
+                '</div>' +
+              '</article>'
+            );
+          }).join('')
+        : '<div class="surface-inset card-pad" style="text-align:center;padding:28px 16px;display:flex;flex-direction:column;align-items:center;gap:10px"><p style="font-weight:600">暂无 AI 配菜历史</p><a href="#AiChef" data-go="AiChef" class="btn btn-primary btn-sm btn-pill">去试试 AI 配菜</a></div>';
+
+      const view =
+        '<header class="sub-header">' +
+          '<a href="#Me" data-go="Me" class="icon-btn" aria-label="返回我的">' + I.icon('chevronLeft', { size: 22, stroke: 2 }) + '</a>' +
+          '<h1 class="sub-header-title">我的收藏与 AI 历史</h1>' +
+        '</header>' +
+
+        '<main class="screen-scroll" id="main">' +
+          '<div class="seg-track" role="tablist" aria-label="切换收藏与历史">' +
+            '<button type="button" class="seg-btn tabular" role="tab" id="tab-fav" aria-selected="' + (isFav ? 'true' : 'false') + '" data-action="toFav">菜谱收藏（' + st.favorites.length + '）</button>' +
+            '<button type="button" class="seg-btn tabular" role="tab" id="tab-his" aria-selected="' + (!isFav ? 'true' : 'false') + '" data-action="toHis">AI 历史（' + st.aiChef.history.length + '）</button>' +
+          '</div>' +
+
+          '<p style="font-size:var(--text-micro);color:var(--text-secondary)">' +
+            (isFav
+              ? 'U14 独立快照：已收藏的 AI 菜品独立保存，删除 AI 配菜历史不会影响此处收藏。'
+              : 'AI 成功生成的配菜方案先写库留存再返回，可随时复用缺料或清理历史记录。') +
+          '</p>' +
+
+          '<section class="section-stack" style="gap:12px" role="tabpanel" aria-labelledby="' + (isFav ? 'tab-fav' : 'tab-his') + '">' +
+            (isFav ? favListHtml : hisListHtml) +
+          '</section>' +
+        '</main>';
+
+      const actions = {
+        toFav: function () { st.favoritesView.tab = 'FAV'; FC.App.render(false); },
+        toHis: function () { st.favoritesView.tab = 'HIS'; FC.App.render(false); }
+      };
+
+      st.favorites.forEach(function (f) {
+        actions['unfav-' + f.key] = function () { Store.removeFavorite(f.key); };
+        actions['openFav-' + f.key] = function () {
+          if (f.type === 'RECIPE') Store.openRecipe(f.id);
+          else FC.App.go('AiChef', true);
+        };
+      });
+
+      st.aiChef.history.forEach(function (h, idx) {
+        actions['reuseHis-' + idx] = function () {
+          Store.addMissingToShopping([{ name: '淀粉', qty: 15, unit: '克' }], h.dishes[0] || 'AI 配菜');
+        };
+        actions['delHis-' + idx] = function () { Store.deleteAiHistory(idx); };
+      });
+
+      return { view: view, actions: actions };
+    }
+  };
+})(window);
+
+
+// --- screens/Publish.js ---
+/* ==========================================================================
+   mp15_publish — 发布原创菜谱与我的发布审核跟踪 (UC-11b, U16, U26)
+   ========================================================================== */
+(function (global) {
+  const FC = (global.FC = global.FC || {});
+  const I = FC.Icons;
+  const esc = FC.esc;
+
+  FC.Screens.Publish = {
+    render: function (st, Store) {
+      const pv = st.publishView;
+      const isNew = pv.tab === 'NEW';
+      const tags = ['快手菜', '家常菜', '下饭菜', '素菜', '汤羹'];
+
+      const tagOptions = tags.map(function (t) {
+        return '<option value="' + t + '"' + (pv.tag === t ? ' selected' : '') + '>' + t + '</option>';
+      }).join('');
+
+      const newFormHtml =
+        '<form class="section-stack" style="gap:12px" data-submit="submitRecipe" novalidate>' +
+          (pv.error ? '<p class="field-error" data-live>' + I.icon('alert', { size: 16, stroke: 2 }) + '<span>' + esc(pv.error) + '</span></p>' : '') +
+          '<section class="surface-inset" style="overflow:hidden" aria-label="菜谱基本信息">' +
+            '<label class="form-row">' +
+              '<span class="form-row-label">菜谱标题</span>' +
+              '<input class="form-row-input" type="text" name="title" maxlength="30" placeholder="2 至 30 字，如：家常蚂蚁上树" value="' + esc(pv.title) + '">' +
+            '</label>' +
+            '<label class="form-row">' +
+              '<span class="form-row-label">分类标签</span>' +
+              '<span class="select-wrap"><select class="form-select" name="tag">' + tagOptions + '</select><span class="select-chevron">' + I.icon('chevronDown', { size: 15, stroke: 2 }) + '</span></span>' +
+            '</label>' +
+            '<label class="form-row">' +
+              '<span class="form-row-label">基准份数</span>' +
+              '<input class="form-row-input tabular" type="number" name="servings" min="1" max="10" value="' + esc(pv.servings) + '">' +
+              '<span style="font-size:var(--text-caption);color:var(--text-secondary)">人份</span>' +
+            '</label>' +
+          '</section>' +
+
+          '<section class="surface-inset card-pad section-stack" style="gap:10px" aria-label="原料与做法">' +
+            '<div class="form-field">' +
+              '<label class="form-label" for="pub-ing">原料与用量（调料可写“适量”，U26）</label>' +
+              '<textarea id="pub-ing" name="ingredients" class="text-area">' + esc(pv.ingredients) + '</textarea>' +
+            '</div>' +
+            '<div class="form-field">' +
+              '<label class="form-label" for="pub-steps">分步做法说明</label>' +
+              '<textarea id="pub-steps" name="steps" class="text-area">' + esc(pv.steps) + '</textarea>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:4px">' +
+              '<div>' +
+                '<p style="font-size:var(--text-caption);font-weight:600">成品图上传（最多 3 张）</p>' +
+                '<p style="font-size:var(--text-micro);color:var(--text-secondary)">经 /api/v1/common/files 校验 JPG/PNG ≤ 5 MB</p>' +
+              '</div>' +
+              '<button type="button" class="btn btn-outline btn-sm btn-pill" data-action="mockUpload">' + I.icon('camera', { size: 14, stroke: 2 }) + '<span>选图 (1/3)</span></button>' +
+            '</div>' +
+          '</section>' +
+
+          '<button type="submit" class="btn btn-lg btn-primary btn-pill" style="width:100%">提交内容管理员审核</button>' +
+        '</form>';
+
+      const mineListHtml = st.myPosts.map(function (p) {
+        const badgeCls = p.status === 'PUBLISHED' ? 'badge-fresh' : (p.status === 'REJECTED' ? 'badge-urgent' : 'badge-near');
+        return (
+          '<article class="surface-elevated card-pad section-stack" style="gap:8px">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+              '<h2 style="font-size:var(--text-heading);font-weight:600">' + esc(p.name) + '</h2>' +
+              '<span class="badge ' + badgeCls + '">' + esc(p.statusLabel) + '</span>' +
+            '</div>' +
+            '<p class="tabular" style="font-size:var(--text-micro);color:var(--text-secondary)">' + esc(p.tag || '家常菜') + ' · ' + (p.servings || 2) + ' 人份 · 投稿于 ' + esc(p.submittedAt) + '</p>' +
+            (p.rejectReason
+              ? '<div class="callout callout-urgent" style="padding:8px 10px">' +
+                  I.icon('alert', { size: 15, stroke: 2 }) +
+                  '<p class="callout-body" style="font-size:var(--text-micro)">驳回意见：' + esc(p.rejectReason) + '</p>' +
+                '</div>' +
+                '<button type="button" class="btn btn-outline btn-sm btn-pill" style="align-self:flex-end" data-action="editPost-' + p.id + '">按意见修改重提</button>'
+              : '') +
+          '</article>'
+        );
+      }).join('');
+
+      const view =
+        '<header class="sub-header">' +
+          '<a href="#Discover" data-go="Discover" class="icon-btn" aria-label="返回发现">' + I.icon('chevronLeft', { size: 22, stroke: 2 }) + '</a>' +
+          '<h1 class="sub-header-title">发布原创菜谱</h1>' +
+        '</header>' +
+
+        '<main class="screen-scroll" id="main">' +
+          '<div class="seg-track" role="tablist" aria-label="切换投稿与记录">' +
+            '<button type="button" class="seg-btn" role="tab" id="tab-pub-new" aria-selected="' + (isNew ? 'true' : 'false') + '" data-action="toNew">写新菜谱</button>' +
+            '<button type="button" class="seg-btn tabular" role="tab" id="tab-pub-mine" aria-selected="' + (!isNew ? 'true' : 'false') + '" data-action="toMine">我的发布（' + st.myPosts.length + '）</button>' +
+          '</div>' +
+
+          '<section role="tabpanel" aria-labelledby="' + (isNew ? 'tab-pub-new' : 'tab-pub-mine') + '" class="section-stack" style="gap:12px">' +
+            (isNew ? newFormHtml : mineListHtml) +
+          '</section>' +
+        '</main>';
+
+      const actions = {
+        toNew: function () { pv.tab = 'NEW'; FC.App.render(false); },
+        toMine: function () { pv.tab = 'MINE'; FC.App.render(false); },
+        mockUpload: function () { Store.toast('已校验 JPG 文件魔数并上传 COS，返回对象键'); },
+        submitRecipe: function (form) {
+          pv.title = form.querySelector('[name="title"]').value;
+          pv.tag = form.querySelector('[name="tag"]').value;
+          pv.servings = form.querySelector('[name="servings"]').value;
+          pv.ingredients = form.querySelector('[name="ingredients"]').value;
+          pv.steps = form.querySelector('[name="steps"]').value;
+          Store.submitFullRecipe(pv);
+        }
+      };
+
+      st.myPosts.forEach(function (p) {
+        actions['editPost-' + p.id] = function () {
+          pv.title = p.name;
+          pv.tag = p.tag || '家常菜';
+          pv.servings = String(p.servings || 2);
+          pv.tab = 'NEW';
+          Store.toast('已载入草稿，修改后可重新提交审核');
+        };
       });
 
       return { view: view, actions: actions };

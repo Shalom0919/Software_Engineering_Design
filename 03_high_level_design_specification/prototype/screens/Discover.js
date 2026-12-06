@@ -74,10 +74,10 @@
             '<h1 class="screen-title">发现</h1>' +
             '<p class="screen-sub">公开菜谱广场与保鲜常识</p>' +
           '</div>' +
-          '<button type="button" class="header-pill-link" data-action="openPublish">' +
+          '<a href="#Publish" data-go="Publish" class="header-pill-link">' +
             I.icon('plus', { size: 15, stroke: 2.2 }) +
-            '<span>投稿</span>' +
-          '</button>' +
+            '<span>发布菜谱</span>' +
+          '</a>' +
         '</header>' +
 
         '<main class="screen-scroll has-dock" id="main">' +
