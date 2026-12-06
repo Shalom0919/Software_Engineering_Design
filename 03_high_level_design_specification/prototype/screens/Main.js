@@ -108,10 +108,11 @@
         : '';
 
       const renderRow = function (it) {
-        const m = STATUS_META[it.status];
         const zLabel = Store.ZONES[it.zone].label;
         const isSeasoning = it.cat === 'SEASONING';
-        const barW = it.status === 'NORMAL' ? Math.max(12, Math.min(48, Math.round(100 - Math.min(it.daysLeft, 90)))) : m.pct;
+        const badgeCls = it.status === 'URGENT'
+          ? 'badge-urgent'
+          : (it.status === 'NEAR' ? 'badge-near' : (it.status === 'OVERDUE' ? 'badge-overdue' : 'badge-fresh'));
         return (
           '<button type="button" class="timeline-row" data-action="open-' + it.id + '">' +
             A.categoryIcon(it.cat) +
@@ -120,13 +121,12 @@
                 '<span style="font-size:var(--text-body);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(it.name) + '</span>' +
                 (isSeasoning
                   ? renderBattery(it.seasoningLevel)
-                  : '<span class="tabular" style="font-size:var(--text-caption);font-weight:700;color:' + m.color + ';white-space:nowrap">' + formatCountdown(it) + '</span>') +
+                  : '<span class="badge ' + badgeCls + ' tabular" style="white-space:nowrap">' + formatCountdown(it) + '</span>') +
               '</div>' +
-              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px">' +
-                '<span class="tabular" style="font-size:var(--text-micro);color:var(--text-secondary)">' + zLabel + ' · ' + it.qty + '&nbsp;' + esc(it.unit) + (it.price === 0 ? ' · 待补录金额' : '') + '</span>' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:3px">' +
+                '<span class="tabular" style="font-size:var(--text-micro);color:var(--text-secondary)">' + zLabel + ' · <strong style="font-weight:600;color:var(--text-primary)">' + it.qty + '&nbsp;' + esc(it.unit) + '</strong>' + (it.price === 0 ? ' · 待补录金额' : '') + '</span>' +
                 '<span class="tabular" style="font-size:var(--text-micro);color:var(--text-tertiary)">' + (isSeasoning ? (it.lastCheckedDays ? it.lastCheckedDays + ' 天前核对' : '今日已核对') : esc(it.due) + '&nbsp;到期') + '</span>' +
               '</div>' +
-              (isSeasoning ? '' : '<div class="fresh-bar-track" aria-hidden="true"><div class="fresh-bar-fill" style="width:' + barW + '%;background:' + m.bar + '"></div></div>') +
             '</div>' +
           '</button>'
         );
