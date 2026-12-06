@@ -8,7 +8,6 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;display=swap">
 <style>
 body{margin:0}
 a{color:#1F6B45;text-decoration:none}a:hover{color:#164F33}
@@ -16,7 +15,7 @@ button{font-family:inherit;cursor:pointer}
 .tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:#5B6470;text-decoration:none;padding-top:8px}
 .tab.on{color:#1F6B45;font-weight:700}
 .row{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 14px;border-top:1px solid #EEF0EC;font-size:15px;color:#1E2A24;text-decoration:none}
-.st{width:34px;height:34px;border-radius:9px;border:1px solid #CCD3CC;background:#fff;font-size:17px}
+.st{width:44px;height:44px;border-radius:9px;border:1px solid #CCD3CC;background:#fff;font-size:17px}
 </style>
 </helmet>
 <div style="width:375px;height:812px;position:relative;display:flex;flex-direction:column;background:#F3F5F2;font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;color:#1E2A24;overflow:hidden">
@@ -40,7 +39,7 @@ button{font-family:inherit;cursor:pointer}
       <div class="row"><span style="flex:1">每日提醒时间</span><span style="font-size:14px;color:#5B6470">09:00</span></div>
       <div class="row">
         <span style="flex:1">微信临期提醒<span style="display:block;font-size:12px;color:#5B6470">每授权一次可收到 1 条，剩余 {{quota}} 次</span></span>
-        <button type="button" onClick="{{grant}}" style="height:34px;padding:0 12px;border-radius:9px;border:0;background:#1F6B45;color:#fff;font-size:13px;font-weight:700">授权一次</button>
+        <button type="button" onClick="{{grant}}" style="height:40px;padding:0 12px;border-radius:9px;border:0;background:#1F6B45;color:#fff;font-size:13px;font-weight:700">授权一次</button>
       </div>
     </section>
 
@@ -64,7 +63,7 @@ button{font-family:inherit;cursor:pointer}
   </nav>
 
   <sc-if value="{{toast}}" hint-placeholder-val="{{ false }}">
-    <div role="status" style="position:absolute;left:50%;top:46%;transform:translateX(-50%);background:rgba(20,28,24,.88);color:#fff;font-size:14px;padding:10px 16px;border-radius:10px;white-space:nowrap">{{toast}}</div>
+    <div data-live style="position:absolute;left:50%;top:46%;transform:translateX(-50%);background:rgba(20,28,24,.88);color:#fff;font-size:14px;padding:10px 16px;border-radius:10px;white-space:nowrap">{{toast}}</div>
   </sc-if>
 </div>
 </x-dc>

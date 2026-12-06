@@ -8,12 +8,11 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;display=swap">
 <style>
 body{margin:0}
 a{color:#1F6B45;text-decoration:none}a:hover{color:#164F33}
 button{font-family:inherit;cursor:pointer}
-.st{width:36px;height:36px;border-radius:10px;border:1px solid #CCD3CC;background:#fff;font-size:18px}
+.st{width:44px;height:44px;border-radius:10px;border:1px solid #CCD3CC;background:#fff;font-size:18px}
 </style>
 </helmet>
 <div style="width:375px;height:812px;position:relative;display:flex;flex-direction:column;background:#F3F5F2;font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;color:#1E2A24;overflow:hidden">
@@ -66,9 +65,9 @@ button{font-family:inherit;cursor:pointer}
   </div>
 
   <sc-if value="{{sheet}}" hint-placeholder-val="{{ false }}">
-    <div style="position:absolute;inset:0;background:rgba(20,28,24,.45);display:flex;flex-direction:column;justify-content:flex-end">
-      <button type="button" aria-label="关闭" onClick="{{closeDeduct}}" style="flex:1;border:0;background:transparent"></button>
-      <div role="dialog" aria-label="扣减预览" style="background:#fff;border-radius:18px 18px 0 0;padding:18px 20px 24px;display:flex;flex-direction:column;gap:10px">
+    <div data-overlay style="position:absolute;inset:0;background:rgba(20,28,24,.45);display:flex;flex-direction:column;justify-content:flex-end">
+      <button type="button" data-close aria-label="关闭" onClick="{{closeDeduct}}" style="flex:1;border:0;background:transparent"></button>
+      <div role="dialog" aria-modal="true" aria-label="扣减预览" style="background:#fff;border-radius:18px 18px 0 0;padding:18px 20px 24px;display:flex;flex-direction:column;gap:10px">
         <h2 style="margin:0;font-size:18px">扣减预览（{{servings}} 人份）</h2>
         <p style="margin:0;font-size:12px;color:#5B6470">同一食材有多批时，先扣过期早的那批。“适量”的调料不扣。</p>
         <sc-for list="{{deduct}}" as="d" hint-placeholder-count="2">
@@ -82,7 +81,7 @@ button{font-family:inherit;cursor:pointer}
   </sc-if>
 
   <sc-if value="{{toast}}" hint-placeholder-val="{{ false }}">
-    <div role="status" style="position:absolute;left:50%;top:46%;transform:translateX(-50%);background:rgba(20,28,24,.88);color:#fff;font-size:14px;padding:10px 16px;border-radius:10px;white-space:nowrap">{{toast}}</div>
+    <div data-live style="position:absolute;left:50%;top:46%;transform:translateX(-50%);background:rgba(20,28,24,.88);color:#fff;font-size:14px;padding:10px 16px;border-radius:10px;white-space:nowrap">{{toast}}</div>
   </sc-if>
 </div>
 </x-dc>

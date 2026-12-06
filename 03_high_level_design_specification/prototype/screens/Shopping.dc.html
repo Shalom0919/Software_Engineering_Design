@@ -8,7 +8,6 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;display=swap">
 <style>
 body{margin:0}
 a{color:#1F6B45;text-decoration:none}a:hover{color:#164F33}
@@ -31,40 +30,43 @@ button{cursor:pointer}
   </header>
 
   <div style="flex:1;overflow-y:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:12px">
-    <div style="display:flex;gap:8px">
+    <form onSubmit="{{add}}" style="display:flex;gap:8px;margin:0">
       <label style="flex:1;display:flex">
-        <span style="position:absolute;left:-9999px">添加食材</span>
-        <input type="text" placeholder="添加食材，如：葱 1 把" style="flex:1;height:44px;border-radius:12px;border:1px solid #D5DAD3;padding:0 12px;font-size:14px;background:#fff">
+        <span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">添加食材</span>
+        <input type="text" name="newItem" data-add placeholder="如：葱 1 把" aria-invalid="{{addErr}}" aria-describedby="{{addDesc}}" style="flex:1;min-width:0;height:44px;border-radius:12px;border:1px solid #D5DAD3;padding:0 12px;font-size:14px;background:#fff">
       </label>
-      <a href="Discover.dc.html" style="height:44px;padding:0 12px;border-radius:12px;background:#fff;border:1px solid #D5DAD3;font-size:13px;display:flex;align-items:center">按菜谱生成</a>
-    </div>
+      <button type="submit" style="height:44px;padding:0 16px;border-radius:12px;border:0;background:#1F6B45;color:#fff;font-size:14px;font-weight:700">添加</button>
+    </form>
+    <sc-if value="{{showAddErr}}" hint-placeholder-val="{{ false }}">
+      <p id="add-err" data-live style="margin:-4px 4px 0;font-size:12px;color:#B42318">先输入食材名称，如：葱 1 把</p>
+    </sc-if>
 
     <section aria-label="待采购" style="background:#fff;border-radius:14px;padding:4px 0">
       <sc-for list="{{items}}" as="it" hint-placeholder-count="5">
         <div style="padding:12px 14px;border-bottom:1px solid #EEF0EC;display:flex;flex-direction:column;gap:6px">
-          <label style="display:flex;align-items:center;gap:12px;min-height:32px;cursor:pointer">
+          <label style="display:flex;align-items:center;gap:12px;min-height:44px;margin:-6px 0;cursor:pointer">
             <input type="checkbox" checked="{{it.bought}}" onChange="{{it.toggle}}" style="width:22px;height:22px;accent-color:#1F6B45;flex:none">
             <span style="{{it.nameStyle}}">{{it.name}}</span>
             <span style="font-size:14px;font-weight:700;color:#33413A">{{it.qtyText}}</span>
           </label>
           <p style="margin:0 0 0 34px;font-size:12px;color:#5B6470">{{it.src}}</p>
           <sc-if value="{{it.hasTip}}" hint-placeholder-val="{{ false }}">
-            <p style="margin:0 0 0 34px;font-size:12px;line-height:1.6;color:#5C3D00;background:#FFF6DD;border-radius:8px;padding:6px 8px">{{it.tip}}</p>
+            <p style="margin:0 0 0 34px;font-size:12px;line-height:1.6;color:#5C3D00;background:#FFF6DD;border-radius:8px;padding:6px 8px"><b>防过期提醒：</b>{{it.tip}}</p>
           </sc-if>
           <sc-if value="{{it.hasAdvice}}" hint-placeholder-val="{{ false }}">
-            <label style="margin-left:34px;display:flex;align-items:center;gap:8px;font-size:12px;line-height:1.5;color:#1E4E7A;background:#E6F0FA;border-radius:8px;padding:6px 8px;cursor:pointer">
-              <input type="checkbox" checked="{{it.adviceOn}}" onChange="{{it.toggleAdvice}}" style="width:16px;height:16px;accent-color:#1E4E7A;flex:none">
-              <span>{{it.advice}}</span>
+            <label style="margin-left:34px;display:flex;align-items:center;gap:8px;min-height:44px;font-size:12px;line-height:1.5;color:#1E4E7A;background:#E6F0FA;border-radius:8px;padding:6px 8px;cursor:pointer">
+              <input type="checkbox" checked="{{it.adviceOn}}" onChange="{{it.toggleAdvice}}" style="width:18px;height:18px;accent-color:#1E4E7A;flex:none">
+              <span><b>按上月建议少买 2 成</b><br>{{it.advice}}</span>
             </label>
           </sc-if>
         </div>
       </sc-for>
     </section>
-    <p style="margin:0 4px;font-size:12px;color:#5B6470;line-height:1.6">同名食材已合并；黄色是按人数和耗速的防过期提醒，蓝色是上月浪费超标的减量建议。</p>
+    <p style="margin:0 4px;font-size:12px;color:#5B6470;line-height:1.6">同名食材已合并。<a href="Discover.dc.html" style="display:inline-block;padding:12px 0">从菜谱生成清单 ›</a></p>
   </div>
 
   <div style="padding:10px 16px;background:#fff;border-top:1px solid #E3E6E1">
-    <a href="PreEntry.dc.html" style="{{goStyle}}">已买到 {{boughtCount}} 项，一键转入冰箱</a>
+    <button type="button" onClick="{{go}}" disabled="{{noneBought}}" style="{{goStyle}}">{{goText}}</button>
   </div>
 
   <nav aria-label="主导航" style="height:64px;display:flex;background:#fff;border-top:1px solid #E3E6E1">
@@ -112,18 +114,30 @@ class Component extends DCLogic {
         toggle: () => this.setState({ bought: { ...st.bought, [i.id]: !bought } }),
         hasTip: !!tip, tip,
         hasAdvice: !!i.adv, adviceOn: advOn,
-        advice: (i.adv === 'APPLIED' ? '你已采纳上月建议：' : '上月建议：') + i.cat + '浪费率 ' + i.rate + '，按 0.8 调整数量',
+        advice: '上月' + i.cat + '浪费 ' + i.rate + '，勾选后数量自动减少',
         toggleAdvice: () => this.setState({ advice: { ...st.advice, [i.id]: !advOn } })
       };
     });
-    const seg = (on) => 'height:34px;padding:0 14px;border-radius:8px;border:0;font-size:13px;' + (on ? 'background:#fff;color:#1E2A24;font-weight:700' : 'background:transparent;color:#5B6470');
+    const seg = (on) => 'height:40px;padding:0 14px;border-radius:8px;border:0;font-size:13px;' + (on ? 'background:#fff;color:#1E2A24;font-weight:700' : 'background:transparent;color:#5B6470');
     const n = Object.keys(st.bought).filter((k) => st.bought[k]).length;
     return {
       items, boughtCount: n,
       p2on: p === 2 ? 'true' : 'false', p4on: p === 4 ? 'true' : 'false',
       p2s: seg(p === 2), p4s: seg(p === 4),
       p2: () => this.setState({ people: 2 }), p4: () => this.setState({ people: 4 }),
-      goStyle: 'height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;' + (n > 0 ? 'background:#1F6B45;color:#fff' : 'background:#D5DAD3;color:#5B6470;pointer-events:none')
+      add: (e) => {
+        e.preventDefault();
+        const input = e.target.querySelector('[data-add]');
+        const m = /^\s*([^\s\d]+)\s*(\d+(?:\.\d+)?)?\s*(\S*)\s*$/.exec(input.value);
+        if (!m) { this.setState({ addError: true }); input.focus(); return; }
+        const id = Math.max(...st.items.map((i) => i.id)) + 1;
+        this.setState({ items: st.items.concat({ id, name: m[1], q: m[2] ? Number(m[2]) : 1, u: m[3] || '份', src: '手动添加' }), addError: false });
+        input.value = '';
+      },
+      goStyle: 'height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;' + 'width:100%;border:0;font-family:inherit;' + (n > 0 ? 'background:#1F6B45;color:#fff;cursor:pointer' : 'background:#D5DAD3;color:#5B6470'),
+      noneBought: n === 0, goText: n > 0 ? '已买到 ' + n + ' 项，一键转入冰箱' : '勾选已买到的食材后可转入冰箱',
+      go: () => { if (n > 0) App.go('PreEntry', true); },
+      showAddErr: !!st.addError, addErr: st.addError ? 'true' : 'false', addDesc: st.addError ? 'add-err' : ''
     };
   }
 }
