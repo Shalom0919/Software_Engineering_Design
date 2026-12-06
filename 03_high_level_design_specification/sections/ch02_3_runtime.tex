@@ -1,5 +1,96 @@
 % 负责人：李柏言
 \subsection{运行机制设计}\label{sec:runtime}
-J1 每天 00:05 执行临期迁移；J2 每分钟筛选提醒到点用户并重算状态后合并提醒；J3 每月 1 日 02:00 归档上月月报；J4 每天 04:00 执行清理归档。运行结果写入 \codename{job_run_log}。业务日期采用 Asia/Shanghai。
-\workitem{李柏言}{绘制登录与锁定、预录入双轨分账、临期迁移与提醒、AI 配菜额度与留存四张时序图；补充事务边界、失败补救、任务重启补偿与性能验证方案。}
-性能口径采用分析规约 3.1.2 和 U15：200 并发、持续 5 分钟、读写比 7:3；每个测试账号预置 500 条库存和 1000 条当月账单。常规接口平均响应不超过 1.5 秒，P95 不超过 2.5 秒，错误率低于 1\%，TPS 不低于 80。
+
+本节围绕定时任务调度与重启补偿、四条高风险核心业务链路的模块级协作时序、事务与一致性边界，以及 200 并发压测验证方案展开设计，落实基线决策 U1、U2、U4--U6、U8--U9、U12、U15、U18 与 U21。具体锁类型、缓存键结构、过期时间数值与批量 SQL 实现细节详见《详细设计规约》。
+
+\subsubsection{定时任务与重启补偿机制}
+
+全系统业务日期统一按东八区（\codename{Asia/Shanghai}）自然日计算，后端通过可注入时钟获取当前日期以支持测试推进日期（U12）。针对需求分析规约 UC-06 与 UC-10 的后台调度需求，系统拆分为 4 个应用内定时任务（J1--J4）与 1 个运维层定时备份脚本，职责清单见表 \ref{tab:scheduled_jobs}。
+
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{4.6cm}@{}}
+\caption{定时任务与后台运维作业清单（U1）}\label{tab:scheduled_jobs}\\
+\toprule 任务编号 & 执行周期 & 归属模块 & 核心处理内容 & 幂等与重启补偿策略\\\midrule
+\endfirsthead
+\toprule 任务编号 & 执行周期 & 归属模块 & 核心处理内容 & 幂等与重启补偿策略（续）\\\midrule
+\endhead
+J1 临期迁移 & 每日 00:05 & \codename{expiry}（经 \codename{inventory} 写库） & 按分区阈值重算全库非终态食材的剩余天数 $D$、状态位与超期天数 $N_{\text{over}}$，首次入黄/红写 \codename{first_warned_at}。 & 按自然日差幂等计算，主键游标分页批处理；启动后 5 分钟内查 \codename{job_run_log}，当日无 \codename{SUCCESS} 则自动补跑。\\
+J2 每日提醒 & 每分钟 & \codename{expiry}、\codename{notify} & 筛选 \codename{reminder_time} 已到且当日未提醒用户，重算其状态后对红色临期食材合并推送微信订阅消息或转站内。 & 以 \codename{push_log}（\codename{user_id}、\codename{business_date}）去重；筛选条件本身天然覆盖重启漏跑用户，5 分钟内补齐。\\
+J3 月报归档 & 每月 1 日 02:00 & \codename{report} & 逐用户固化上月双轨支出与双口径损耗快照至 \codename{monthly_report}，并对超标品类生成次月 0.8 减量建议。 & 按（\codename{user_id}、\codename{report_month}）唯一约束防重；启动补偿查当月 1 日记录，对未归档用户补跑。\\
+J4 数据清理 & 每日 04:00 & \codename{preentry} & 清理超出 \codename{receiptImageRetentionDays}（默认 30 天）的 COS 小票原图，并归档超出 \codename{preEntryArchiveDays} 的已确认预录入记录。 & 先删 COS 对象（对象不存在视为成功）再更新数据库记录，支持中断后按游标续跑。\\
+数据库备份 & 每日 03:00 & 运维脚本（非应用内） & 对 MySQL 8.0 执行全量逻辑备份与校验，并将超期 \codename{audit_log} 导出至 COS 后由专用运维账号清理（U11）。 & 独立于应用进程运行，备份结果写入运维监控日志。\\
+\bottomrule\end{longtable}}
+
+补充运行约束如下：（1）入库、编辑分区或过期日期时当场重算该条食材状态，所有读接口只返回数据库中的最新持久化状态，不在查询路径动态推算；（2）J1--J4 的执行状态、分页游标与摘要统一写入 \codename{job_run_log}；（3）本期部署为单应用实例，任务调度与启动补偿通过进程内互斥防止重叠，不引入分布式任务锁（U1）。
+
+\subsubsection{核心业务关键时序设计}
+
+本节针对六条核心约束中最易产生数据不一致或越权漏洞的四条高风险链路，给出模块级关键时序图（时序 1--4）。生命线采用系统模块名与外部网关名，消息标注接口编号或跨模块服务调用；其余常规用例流程见第 3 章接口说明及分析规约 2.3.3。
+
+\paragraph{（1）时序 1：UC-01 登录与参数化锁定}
+呈现账密登录读取参数化风控阈值（$K_{\max}$、$T_{\text{lock}}$）、连续失败计数与锁定、封禁拦截、微信 3 秒超时分支降级（有密码账号引导改用账密，无密码初建号提示稍后重试，U21），以及会话签发与全链路写审计的数据流闭环（见图 \ref{fig:seq_login}）。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth,height=0.44\textheight,keepaspectratio]{figures/seq_01_login.png}
+  \caption{时序 1：UC-01 登录鉴权、参数化风控锁定与微信超时降级}
+  \label{fig:seq_login}
+\end{figure}
+
+\paragraph{（2）时序 2：UC-05 预录入隔离与双轨分账}
+体现“强制预录入隔离”在结构上的闭环：外部条码、支付账单、生鲜订单、小票识别及采购清单一键转入（U6）均只生成预录入批次，不直写库存；分类在建批请求内完成，不持久化“待校验分类”（U18）；严格执行三层防幻觉（U5），人工复核确认后在单事务内分流落库（食材入 \codename{food_item} 并记 \codename{FOOD} 账，非食材仅记 \codename{NON_FOOD} 账），并通过 \codename{common} 同步事件通知 \codename{shopping} 回写来源清单为 \codename{STOCKED}（满足 U24 无循环依赖约束，见图 \ref{fig:seq_preentry}）。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth,height=0.45\textheight,keepaspectratio]{figures/seq_02_preentry.png}
+  \caption{时序 2：UC-05 预录入隔离、三层防幻觉与单事务双轨分账}
+  \label{fig:seq_preentry}
+\end{figure}
+
+\paragraph{（3）时序 3：UC-06 全分区临期迁移与合并提醒}
+展示 J1 每日 00:05 按主键游标分页批量迁移全分区状态、服务重启后 5 分钟内查 \codename{job_run_log} 补偿（U1），以及 J2 每分钟处理到点用户、只推送红色临期食材、按一次性授权次数扣减并在 5 秒内重试 2 次失败后转站内兜底的完整流程（U2，见图 \ref{fig:seq_expiry}）。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth,height=0.45\textheight,keepaspectratio]{figures/seq_03_expiry.png}
+  \caption{时序 3：UC-06 全分区临期批量迁移、重启补偿与合并提醒}
+  \label{fig:seq_expiry}
+\end{figure}
+
+\paragraph{（4）时序 4：UC-09 AI 配菜额度、降级与留存}
+展示小票识别、AI 配菜与“换一批”共用每日额度 \codename{llmDailyLimit} 的原子预占与失败退还机制（U4），以及 8 秒硬超时或结构校验失败时自动退还额度并降级至 \codename{recipe} 本地临期加权匹配、成功方案严格执行“先落 \codename{ai_recipe_record} 再返回”的持久化闭环（见图 \ref{fig:seq_aichef}）。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth,height=0.45\textheight,keepaspectratio]{figures/seq_04_aichef.png}
+  \caption{时序 4：UC-09 AI 配菜额度预占、先留存后返回与超时降级}
+  \label{fig:seq_aichef}
+\end{figure}
+
+\subsubsection{事务边界与一致性要点}
+
+系统在 MySQL 8.0 默认可重复读隔离级别下划定五条核心事务与一致性边界：
+
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{预录入双轨落库与清单回写}：批次确认在单数据库事务内完成条目校验、\codename{inventory} 入库、\codename{ledger} 双轨记账、批次状态更新及 \codename{shopping} 同步事件回写；任一步失败全部回滚，已确认批次重复提交按 \codename{confirmed_at} 幂等返回原结果。
+  \item \textbf{系统参数热配与审计一致（U9、U11）}：管理员修改 \codename{system_config} 与追加 \codename{audit_log} 在同一事务提交；仅在数据库事务提交成功后刷新 Redis 热缓存，事务回滚则不刷新，保证缓存不出现脏值。
+  \item \textbf{金额补录联动账单（U23）}：入库后补录或修改食材金额时，\codename{inventory} 调用 \codename{ledger} 在同一事务内更新或补建关联食品账，保持原 \codename{purchase_date} 所属月份不变；已归档的 \codename{monthly_report} 保持不可变，前端标注“归档后的补录未计入”。
+  \item \textbf{账号封禁与会话即时吊销（U8）}：封禁事务递增 \codename{user_account.session_version}、更新状态并写审计日志，提交后删除 Redis 中该用户全部会话令牌；鉴权中间件结合账号最新状态与版本校验，确保封禁即时生效。
+  \item \textbf{内容审核并发控制（UC-12）}：\codename{recipe} 审核与 \codename{report_ticket} 举报处置采用 \codename{version} 乐观锁条件更新，影响行数为 0 返回 409 冲突提示；核实下架在同一事务内联动更新菜谱状态、工单状态并写站内结果通知。
+\end{enumerate}
+
+\subsubsection{性能设计与压测验证方案}
+
+性能验收口径严格对齐分析规约 3.1.2 与 U15。需要明确的是，\textbf{“单用户 500 条在库食材、1000 条当月账单”为性能保证基线，系统不对用户实际记录数做硬上限拦截}。本阶段交付完整压测与验证方案（见表 \ref{tab:perf_plan}），系统实现后在与验收部署一致的 4 核 8 GB 服务器环境执行实测并出具报告（施压机与被测服务器物理分离）。
+
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{3.8cm}@{}}
+\caption{性能设计与 JMeter 压测验证方案（分析规约 3.1.2、U15）}\label{tab:perf_plan}\\
+\toprule 验证维度 & 测试场景与数据规模 & 核心验收指标 & 关键性能保障措施\\\midrule
+\endfirsthead
+\toprule 验证维度 & 测试场景与数据规模 & 核心验收指标 & 关键性能保障措施（续）\\\midrule
+\endhead
+常规业务 200 并发压测 & JMeter 施压机独立运行；预置 200 个测试账号（账密登录，微信登录不进压测），每账号 500 条在库食材、1000 条当月账单；读写比 7:3（读：库存列表/菜谱匹配/月报与账单；写：消耗核销/手动入库/清单勾选），持续 5 分钟。 & 常规接口平均响应 $\le 1.5\text{ s}$；P95 $\le 2.5\text{ s}$；错误率 $< 1\%$；吞吐量 $\text{TPS} \ge 80$。 & 私有表以 \codename{user_id} 为联合索引前导列；\codename{consumption_log} 冗余词条与品类避免耗速/月报跨表连接；参数与会话托管 Redis 热缓存。\\
+外部接口超时与隔离验证 & 通过独立部署的 WireMock 注入延迟与异常：微信登录/订阅推送注入 $>3\text{ s}$ 超时，条码/账单注入 $>3\text{ s}$ 超时，大模型小票/AI 配菜注入 $>8\text{ s}$ 超时或非法输出。 & 微信与账单 3 秒内触发熔断降级；大模型 8 秒内触发降级并退还额度；外部异常不拖垮本地常规接口线程池。 & Resilience4j 隔离外部调用线程池与并发上限，配置独立超时与熔断策略，严禁占用数据库长事务。\\
+定时任务批处理与补偿验证 & 构造 1000 名活跃用户（约 10 万条非终态食材）执行 J1 全分区批量迁移；模拟 00:05 前进程停机并重启服务。 & 1000 活跃用户 J1 批处理总耗时 $\le 30\text{ s}$；服务重启后 5 分钟内自动完成漏跑补偿。 & J1 采用主键游标分页（\codename{IDX(status, food\_id)}）加批量 \codename{CASE} 更新，避免逐条回表写库。\\
+\bottomrule\end{longtable}}
