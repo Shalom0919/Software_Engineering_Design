@@ -2,9 +2,9 @@
 
 \subsection{公共属性与类型}
 
-24 张表的持久化对象均包含 createdAt、updatedAt（LocalDateTime）；可由用户删除的数据对象按基线带 deleted（Boolean）。下表列本轮业务属性候选，物理字段长度、索引和可空约束需与概要设计第 6 章对齐。以“建议”标记本轮新增字段。枚举代码沿用基线，不使用序号持久化；集合和快照由显式 JSON 类型处理器序列化。
+24 张表的持久化对象均包含 createdAt、updatedAt（LocalDateTime）；可由用户删除的数据对象按基线带 deleted（Boolean）。下表属性与概要设计 6.3 节 24 张表的字段一一对应（列名 snake\_case 映射为 camelCase），物理长度、可空、唯一约束与索引以概要设计为准，本章只补充 Java 类型与实现说明。第一版评审稿中以“建议”标记的会话版本、初始数量、幂等键、修订号与统计快照等字段已全部收编进概要设计 6.3 节。枚举代码沿用基线，不使用序号持久化；集合和快照由显式 JSON 类型处理器序列化。
 
-金额入库保留两位小数；计算中使用高精度中间量，最终 HALF\_UP。数量持久化两位、人均日耗速四位；涉及份数分摊时保留更高精度并在末次扣减归集尾差。Long 输出的安全整数边界列入第 8 章。
+金额入库保留两位小数；计算中使用高精度中间量，最终 HALF\_UP。数量持久化两位、人均日耗速四位；涉及份数分摊时保留更高精度并在末次扣减归集尾差。自增主键在 Java 中为 Long，按概要设计 3.1.1 节以 JSON 数字输出（取值远小于 $2^{53}-1$）。
 
 \par\noindent\begin{minipage}{\linewidth}
 \subsection{AccountRow / User}
@@ -19,7 +19,7 @@ userId & Long & 主键；领域三种用户共享\\
 username / passwordHash / openId & String & 账密或微信凭据可空，username/openId 至少一个存在\\
 role / accountStatus & Role / AccountStatus & 基线三角色、三账号状态\\
 failedCount / lockUntil & Integer / LocalDateTime & 连续密码错误与锁定到期\\
-sessionVersion & Long & 建议新增：撤销会话的版本栅栏，详见第 6 章\\
+sessionVersion & Long & 会话版本栅栏：封禁、改密时递增以吊销旧令牌，详见第 6 章\\
 \bottomrule\end{tabular}}
 \end{minipage}\par\vspace{5pt}
 
@@ -49,7 +49,7 @@ reminderTime & LocalTime & 提醒时间；默认 09:00\\
 \toprule
 属性 & Java 类型 & 说明\\\midrule
 id / configKey / configValue & Long / String / String & 每个键唯一；在 ConfigReader 中转为类型化值\\
-valueType & ConfigValueType & 建议 INT/DECIMAL/TEXT，限制允许参数键\\
+valueType & ConfigValueType & INT/DECIMAL/TEXT，限制参数值的解析方式\\
 description & String & 参数用途和范围\\
 \bottomrule\end{tabular}}
 \end{minipage}\par\vspace{5pt}
@@ -83,10 +83,10 @@ baseUnit / dailyRatePerPerson & Unit / BigDecimal & 基本单位与四位小数�
 foodId / userId / dictId & Long & 用户私有；字典关联可空\\
 familySpaceId & Long & 本期恒为空，不进入 DTO\\
 name / category / storageZone & String / Category / StorageZone & 用户校对后的名称与分区\\
-quantity / initialQuantity / price & BigDecimal & 当前余量、建议新增原始数量、批次总购买金额\\
+quantity / initialQuantity / price & BigDecimal & 当前余量、入库数量、批次总购买金额\\
 unit / expireDate / purchaseDate & Unit / LocalDate / LocalDate & 统一基本单位；购买日确定记账月份\\
 status / overdueDays & FoodStatus / Integer & 终态不再迁移；超期天数由日期差计算\\
-firstWarnedAt & LocalDateTime & 首次进入黄/红时写入，之后不改\\
+firstWarnedAt / firstWarnedRatio & LocalDateTime / BigDecimal & 首次进入黄/红的时点与当时剩余份数占比，写入后不改（U28）\\
 preEntryItemId & Long & 可空；唯一关联来源条目，防止重复入库\\
 \bottomrule\end{tabular}}
 \end{minipage}\par\vspace{5pt}
@@ -101,11 +101,13 @@ preEntryItemId & Long & 可空；唯一关联来源条目，防止重复入库\\
 \toprule
 属性 & Java 类型 & 说明\\\midrule
 logId / userId / foodId & Long & 用户与库存批次\\
+dictId / category & Long / Category & 冗余词条与品类快照，加速耗速与月报聚合\\
 actionType & FlowType & CONSUME / WASTE\\
 quantity / portionRatio / wasteAmount & BigDecimal & 本次基本单位数量、标准份数、冻结浪费金额\\
 usedDays / householdSize & Integer & 本次消耗区间天数与当时人数\\
-operationId / occurredAt & String / LocalDateTime & 建议操作幂等键与发生时间\\
-priceSnapshot / warnedSnapshot / expireDateSnapshot & BigDecimal / Boolean / LocalDate & 建议统计快照，避免后续修改污染旧流水\\
+operationId / requestDigest & String & 操作幂等键与规范化请求摘要；同键异参返回 409（10003）\\
+occurredAt & LocalDateTime & 流转发生时间，月报归属依据\\
+priceSnapshot / warnedSnapshot / expireDateSnapshot & BigDecimal / Boolean / LocalDate & 统计快照，避免后续修改污染旧流水\\
 \bottomrule\end{tabular}}
 \end{minipage}\par\vspace{5pt}
 
@@ -123,7 +125,7 @@ source / sourceRef & PreEntrySource / String & 外部批次或用户导入请求
 totalAmount / filteredCount & BigDecimal / Integer & 原始总额可空；过滤行数\\
 totalWarning / totalReviewed & Boolean & 总额偏差告警与人工核对确认\\
 confirmedAt / receiptObjectKey & LocalDateTime / String & 确认时间与小票对象键均可空\\
-contentRevision & Long & 建议编辑修订号，确认时校验\\
+contentRevision & Long & 编辑修订号，修改与确认时校验（API-PRE-04～06）\\
 \bottomrule\end{tabular}}
 \end{minipage}\par\vspace{5pt}
 
@@ -156,6 +158,7 @@ shoppingItemId & Long & 来源清单项可空，通知携带该标识\\
 属性 & Java 类型 & 说明\\\midrule
 recipeId / authorId & Long & 用户投稿作者或官方维护者\\
 title / steps / imageKeys & String / List<String> / List<String> & 步骤与最多三张图片对象键\\
+tags / cookTimeMinutes & List<String> / Integer & 菜谱分类标签（与品类无关，U25）与烹饪时长\\
 servings / source / auditStatus & Integer / RecipeSource / AuditStatus & 基准份数默认 2；官方或投稿\\
 isFeatured / rejectReason / version & Boolean / String / Integer & 精选、处理原因与乐观锁\\
 \bottomrule\end{tabular}}
@@ -172,7 +175,7 @@ isFeatured / rejectReason / version & Boolean / String / Integer & 精选、处�
 属性 & Java 类型 & 说明\\\midrule
 id / recipeId / dictId & Long & 字典匹配允许为空\\
 name / quantity / unit & String / BigDecimal / Unit & quantity 可空代表适量\\
-mainIngredient & Boolean & 建议新增：区分主料与辅料以支持缺主料筛选\\
+mainIngredient & Boolean & 区分主料与调料，支持缺主料筛选\\
 \bottomrule\end{tabular}}
 \end{minipage}\par\vspace{5pt}
 
@@ -203,7 +206,7 @@ itemId / userId / dictId & Long & 用户与标准词条\\
 ingredientName / quantity / unit & String / BigDecimal / Unit & 无法换算的单位不合并\\
 buyStatus / source & ShoppingStatus / ShoppingSource & 采购状态与来源\\
 aiRecordId / preEntryBatchId & Long & 可空；来源 AI 记录与当前转入批次\\
-syncRevision & Long & 建议新增：离线勾选冲突检测；estimatedDays 只在视图计算\\
+syncRevision & Long & 离线勾选冲突检测；estimatedDays 只在视图计算\\
 \bottomrule\end{tabular}}
 \end{minipage}\par\vspace{5pt}
 
@@ -233,7 +236,7 @@ contributionQuantity & BigDecimal & 同基本单位下的贡献量；删除菜�
 recordId / userId & Long & 历史归属\\
 urgentSnapshot / recipesContent & List<FoodSnapshot> / List<AiDish> & 结构化输入食材和菜品；JSON 类型处理器\\
 householdSize / feedback & Integer / AiFeedback & 生成时人数和反馈\\
-requestId & String & 建议新增并唯一约束用户内请求，用于保存和响应重试\\
+requestId & String & 用户内唯一的请求编号，用于保存和响应重试\\
 \bottomrule\end{tabular}}
 \end{minipage}\par\vspace{5pt}
 
@@ -249,7 +252,7 @@ requestId & String & 建议新增并唯一约束用户内请求，用于保存�
 expenseId / userId / foodId / preEntryItemId & Long & foodId、preEntryItemId 可空，关联来源应唯一\\
 expenseType / category & ItemType / Category & 食品与日用双轨\\
 amount / purchaseDate & BigDecimal / LocalDate & 金额和固定记账月份\\
-sourceKey & String & 建议唯一业务来源键，用于幂等补建\\
+sourceKey & String & 用户内唯一的业务来源键，用于幂等补建\\
 \bottomrule\end{tabular}}
 \end{minipage}\par\vspace{5pt}
 
@@ -278,7 +281,7 @@ categoryMetrics / archivedAt & List<CategoryMetric> / LocalDateTime & 品类明�
 \begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{6.7cm}@{}}
 \toprule
 属性 & Java 类型 & 说明\\\midrule
-id / userId / applicableMonth & Long / Long / YearMonth & 建议生效月\\
+id / userId / applicableMonth & Long / Long / YearMonth & 建议适用月份\\
 category / factor / status & Category / BigDecimal / AdviceStatus & 默认系数 0.8；建议/应用/忽略\\
 \bottomrule\end{tabular}}
 \end{minipage}\par\vspace{5pt}
@@ -322,7 +325,7 @@ handlerId / handledAt / version & Long / LocalDateTime / Integer & 处理者、�
 \begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{6.7cm}@{}}
 \toprule
 属性 & Java 类型 & 说明\\\midrule
-id / userId / businessKey & Long / Long / String & 建议唯一业务键避免重复站内通知\\
+id / userId / businessKey & Long / Long / String & 用户内唯一的业务键，避免重复站内通知\\
 title / content / readAt & String / String / LocalDateTime & 显示文本与可空已读时间\\
 \bottomrule\end{tabular}}
 \end{minipage}\par\vspace{5pt}
@@ -337,7 +340,7 @@ title / content / readAt & String / String / LocalDateTime & 显示文本与可�
 \toprule
 属性 & Java 类型 & 说明\\\midrule
 id / userId / templateId / openId & Long / Long / String / String & 由可信登录绑定事件同步收件人；不得接收任意客户端 OpenID\\
-remainingCount / reservedCount & Integer & 剩余授权；建议预留计数防止并发超发\\
+remainingCount / reservedCount & Integer & 剩余授权与预留计数，防止并发超发\\
 \bottomrule\end{tabular}}
 \end{minipage}\par\vspace{5pt}
 
@@ -381,7 +384,7 @@ result / occurredAt & String / LocalDateTime & 结果与时间；只允许追加
 \toprule
 属性 & Java 类型 & 说明\\\midrule
 id / jobKey / businessDate & Long / String / LocalDate & 任务和逻辑业务日唯一\\
-status / cursor / attempt & JobStatus / String / Integer & 建议任务运行状态、分页进度、重试次数\\
+status / cursor / attempt & JobStatus / String / Integer & 任务运行状态、分页进度、重试次数\\
 startedAt / completedAt / summary & LocalDateTime / LocalDateTime / String & 执行时间与脱敏结果摘要\\
 \bottomrule\end{tabular}}
 \end{minipage}\par\vspace{5pt}

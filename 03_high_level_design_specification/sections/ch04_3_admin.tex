@@ -11,13 +11,13 @@
 \toprule 角色 & 菜单与页面名称 & 对应迭代/用例 & 核心操作与校验规则 & 关联接口与原型图（续）\\\midrule
 \endhead
 系统管理员（\codename{SYSTEM_ADMIN}） & 账号风控管理 & I1 / UC-03 & 按角色/状态筛选账号；封禁或解封须填 $\ge 5$ 字原因；禁止自封禁；封禁即时吊销会话并写审计。 & \codename{API-SYS-01/02}；图 \ref{fig:admin01}\\
-系统管理员（\codename{SYSTEM_ADMIN}） & 全局参数热配 & I1--I2 / UC-03 & 维护 U10 全部 10 项参数；校验数值范围及“临期 $<$ 接近临期”；提交同事务写审计并刷新 Redis（U9）。 & \codename{API-SYS-03/04}；图 \ref{fig:admin02}\\
-系统管理员（\codename{SYSTEM_ADMIN}） & 食材与日用品字典 & I1 / UC-03 & 维护 \codename{FOOD}/\codename{NON_FOOD}、11 品类、默认分区（U27）、常温可空保质期（U3）及 4 位小数耗速。 & \codename{API-SYS-05/06}；图 \ref{fig:admin03}\\
-系统管理员（\codename{SYSTEM_ADMIN}） & 安全审计日志 & I1 / UC-03 & 仅提供按 \codename{traceId}、操作人、动作与时间检索的只读视图，不提供修改或删除入口（U11）。 & \codename{API-SYS-07}；图 \ref{fig:admin03}\\
-内容管理员（\codename{CONTENT_ADMIN}） & 官方菜谱管理 & I1 / UC-12 & 新增、编辑、上下架官方菜谱，设置首页精选、基准份数（U26）与菜谱分类标签（U25）。 & \codename{API-RCP-05/06}；图 \ref{fig:admin04}\\
-内容管理员（\codename{CONTENT_ADMIN}） & 保鲜常识维护 & I1 / UC-12 & 按 U17 独立维护 \codename{freshness_tip}，可空关联字典项；控制发布态以供游客匿名浏览（U29）。 & \codename{API-RCP-07/08}；图 \ref{fig:admin04}\\
-内容管理员（\codename{CONTENT_ADMIN}） & 用户投稿审核 & I2 / UC-12 & 审核待审投稿，支持通过或附 $\ge 5$ 字原因驳回；带 \codename{version} 乐观锁防并发审批冲突。 & \codename{API-COMM-04}；图 \ref{fig:admin05}\\
-内容管理员（\codename{CONTENT_ADMIN}） & 社区举报工单 & I2 / UC-12 & 核查违规举报，支持“核实违规并联动下架”（原因 $\ge 5$ 字）或“举报不实关闭”，自动发站内通知。 & \codename{API-COMM-05}；图 \ref{fig:admin05}\\
+系统管理员（\codename{SYSTEM_ADMIN}） & 全局参数热配 & I1--I2 / UC-03 & 维护 U10 全部 10 项参数；校验数值范围及“临期 $<$ 接近临期”；提交同事务写审计并刷新 Redis（U9）。 & \codename{API-SYS-03/04/05}；图 \ref{fig:admin02}\\
+系统管理员（\codename{SYSTEM_ADMIN}） & 食材与日用品字典 & I1 / UC-03 & 维护 \codename{FOOD}/\codename{NON_FOOD}、11 品类、默认分区（U27）、常温可空保质期（U3）及 4 位小数耗速。 & \codename{API-SYS-06}～\codename{09}；图 \ref{fig:admin03}\\
+系统管理员（\codename{SYSTEM_ADMIN}） & 安全审计日志 & I1 / UC-03 & 仅提供按 \codename{traceId}、操作人、动作与时间检索的只读视图，不提供修改或删除入口（U11）。 & \codename{API-SYS-10}；图 \ref{fig:admin03}\\
+内容管理员（\codename{CONTENT_ADMIN}） & 官方菜谱管理 & I1 / UC-12 & 新增、编辑、上下架官方菜谱，设置首页精选、基准份数（U26）与菜谱分类标签（U25）。 & \codename{API-RCP-08}～\codename{11}；图 \ref{fig:admin04}\\
+内容管理员（\codename{CONTENT_ADMIN}） & 保鲜常识维护 & I1 / UC-12 & 按 U17 独立维护 \codename{freshness_tip}，可空关联字典项；控制发布态以供游客匿名浏览（U29）。 & \codename{API-RCP-12}～\codename{15}；图 \ref{fig:admin04}\\
+内容管理员（\codename{CONTENT_ADMIN}） & 用户投稿审核 & I2 / UC-12 & 审核待审投稿，支持通过或附 $\ge 5$ 字原因驳回；带 \codename{version} 乐观锁防并发审批冲突。 & \codename{API-COMM-07/08}；图 \ref{fig:admin05}\\
+内容管理员（\codename{CONTENT_ADMIN}） & 社区举报工单 & I2 / UC-12 & 核查违规举报，支持“核实违规并联动下架”（原因 $\ge 5$ 字）或“举报不实关闭”，自动发站内通知。 & \codename{API-COMM-09/10}；图 \ref{fig:admin05}\\
 \bottomrule\end{longtable}}
 
 \paragraph{（1）系统管理员：账号风控管理页}

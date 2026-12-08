@@ -42,11 +42,11 @@ Software_Engineering_Design/
 │       ├── gen_analysis_figs_2.py             # 13 个用例活动图 + 13 张泳道图源码（共 26 张）
 │       ├── gen_analysis_figs_3.py             # 13 个用例 UML 2.5 标准时序图源码（共 13 张）
 │       └── inspect_analysis_pdf.py            # PDF 页数、目录书签与版面密度巡检脚本
-├── 03_high_level_design_specification/        # 第三阶段：概要设计规约（合稿评审版 v0.8）
-│   ├── 鲜厨管家概要设计规约.tex                 # 主文件（含修订历史表）
+├── 03_high_level_design_specification/        # 第三阶段：概要设计规约（全稿评审版，2026-12-08）
+│   ├── 鲜厨管家概要设计规约.tex                 # 主文件（封面四人署名，不设修订历史表）
 │   ├── 鲜厨管家概要设计规约.pdf                 # 最新编译合稿 PDF
 │   ├── preamble.tex                           # 公共导言区与样式
-│   ├── sections/                              # 按三人分工拆分的 13 个章节文件（第 1、2、4、6、7 章已完成）
+│   ├── sections/                              # 按三人分工拆分的 13 个章节文件（第 1～7 章均已成稿）
 │   ├── plantuml/                              # 4 张设计类图、4 张关键时序图、3 张 ER 图源及 style.iuml
 │   ├── figures/ui/                            # 界面原型 PNG（小程序 15 页 375×812 + 管理工作台 5 页 1440×900）
 │   ├── prototype/                             # 可点击小程序原型（Pure Airy Kitchen 15 页 JS/CSS）+ 管理台 HTML
@@ -59,7 +59,7 @@ Software_Engineering_Design/
 │   ├── 编写与构建说明.md                       # 编辑分工与构建方法
 │   ├── 下一阶段工作计划.md                     # T0–T7 日程（12-04～12-11）与验收
 │   └── 设计基线决策.md                         # 统一设计口径（D1–D7、U1–U30）
-└── 04_detailed_design_specification/          # 第四阶段：详细设计规约（第一版评审稿）
+└── 04_detailed_design_specification/          # 第四阶段：详细设计规约（定稿评审版，2026-12-08）
     ├── 鲜厨管家详细设计规约.tex / .pdf         # 主文档与编译成品
     ├── sections/                              # 8 章正文
     ├── plantuml/、figures/                     # 6 张 UML 图源与 PNG
@@ -70,7 +70,7 @@ Software_Engineering_Design/
 
 ## 常用命令
 
-下一阶段以完成《概要设计规约》为目标，每日排期、分工与验收清单见 [下一阶段工作计划](03_high_level_design_specification/下一阶段工作计划.md)，设计口径见 [设计基线决策](03_high_level_design_specification/设计基线决策.md)。
+两份设计规约已于 2026-12-08 形成全稿：概要设计 102 页（94 个前后端接口、24 张表），详细设计 37 页（119 个服务方法、40 个业务码，第一版评审稿的 13 项待评审事项均已关闭）。12-09 起按 [下一阶段工作计划](03_high_level_design_specification/下一阶段工作计划.md) 交叉评审，12-11 一并交付；设计口径见 [设计基线决策](03_high_level_design_specification/设计基线决策.md)。
 
 ### 1. 重新生成图表（需 Python + Playwright Chromium）
 ```powershell
@@ -101,7 +101,7 @@ xelatex 鲜厨管家需求分析规约.tex
 xelatex 鲜厨管家需求分析规约.tex
 ```
 
-### 3. 编译概要设计骨架
+### 3. 编译概要设计规约
 
 在仓库根目录执行（需 Python 3 与 XeLaTeX）：
 
@@ -119,10 +119,10 @@ python 03_high_level_design_specification/scripts/build_prototype.py --png
 
 章节分工与操作方法见 [编写与构建说明](03_high_level_design_specification/编写与构建说明.md)，检查结论见 [核对记录](03_high_level_design_specification/核对记录.md)。
 
-### 4. 编译详细设计初稿
+### 4. 编译详细设计规约
 
 ```powershell
 python 04_detailed_design_specification/scripts/build.py
 ```
 
-当前为覆盖 15 个模块、24 张表对应实体、89 个服务方法的评审初稿。新增实现选择与待对齐事项见 [详细设计说明](04_detailed_design_specification/README.md) 和规约第 8 章。
+当前为定稿评审版：覆盖 15 个模块、24 张表对应实体、119 个服务方法，控制器与错误码按概要设计 3.1 节接口编号组织。评审事项结论见 [详细设计说明](04_detailed_design_specification/README.md) 和规约第 8 章。

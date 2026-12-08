@@ -1,10 +1,181 @@
-% 负责人：李泽远
+% 负责人：李泽远（初稿由文档组依据需求规约第 3 章、分析规约 4.3 与基线 D3、U2、U4、U16、U30 整理，待李泽远评审修订）
 \section{外部接口设计}\label{sec:external}
+
+系统依赖四类外部服务。所有外部调用都只由 \codename{integration} 模块发起：微信、条码账单与大模型三类上游分别封装为 \codename{WechatGateway}、\codename{BillGateway} 与 \codename{LlmGateway}，对象存储由 \codename{integration} 实现 \codename{common} 定义的 \codename{FileStore} 端口（D3、U30）。外部返回的业务数据只能流向 \codename{auth}、\codename{preentry}、\codename{aichef} 与 \codename{notify}，不直接写入库存（2.2 节表 \ref{tab:call_dir}）。各网关通过配置在真实上游与独立部署的 WireMock 之间切换，超时、重试与熔断由 Resilience4j 统一执行，超时值放在应用配置文件（U10）。表 \ref{tab:external_overview} 汇总四类接口，5.1 至 5.4 节逐一说明用途、协议、请求方式、数据格式与接入要求。外部报文均为 JSON，下文以字段表描述，不贴报文示例。
+
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{6.1cm}@{}}
+\caption{外部接口总览}\label{tab:external_overview}\\
+\toprule 外部接口 & 迭代 & 网关与调用模块 & 协议与模式 & 超时 & 失败时的处理\\\midrule
+\endfirsthead
+\toprule 外部接口 & 迭代 & 网关与调用模块 & 协议与模式 & 超时 & 失败时的处理（续）\\\midrule
+\endhead
+微信认证与订阅消息 & I1 & \codename{WechatGateway}；\codename{auth}、\codename{notify} & HTTPS REST；真实微信接口，测试用 WireMock & 3 秒（推送重试预算 5 秒） & 登录：有密码的账号改用账密，无密码的提示稍后重试（U21）；推送：重试 2 次仍失败转站内通知（U2）。\\
+条码、支付账单与生鲜订单 & I1 & \codename{BillGateway}；\codename{preentry} & HTTP REST；WireMock 模拟 & 3 秒 & 转手动入库表单，保留已扫条码或账单总额，不阻断记账。\\
+多模态大模型 & I2 & \codename{LlmGateway}；\codename{preentry}、\codename{aichef} & HTTPS REST；开放平台或 WireMock & 8 秒 & 退还额度；小票识别提示改用手动或账单导入，AI 配菜降级为本地匹配（U4）。\\
+腾讯云 COS 对象存储 & I1 & \codename{FileStore}；\codename{common}、\codename{preentry}（J4） & HTTPS，COS Java SDK & 10 秒 & 上传返回 93001 由用户重试；J4 删除失败下次续跑。\\
+\bottomrule\end{longtable}}
+
+\newcommand{\exttable}[3]{{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.05}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{9.9cm}@{}}
+\caption{#1}\label{#2}\\
+\toprule 字段 & 方向 & 类型 & 说明\\\midrule\endfirsthead
+\toprule 字段 & 方向 & 类型 & 说明（续）\\\midrule\endhead
+#3
+\bottomrule\end{longtable}}}
+
 \subsection{微信接口}\label{sec:wechat}
-\workitem{李泽远}{说明微信认证和订阅消息的用途、协议、请求、字段及接入条件；写明 3 秒超时、账密降级前提、一次性授权、重试与站内提醒。}
+
+{\sloppy 微信接口承担 UC-01 的快捷登录与账号绑定、UC-06 的临期订阅消息推送。小程序端调用 \codename{wx.login} 取得临时登录凭证，调用 \texttt{wx.\allowbreak{}request\allowbreak{}Subscribe\allowbreak{}Message} 申请一次性订阅授权，结果分别经 API-AUTH-02、07 与 API-NTF-04 送到后端；后端经 \codename{WechatGateway} 调用下表三个微信服务端接口。\par}
+
+{\small\renewcommand{\arraystretch}{1.18}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{14.1cm}@{}}
+\caption{微信接口规格}\label{tab:wechat_spec}\\
+\toprule 规格项 & 说明\\\midrule
+\endfirsthead
+\toprule 规格项 & 说明（续）\\\midrule
+\endhead
+用途 & （1）登录凭证校验：用临时凭证换取 OpenID，完成微信登录与绑定；（2）获取接口调用凭证：为发送订阅消息取得 \codename{access_token}；（3）发送订阅消息：每天向已授权用户合并推送一条红色临期提醒。\\
+协议与地址 & HTTPS，基地址 \codename{https://api.weixin.qq.com}；（1）\codename{GET /sns/jscode2session}；（2）\codename{GET /cgi-bin/token}；（3）\codename{POST /cgi-bin/message/subscribe/send}。\\
+数据格式 & 请求参数为查询串或 JSON 请求体，响应为 JSON；\codename{errcode} 为 0 或缺省表示成功。字段见表 \ref{tab:wechat_fields}。\\
+接入要求 & AppID 与 AppSecret 只放服务器环境变量，不进代码库与日志；服务器出口 IP 加入小程序后台白名单；\codename{access_token} 有效期 7200 秒，由 \codename{integration} 在服务端缓存并提前刷新，收到凭证失效错误时刷新后重试一次。\codename{session_key} 只在网关内使用，不落库、不返回前端。临期提醒模板在微信公众平台按“食材名称、过期日期、温馨提示”三个关键词申请，模板编号写入应用配置。\\
+超时与重试 & 登录与绑定单次 3 秒、不重试，失败返回 90001（API-AUTH-02、07）；订阅消息单次 3 秒，首次失败后在 5 秒预算内最多重试 2 次（超时也按失败处理），仍失败记 \codename{push_log} 并转站内通知。\\
+授权与降级 & 订阅消息为一次性授权：用户每同意一次剩余次数加 1，推送成功减 1（U2）。剩余次数为 0、用户拒收或微信返回拒收类错误时不再推送，直接写站内通知并点亮首页红色横幅；推送结果记为 \codename{SUCCESS}、\codename{FAILED} 或 \codename{NO_QUOTA}。只推送当天处于临期（红）的食材，黄、灰两类只在站内展示。\\
+测试替身 & WireMock 按同样路径提供桩：正常返回、延迟 4 秒（触发超时）、拒收错误码，用于 2.3 节外部接口隔离验证。\\
+\bottomrule\end{longtable}}
+
+\exttable{微信服务端接口字段}{tab:wechat_fields}{%
+\multicolumn{4}{@{}l}{\textbf{\color{PrimaryBlue}（1）登录凭证校验 \codename{GET /sns/jscode2session}}}\\
+\codename{appid} / \codename{secret} & 请求 & 字符串 & 小程序 AppID 与 AppSecret，取自环境变量\\
+\codename{js_code} & 请求 & 字符串 & 前端 \codename{wx.login} 取得的临时凭证，5 分钟内有效且只能用一次\\
+\codename{grant_type} & 请求 & 字符串 & 固定为 \codename{authorization_code}\\
+\codename{openid} & 响应 & 字符串 & 用户在本小程序内的唯一标识，写入 \codename{user_account.open_id}\\
+\codename{session_key} & 响应 & 字符串 & 会话密钥，网关内丢弃，不落库\\
+\codename{errcode} / \codename{errmsg} & 响应 & 整数 / 字符串 & 错误码与说明；凭证无效时返回 400 提示重新登录\\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{\color{PrimaryBlue}（2）获取接口调用凭证 \codename{GET /cgi-bin/token}}}\\
+\codename{grant_type} & 请求 & 字符串 & 固定为 \codename{client_credential}\\
+\codename{appid} / \codename{secret} & 请求 & 字符串 & 同上\\
+\codename{access_token} & 响应 & 字符串 & 接口调用凭证，服务端缓存\\
+\codename{expires_in} & 响应 & 整数 & 有效秒数，通常为 7200\\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{\color{PrimaryBlue}（3）发送订阅消息 \codename{POST /cgi-bin/message/subscribe/send}}}\\
+\codename{access_token} & 请求（查询） & 字符串 & 接口调用凭证\\
+\codename{touser} & 请求 & 字符串 & 接收人 OpenID\\
+\codename{template_id} & 请求 & 字符串 & 临期提醒模板编号\\
+\codename{page} & 请求 & 字符串 & 点击消息后打开的小程序页面，固定为冰箱首页\\
+\codename{data} & 请求 & 对象 & 模板数据：食材名称（多项合并写作“西兰花等 3 项”，不超过 20 字）、最早过期日期、温馨提示\\
+\codename{miniprogram_state} & 请求 & 字符串 & 跳转版本：正式版、体验版或开发版\\
+\codename{errcode} / \codename{errmsg} & 响应 & 整数 / 字符串 & 0 为成功；用户拒收或无授权类错误记 \codename{NO_QUOTA}，其余错误按重试策略处理\\
+\codename{msgid} & 响应 & 整数 & 消息流水号，记入 \codename{push_log.provider_code}\\
+}
+
 \subsection{条码与账单模拟接口}\label{sec:bill}
-\workitem{李泽远}{说明 WireMock 条码、支付账单与生鲜订单接口；3 秒超时、手动降级与预录入隔离；注明模拟接口范围。}
+
+真实的商品条码库、移动支付买菜账单与生鲜电商订单接口不对课程项目开放，因此用独立部署的 WireMock 按下表约定模拟（需求规约第 3 章、分析规约 1.3）。网关只取数，不访问任何真实支付或电商账户；取回的数据全部进入预录入批次，经三层防幻觉校验和用户确认后才入库记账（U5、时序 2）。
+
+{\small\renewcommand{\arraystretch}{1.18}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{14.1cm}@{}}
+\caption{条码与账单模拟接口规格}\label{tab:bill_spec}\\
+\toprule 规格项 & 说明\\\midrule
+\endfirsthead
+\toprule 规格项 & 说明（续）\\\midrule
+\endhead
+用途 & （1）按 13 位 EAN 条码查询预包装食品的名称、品类与默认保质期；（2）列出某用户近期的支付账单或生鲜订单；（3）拉取一张账单或订单的商品明细，用于无条码散装菜的批量预录入。\\
+协议与地址 & HTTP REST，基地址写入应用配置（Docker Compose 内网地址）；（1）\codename{GET /mock/v1/barcodes/{ean13}}；（2）\codename{GET /mock/v1/bills}；（3）\codename{GET /mock/v1/bills/{billRef}}。\\
+数据格式 & 响应为 JSON，字段见表 \ref{tab:bill_fields}；金额与数量以十进制字符串传递，日期为 \codename{YYYY-MM-DD}。条码未收录返回 HTTP 404，由 preentry 转为业务码 31005。\\
+接入要求 & 用户在模拟账单中的付款人标识由系统按用户编号生成，不收集真实支付账号。同一账单编号已导入时 preentry 直接返回已有批次（同源去重）。单张账单明细不超过 200 项，超出部分忽略并计入“已过滤 $n$ 行”。\\
+超时与降级 & 单次 3 秒、不重试；超时或 5xx 返回 91001，前端切换到手动入库表单，保留已扫条码或账单总额，不阻断入库与记账。\\
+模拟范围 & WireMock 预置约 50 个常见预包装食品条码、10 张支付账单与生鲜订单样例（含餐巾纸、洗洁精等非食材行、优惠行和找零行，用于验证第一层过滤与双轨分流），并提供延迟与错误注入开关供 2.3 节验证使用。\\
+\bottomrule\end{longtable}}
+
+\exttable{条码与账单模拟接口字段}{tab:bill_fields}{%
+\multicolumn{4}{@{}l}{\textbf{\color{PrimaryBlue}（1）条码查询 \codename{GET /mock/v1/barcodes/{ean13}}}}\\
+\codename{ean13} & 请求（路径） & 字符串 & 13 位数字条码，前端先校验格式\\
+\codename{name} / \codename{brand} & 响应 & 字符串 & 商品名称与品牌\\
+\codename{itemType} / \codename{categoryHint} & 响应 & 字符串 & 食材或非食材、品类提示；系统仍以本地字典分类为准\\
+\codename{unit} / \codename{netContent} & 响应 & 字符串 / 十进制 & 包装单位与净含量\\
+\codename{refPrice} & 响应 & 十进制 & 参考单价（元）\\
+\codename{shelfLifeDays} & 响应 & 整数 & 默认保质期天数，仅食材有值\\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{\color{PrimaryBlue}（2）账单列表 \codename{GET /mock/v1/bills}}}\\
+\codename{channel} & 请求（查询） & 字符串 & \codename{PAY_BILL} 支付账单 / \codename{GROCERY_ORDER} 生鲜订单\\
+\codename{payerRef} / \codename{days} & 请求（查询） & 字符串 / 整数 & 模拟付款人标识与回看天数\\
+\codename{bills[]} & 响应 & 数组 & 账单摘要：\codename{billRef}、\codename{merchant}、\codename{paidAt}、\codename{totalAmount}、\codename{itemCount}\\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{\color{PrimaryBlue}（3）账单明细 \codename{GET /mock/v1/bills/{billRef}}}}\\
+\codename{billRef} / \codename{channel} & 响应 & 字符串 & 账单编号与渠道\\
+\codename{purchaseDate} & 响应 & 日期 & 购买日期\\
+\codename{totalAmount} & 响应 & 十进制 & 实付总额，用于第二层 5\% 偏差核对\\
+\codename{items[]} & 响应 & 数组 & 商品明细：\codename{rawName}、\codename{quantity}（0--99999）、\codename{unit}、\codename{amount}（0--99999），可含优惠、找零等非商品行\\
+}
+
 \subsection{大模型接口}\label{sec:llm}
-\workitem{李泽远}{说明小票与配菜输入输出、脱敏、额度、8 秒超时、非法输出处理及 Mock/真实接口切换。}
+
+Iteration 2 用多模态大模型完成两项能力：小票识别（UC-05，API-PRE-02）与 AI 临期配菜（UC-09，API-AI-01）。\codename{LlmGateway} 对接兼容 OpenAI Chat Completions 协议的开放平台，具体服务商、模型名与地址写入配置，更换服务商不改业务代码；Mock 模式由 WireMock 返回预置结果。
+
+{\small\renewcommand{\arraystretch}{1.18}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{14.1cm}@{}}
+\caption{大模型接口规格}\label{tab:llm_spec}\\
+\toprule 规格项 & 说明\\\midrule
+\endfirsthead
+\toprule 规格项 & 说明（续）\\\midrule
+\endhead
+用途 & （1）小票识别：从小票图像提取购买日期、实付总额与商品明细，并初步区分食材与非食材；（2）AI 配菜：根据临期与在库食材、人数、忌口和时长生成 1--3 道结构化菜谱及缺料清单。\\
+协议与地址 & HTTPS，\codename{POST {baseUrl}/v1/chat/completions}，请求头 \codename{Authorization: Bearer {API Key}}；要求模型以 JSON 对象输出（\codename{response_format} 为 JSON），温度取低值以减少随意输出。\\
+数据格式 & 请求的 \codename{messages} 由系统提示词与用户内容组成：小票识别的用户内容为 Base64 内联图像加标准品类词表；配菜的用户内容为下表所列上下文。响应取 \codename{choices[0].message.content} 解析为 JSON，再按表 \ref{tab:llm_fields} 的结构逐字段校验。\\
+脱敏 & 只传递小票图像本身或食材名称、剩余天数、居家人数、忌口与最长时长；不传用户编号、登录名、昵称、手机号与 OpenID（2.4 节）。图像以 Base64 内联传输，不向外部暴露 COS 地址。\\
+额度 & 小票识别、AI 配菜与“换一批”共用 \codename{llmDailyLimit}（默认每人每天 10 次）：调用前在 Redis 原子预占 1 次；成功后确认消耗；超时、输出非法或方案留存失败时退还；按东八区自然日清零（U4）。\\
+超时与非法输出 & 端到端 8 秒硬超时、不重试。以下情况视为失败：HTTP 错误或超时；内容不是合法 JSON；缺少必填字段；数量、金额、置信度越界；配菜道数不在 1--3。失败时退还额度：小票识别返回 92001 并提示改用手动或账单导入；AI 配菜降级为 API-RCP-05 本地匹配，HTTP 200 并标注 \codename{source=LOCAL}（时序 4）。\\
+结果去向 & 小票识别结果只进入预录入批次，经三层防幻觉校验和人工确认（U5）；配菜结果先写 \codename{ai_recipe_record} 再返回（U14）。\\
+\bottomrule\end{longtable}}
+
+\exttable{大模型接口输入输出结构}{tab:llm_fields}{%
+\multicolumn{4}{@{}l}{\textbf{\color{PrimaryBlue}（1）小票识别的模型输出}}\\
+\codename{purchaseDate} & 响应 & 日期 & 小票上的购买日期，识别不出时为空，由用户在预录入页补填\\
+\codename{totalAmount} & 响应 & 十进制 & 实付总额 $\ge 0$\\
+\codename{items[]} & 响应 & 数组 & 识别条目，每项含下列字段\\
+\hspace*{0.9em}\codename{name} / \codename{quantity} / \codename{unit} & 响应 & 字符串 / 十进制 / 字符串 & 商品名、数量（$>0$）与单位\\
+\hspace*{0.9em}\codename{amount} & 响应 & 十进制 & 金额，负数视为优惠行由第一层过滤\\
+\hspace*{0.9em}\codename{itemType} & 响应 & 字符串 & 初步类型：食材或非食材\\
+\hspace*{0.9em}\codename{confidence} & 响应 & 十进制 & 置信度 0--1，低于 0.85 的条目标黄\\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{\color{PrimaryBlue}（2）AI 配菜的请求上下文与模型输出}}\\
+\codename{urgentFoods[]} & 请求 & 数组 & 优先消耗的临期食材：名称与剩余天数\\
+\codename{otherFoods[]} & 请求 & 数组 & 其他在库食材名称与临时加料\\
+\codename{householdSize} / \codename{maxMinutes} & 请求 & 整数 & 居家人数 1--10 与最长烹饪分钟数\\
+\codename{allergies[]} & 请求 & 数组 & 忌口与过敏原，模型输出含忌口食材时整份方案视为非法\\
+\codename{dishes[]} & 响应 & 数组 & 1--3 道菜，每项含下列字段\\
+\hspace*{0.9em}\codename{name} / \codename{cookTimeMinutes} & 响应 & 字符串 / 整数 & 菜名与时长（不超过 \codename{maxMinutes}）\\
+\hspace*{0.9em}\texttt{used\allowbreak{}Ingredients[]} & 响应 & 数组 & 用到的在库食材：名称、用量、单位\\
+\hspace*{0.9em}\texttt{missing\allowbreak{}Ingredients[]} & 响应 & 数组 & 缺料：名称、用量、单位\\
+\hspace*{0.9em}\codename{steps[]} & 响应 & 数组 & 分步做法，至少 1 步\\
+}
+
 \subsection{对象存储接口}\label{sec:storage}
-\workitem{李泽远}{说明 COS 接入、服务端上传、文件校验、对象键返回与清理要求，上传入口归 common。}
+
+腾讯云 COS 存放小票原图、菜谱配图与审计冷归档（6.4 节）。业务模块不直接接触 COS：用户图片经 API-FILE-01 上传，\codename{common} 校验后调用 \codename{FileStore} 端口，由 \codename{integration} 的 COS 适配器写入，数据库只保存对象键（U16、U30）。
+
+{\small\renewcommand{\arraystretch}{1.18}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{14.1cm}@{}}
+\caption{对象存储接口规格}\label{tab:cos_spec}\\
+\toprule 规格项 & 说明\\\midrule
+\endfirsthead
+\toprule 规格项 & 说明（续）\\\midrule
+\endhead
+用途 & （1）上传：保存校验通过的小票原图与菜谱配图；（2）读取：为页面展示生成限时访问地址；（3）删除：J4 按 \codename{receiptImageRetentionDays} 清理小票原图。审计日志冷归档由运维脚本用专用账号写入，不经应用（U11）。\\
+协议与方式 & HTTPS，使用 COS 官方 Java SDK：上传对象（PutObject）、生成预签名下载地址、删除对象（DeleteObject）；存储桶为私有读写，地域与桶名写入配置。\\
+对象键 & \codename{{用途}/{年}/{月}/{随机 UUID}.{jpg|png}}，用途目录为 \codename{receipt}、\codename{recipe}、\codename{audit-archive}；不含用户编号与原始文件名。\\
+接入要求 & SecretId 与 SecretKey 只放环境变量，使用仅授权本桶上传、读取与删除的子账号密钥；上传前由 \codename{common} 校验文件魔数（JPG/PNG）、单张不超过 5 MB 及业务张数（菜谱不超过 3 张）。预签名地址有效期 10 分钟，前端过期后重新获取。\\
+超时与降级 & 上传单次 10 秒，失败返回 93001，前端保留已填内容供重试；删除时对象不存在视为成功，J4 先删对象再更新数据库，中断后按游标续跑（2.3 节）。\\
+\bottomrule\end{longtable}}
+
+\exttable{对象存储端口字段}{tab:cos_fields}{%
+\multicolumn{4}{@{}l}{\textbf{\color{PrimaryBlue}\codename{FileStore} 端口（\codename{common} 定义，\codename{integration} 实现）}}\\
+\codename{purpose} & 上传请求 & 枚举 & \codename{RECEIPT} / \codename{RECIPE}，决定对象键目录\\
+\codename{content} / \codename{contentType} & 上传请求 & 文件 / 字符串 & 已校验的文件内容与 MIME 类型\\
+\codename{objectKey} & 上传返回 & 字符串 & 对象键，写入 \codename{pre_entry_batch.receipt_object_key} 或 \codename{recipe.image_keys}\\
+\codename{objectKey} / \codename{ttl} & 读取请求 & 字符串 / 整数 & 对象键与有效期（秒）\\
+\codename{url} & 读取返回 & 字符串 & 预签名访问地址\\
+\codename{objectKey} & 删除请求 & 字符串 & 待删对象；不存在也返回成功\\
+}

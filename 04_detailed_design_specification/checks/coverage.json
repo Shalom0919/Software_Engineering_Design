@@ -42,7 +42,7 @@
     "integration",
     "common"
   ],
-  "service_method_count": 89,
+  "service_method_count": 119,
   "use_cases": [
     "UC-01",
     "UC-02",
@@ -72,5 +72,23 @@
     "R11",
     "R12",
     "R13"
-  ]
+  ],
+  "hld_api_count": 94,
+  "business_code_count": 40,
+  "review_items_status": {
+    "R1": "closed",
+    "R2": "closed",
+    "R3": "closed",
+    "R4": "closed",
+    "R5": "closed",
+    "R6": "closed",
+    "R7": "closed",
+    "R8": "closed",
+    "R9": "closed",
+    "R10": "closed",
+    "R11": "closed",
+    "R12": "closed",
+    "R13": "closed"
+  },
+  "aligned_with": "鲜厨管家概要设计规约 2026-12-08 全稿评审版"
 }

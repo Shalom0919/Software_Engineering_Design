@@ -1,9 +1,1648 @@
-% 负责人：李泽远
+% 负责人：李泽远（初稿由文档组按第 2、4、6、7 章与基线 D6 整理，待李泽远评审修订）
+% 直接编辑本文件；修改接口编号时同步检查第 4 章页面说明、2.3 节时序图与《详细设计规约》第 5 章。
+\makeatletter
+\newcommand{\apineed}[1]{\par\penalty-100\begingroup\setlength{\dimen@}{#1}%
+  \dimen@ii\pagegoal\advance\dimen@ii-\pagetotal
+  \ifdim\dimen@>\dimen@ii\ifdim\dimen@ii>\z@\vfil\fi\penalty-\@M\fi\endgroup}
+\makeatother
+\newcommand{\apihead}[8]{\apineed{7\baselineskip}\vspace{3pt}\noindent
+  \colorbox{HeaderBg}{\parbox{\dimexpr\textwidth-2\fboxsep\relax}{\small
+    \textbf{\color{PrimaryBlue}#1\enspace #2}\enspace{\footnotesize\textbf{#3}\enspace #4}%
+    \unskip\nobreak\hfil\penalty50\hskip1em\hbox{}\nobreak\hfill
+    \mbox{\footnotesize\color{TextMuted}#5 · #6 · #7 · #8}}}\par\nopagebreak}
+\newcommand{\apirule}[1]{{\footnotesize\noindent\textbf{规则}：#1\par}\vspace{2pt}}
+
 \section{接口设计}\label{sec:interfaces}
+
+本章按设计基线 D6 给出系统全部前后端接口（3.1 节），以及子系统之间（3.2 节）和子系统内部（3.3 节）的调用关系。接口归属与调用方向严格遵循 2.2 节表 \ref{tab:modules} 与表 \ref{tab:call_dir}；字段命名与 6.3 节数据表一一对应（列名 snake\_case 在接口中写作 camelCase），业务码码段遵循 7.1 节。控制器类划分、DTO 的编程语言类型与校验注解、完整错误码条目见《详细设计规约》，并以本章接口编号为索引。
+
 \subsection{前后端接口}\label{sec:frontend-api}
-接口按模块组织，编号采用 API-模块缩写-两位序号。统一响应包括 code、message、data 和 traceId；请求/返回使用字段表描述。金额、数量、速率使用十进制字符串；枚举、日期和分页遵循 D6、D7。
-\workitem{李泽远}{先补接口总表，再为全部接口列编号、名称、方法、路径、角色、是否匿名、迭代和用例。请求参数表包含名称、位置、类型、必填与说明；返回表描述 data 字段，并写明规则和典型业务码。}
+
+\subsubsection{通用约定}\label{sec:api-conventions}
+
+全部接口遵守以下约定，各接口的字段表与说明不再重复：
+
+\begin{enumerate}[label=（\arabic*）]
+  \item \textbf{路径与编号}：小程序接口为 \codename{/api/v1/{模块}/…}，管理工作台接口为 \codename{/api/v1/admin/{模块}/…}，文件上传固定为 \codename{/api/v1/common/files}。编号为 \codename{API-{模块缩写}-{两位序号}}，模块缩写为 AUTH、PROF、SYS、INV、EXP、PRE、RCP、SHOP、AI、LEDG、RPT、COMM、NTF 及上传用的 FILE。全系统共 94 个接口，其中 Iteration 2 新增 20 个。
+  \item \textbf{认证与匿名}：除表 \ref{tab:api_overview} 中“匿名”列为“是”的接口（U29 白名单）外，请求头必须携带 \codename{Authorization: Bearer <令牌>}；无令牌或令牌失效返回 401、业务码 20001。匿名接口带有效令牌时照常识别身份，带无效令牌时返回 401，不静默降为游客。小程序入口只接受 \codename{USER}，管理工作台入口只接受两类管理员，角色不符返回 403。
+  \item \textbf{统一响应体}：\codename{code}（业务码，0 为成功）、\codename{message}（中文提示，不含堆栈、SQL 与字段名）、\codename{data}（下文“返回数据”表的内容）与 \codename{traceId}。HTTP 状态码只表示大类，取值见 7.1 节。
+  \item \textbf{数据格式}：金额、数量、比率和速率在 JSON 中以字符串传递十进制（如 \codename{"19.80"}），字段表中记为“十进制”；日期为 \codename{YYYY-MM-DD}，提醒时刻为 \codename{HH:mm}，时间点为带 \codename{+08:00} 的 ISO 8601；枚举传 6.3 节定义的英文代码；主键为自增整数，以 JSON 数字传递（取值远小于 $2^{53}-1$）。
+  \item \textbf{分页}：列表接口统一使用查询参数 \codename{page}（从 1 开始）与 \codename{size}（1--100，缺省 20），返回 \codename{list} 与 \codename{total}。
+  \item \textbf{幂等键}：会产生扣减、计费或额度消耗的写接口由客户端为每次用户操作生成一个 \codename{operationId} 或 \codename{requestId}（UUID），网络重试时原样重发；服务端对同一键返回首次结果，同一键而请求内容不同返回 409、业务码 10003。预录入批次确认以批次编号本身作为幂等键。
+  \item \textbf{并发控制}：预录入批次使用 \codename{contentRevision}，采购清单项使用 \codename{syncRevision}，菜谱与举报工单使用 \codename{version}。客户端提交读取时的值，服务端按该值条件更新，不一致返回 409，前端提示刷新。
+  \item \textbf{接口条目格式}：3.1.3 至 3.1.7 节每个接口先给出一行概要（编号、名称、方法与路径，右侧为角色、是否匿名、迭代与用例），随后是一张字段表：横线以上为请求参数，列依次为名称、位置（路径、查询、请求体或表单）、类型、是否必填和说明；横线以下为返回的 \codename{data} 字段，位置列记“返回”。数组字段写作 \codename{list[]}、\codename{items[]} 等，其元素字段缩进列出；以斜线并列的名称表示类型和含义相近的一组字段。表后“规则”一栏给出业务规则要点和该接口的专有业务码。
+  \item \textbf{通用业务码}：10001 参数校验失败（400）、10002 资源不存在或不属于当前用户（404，不区分两种情况以防枚举他人数据）、10003 幂等键冲突（409）、20001 未登录或登录已失效（401）、10500 系统内部错误（500）适用于所有接口，下文只列各接口的专有业务码。
+\end{enumerate}
+
+\subsubsection{接口总表}\label{sec:api-overview}
+
+表 \ref{tab:api_overview} 按子系统列出全部接口，角色列中“用户”指普通注册用户（\codename{USER}），“游客/用户”表示允许匿名访问、登录后附带个性化字段。第 4 章页面说明中的接口承接、2.3 节时序图中的消息均使用本表编号。
+
+
+{\footnotesize\setlength{\tabcolsep}{2.6pt}\renewcommand{\arraystretch}{1.06}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{2.55cm}>{\raggedright\arraybackslash}p{1.35cm}>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}p{1.65cm}>{\centering\arraybackslash}p{0.75cm}>{\centering\arraybackslash}p{0.75cm}>{\raggedright\arraybackslash}p{1.45cm}@{}}
+\caption{鲜厨管家前后端接口总表}\label{tab:api_overview}\\
+\toprule 编号 & 名称 & 方法 & 路径 & 角色 & 匿名 & 迭代 & 用例\\\midrule\endfirsthead
+\toprule 编号 & 名称 & 方法 & 路径 & 角色 & 匿名 & 迭代 & 用例（续）\\\midrule\endhead
+\multicolumn{8}{@{}l}{\textbf{\color{PrimaryBlue}用户与权限管理子系统接口}}\\
+\mbox{API-AUTH-01} & 账密登录 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}auth/\allowbreak{}login} & 游客 & 是 & I1 & UC-01\\
+\mbox{API-AUTH-02} & 微信登录 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}auth/\allowbreak{}wechat-login} & 游客 & 是 & I1 & UC-01\\
+\mbox{API-AUTH-03} & 注册账号 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}auth/\allowbreak{}register} & 游客 & 是 & I1 & UC-01\\
+\mbox{API-AUTH-04} & 退出登录 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}auth/\allowbreak{}logout} & 用户/管理员 & 否 & I1 & UC-01\\
+\mbox{API-AUTH-05} & 查询账号安全状态 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}auth/\allowbreak{}security} & 用户 & 否 & I1 & UC-01\\
+\mbox{API-AUTH-06} & 补设或修改账密 & PUT & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}auth/\allowbreak{}credentials} & 用户 & 否 & I1 & UC-01\\
+\mbox{API-AUTH-07} & 绑定微信 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}auth/\allowbreak{}wechat-binding} & 用户 & 否 & I1 & UC-01\\
+\mbox{API-AUTH-08} & 解绑微信 & DELETE & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}auth/\allowbreak{}wechat-binding} & 用户 & 否 & I1 & UC-01\\
+\mbox{API-AUTH-09} & 管理员登录 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}auth/\allowbreak{}login} & 游客（工作台） & 是 & I1 & UC-03、UC-12\\
+\mbox{API-PROF-01} & 查询个人偏好 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}profile} & 用户 & 否 & I1 & UC-02\\
+\mbox{API-PROF-02} & 修改个人偏好 & PUT & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}profile} & 用户 & 否 & I1 & UC-02\\
+\mbox{API-PROF-03} & 修改居家人数 & PATCH & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}profile/\allowbreak{}household-size} & 用户 & 否 & I1 & UC-02\\
+\mbox{API-SYS-01} & 账号列表 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}accounts} & 系统管理员 & 否 & I1 & UC-03\\
+\mbox{API-SYS-02} & 封禁或解封账号 & PUT & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}accounts/\allowbreak{}\{userId\}/\allowbreak{}status} & 系统管理员 & 否 & I1 & UC-03\\
+\mbox{API-SYS-03} & 查询系统参数 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}configs} & 系统管理员 & 否 & I1 & UC-03\\
+\mbox{API-SYS-04} & 修改系统参数 & PUT & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}configs} & 系统管理员 & 否 & I1--I2 & UC-03\\
+\mbox{API-SYS-05} & 恢复默认参数 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}configs/\allowbreak{}reset} & 系统管理员 & 否 & I1 & UC-03\\
+\mbox{API-SYS-06} & 字典项列表 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}dict-items} & 系统管理员 & 否 & I1 & UC-03\\
+\mbox{API-SYS-07} & 新增字典项 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}dict-items} & 系统管理员 & 否 & I1 & UC-03\\
+\mbox{API-SYS-08} & 修改字典项 & PUT & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}dict-items/\allowbreak{}\{dictId\}} & 系统管理员 & 否 & I1 & UC-03\\
+\mbox{API-SYS-09} & 删除字典项 & DELETE & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}dict-items/\allowbreak{}\{dictId\}} & 系统管理员 & 否 & I1 & UC-03\\
+\mbox{API-SYS-10} & 审计日志查询 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}audit-logs} & 系统管理员 & 否 & I1 & UC-03\\
+\midrule
+\multicolumn{8}{@{}l}{\textbf{\color{PrimaryBlue}冰箱库存与临期预警子系统接口}}\\
+\mbox{API-INV-01} & 库存列表 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}inventory/\allowbreak{}foods} & 用户 & 否 & I1 & UC-04、UC-06\\
+\mbox{API-INV-02} & 库存概览 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}inventory/\allowbreak{}overview} & 用户 & 否 & I1 & UC-04\\
+\mbox{API-INV-03} & 入库预估 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}inventory/\allowbreak{}foods/\allowbreak{}estimate} & 用户 & 否 & I1 & UC-04\\
+\mbox{API-INV-04} & 手动入库 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}inventory/\allowbreak{}foods} & 用户 & 否 & I1 & UC-04\\
+\mbox{API-INV-05} & 修改食材信息 & PUT & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}inventory/\allowbreak{}foods/\allowbreak{}\{foodId\}} & 用户 & 否 & I1 & UC-04\\
+\mbox{API-INV-06} & 消耗扣减 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}inventory/\allowbreak{}foods/\allowbreak{}\{foodId\}/\allowbreak{}consume} & 用户 & 否 & I1 & UC-04\\
+\mbox{API-INV-07} & 过期丢弃 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}inventory/\allowbreak{}foods/\allowbreak{}\{foodId\}/\allowbreak{}discard} & 用户 & 否 & I1 & UC-04、UC-10\\
+\mbox{API-INV-08} & 更新调料余量 & PUT & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}inventory/\allowbreak{}foods/\allowbreak{}\{foodId\}/\allowbreak{}remaining-level} & 用户 & 否 & I1 & UC-04\\
+\mbox{API-INV-09} & 撤销最近一次核销 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}inventory/\allowbreak{}logs/\allowbreak{}\{logId\}/\allowbreak{}revoke} & 用户 & 否 & I1 & UC-04\\
+\mbox{API-EXP-01} & 临期预警汇总 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}expiry/\allowbreak{}summary} & 用户 & 否 & I1 & UC-06\\
+\mbox{API-PRE-01} & 创建外部预录入批次 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}preentry/\allowbreak{}batches} & 用户 & 否 & I1 & UC-05\\
+\mbox{API-PRE-02} & 小票识别建批 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}preentry/\allowbreak{}receipts} & 用户 & 否 & I2 & UC-05\\
+\mbox{API-PRE-03} & 批次详情 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}preentry/\allowbreak{}batches/\allowbreak{}\{batchId\}} & 用户 & 否 & I1 & UC-05\\
+\mbox{API-PRE-04} & 确认批次并双轨记账 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}preentry/\allowbreak{}batches/\allowbreak{}\{batchId\}/\allowbreak{}confirm} & 用户 & 否 & I1 & UC-05、UC-08\\
+\mbox{API-PRE-05} & 修改预录入条目 & PUT & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}preentry/\allowbreak{}batches/\allowbreak{}\{batchId\}/\allowbreak{}items/\allowbreak{}\{preId\}} & 用户 & 否 & I1 & UC-05\\
+\mbox{API-PRE-06} & 删除预录入条目 & DELETE & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}preentry/\allowbreak{}batches/\allowbreak{}\{batchId\}/\allowbreak{}items/\allowbreak{}\{preId\}} & 用户 & 否 & I1 & UC-05\\
+\mbox{API-PRE-07} & 预录入批次列表 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}preentry/\allowbreak{}batches} & 用户 & 否 & I1 & UC-05\\
+\mbox{API-PRE-08} & 可同步账单列表 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}preentry/\allowbreak{}bills} & 用户 & 否 & I1 & UC-05\\
+\mbox{API-PRE-09} & 已确认日用品明细 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}preentry/\allowbreak{}non-food-items} & 用户 & 否 & I1 & UC-05、UC-10\\
+\midrule
+\multicolumn{8}{@{}l}{\textbf{\color{PrimaryBlue}菜谱规划与采购清单子系统接口}}\\
+\mbox{API-RCP-01} & 公开菜谱列表与搜索 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}recipe/\allowbreak{}recipes} & 游客/用户 & 是 & I1 & UC-11a\\
+\mbox{API-RCP-02} & 菜谱详情 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}recipe/\allowbreak{}recipes/\allowbreak{}\{recipeId\}} & 游客/用户 & 是 & I1 & UC-07、UC-11a\\
+\mbox{API-RCP-03} & 保鲜常识列表 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}recipe/\allowbreak{}tips} & 游客/用户 & 是 & I1 & UC-11a\\
+\mbox{API-RCP-04} & 保鲜常识详情 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}recipe/\allowbreak{}tips/\allowbreak{}\{tipId\}} & 游客/用户 & 是 & I1 & UC-11a\\
+\mbox{API-RCP-05} & 本地临期加权匹配 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}recipe/\allowbreak{}match} & 用户 & 否 & I1 & UC-07\\
+\mbox{API-RCP-06} & 按菜谱扣减预览 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}recipe/\allowbreak{}recipes/\allowbreak{}\{recipeId\}/\allowbreak{}deduction-preview} & 用户 & 否 & I1 & UC-07\\
+\mbox{API-RCP-07} & 确认按菜谱扣减 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}recipe/\allowbreak{}recipes/\allowbreak{}\{recipeId\}/\allowbreak{}deduction} & 用户 & 否 & I1 & UC-07\\
+\mbox{API-RCP-08} & 管理端菜谱列表 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}recipes} & 内容管理员 & 否 & I1 & UC-12\\
+\mbox{API-RCP-09} & 新增官方菜谱 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}recipes} & 内容管理员 & 否 & I1 & UC-12\\
+\mbox{API-RCP-10} & 修改官方菜谱 & PUT & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}recipes/\allowbreak{}\{recipeId\}} & 内容管理员 & 否 & I1 & UC-12\\
+\mbox{API-RCP-11} & 上下架与精选 & PATCH & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}recipes/\allowbreak{}\{recipeId\}/\allowbreak{}status} & 内容管理员 & 否 & I1 & UC-12\\
+\mbox{API-RCP-12} & 管理端保鲜常识列表 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}tips} & 内容管理员 & 否 & I1 & UC-12\\
+\mbox{API-RCP-13} & 新增保鲜常识 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}tips} & 内容管理员 & 否 & I1 & UC-12\\
+\mbox{API-RCP-14} & 修改保鲜常识 & PUT & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}tips/\allowbreak{}\{tipId\}} & 内容管理员 & 否 & I1 & UC-12\\
+\mbox{API-RCP-15} & 删除保鲜常识 & DELETE & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}tips/\allowbreak{}\{tipId\}} & 内容管理员 & 否 & I1 & UC-12\\
+\mbox{API-SHOP-01} & 查询采购清单 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}items} & 用户 & 否 & I1 & UC-08\\
+\mbox{API-SHOP-02} & 手动添加清单项 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}items} & 用户 & 否 & I1 & UC-08\\
+\mbox{API-SHOP-03} & 按菜谱加入清单 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}items/\allowbreak{}from-recipes} & 用户 & 否 & I1 & UC-07、UC-08\\
+\mbox{API-SHOP-04} & 从 AI 方案导入缺料 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}items/\allowbreak{}from-ai} & 用户 & 否 & I2 & UC-08、UC-09\\
+\mbox{API-SHOP-05} & 修改清单项 & PUT & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}items/\allowbreak{}\{itemId\}} & 用户 & 否 & I1 & UC-08\\
+\mbox{API-SHOP-06} & 一键转入冰箱 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}transfer} & 用户 & 否 & I1 & UC-08、UC-05\\
+\mbox{API-SHOP-07} & 删除清单项 & DELETE & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}items/\allowbreak{}\{itemId\}} & 用户 & 否 & I1 & UC-08\\
+\mbox{API-SHOP-08} & 弱网勾选同步 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}items/\allowbreak{}sync-checked} & 用户 & 否 & I1 & UC-08\\
+\mbox{API-SHOP-09} & 取消计划菜谱 & DELETE & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}recipes/\allowbreak{}\{recipeId\}} & 用户 & 否 & I1 & UC-08\\
+\mbox{API-AI-01} & 生成或换一批 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}aichef/\allowbreak{}generate} & 用户 & 否 & I2 & UC-09\\
+\mbox{API-AI-02} & AI 历史列表 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}aichef/\allowbreak{}records} & 用户 & 否 & I2 & UC-09\\
+\mbox{API-AI-03} & AI 历史详情 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}aichef/\allowbreak{}records/\allowbreak{}\{recordId\}} & 用户 & 否 & I2 & UC-09\\
+\mbox{API-AI-04} & 提交方案反馈 & PUT & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}aichef/\allowbreak{}records/\allowbreak{}\{recordId\}/\allowbreak{}feedback} & 用户 & 否 & I2 & UC-09\\
+\mbox{API-AI-05} & 删除 AI 历史 & DELETE & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}aichef/\allowbreak{}records/\allowbreak{}\{recordId\}} & 用户 & 否 & I2 & UC-09\\
+\mbox{API-AI-06} & 按方案扣减预览 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}aichef/\allowbreak{}records/\allowbreak{}\{recordId\}/\allowbreak{}deduction-preview} & 用户 & 否 & I2 & UC-09\\
+\mbox{API-AI-07} & 确认按方案扣减 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}aichef/\allowbreak{}records/\allowbreak{}\{recordId\}/\allowbreak{}deduction} & 用户 & 否 & I2 & UC-09\\
+\mbox{API-AI-08} & 查询今日额度 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}aichef/\allowbreak{}quota} & 用户 & 否 & I2 & UC-05、UC-09\\
+\midrule
+\multicolumn{8}{@{}l}{\textbf{\color{PrimaryBlue}消费损耗分析与社区子系统接口}}\\
+\mbox{API-LEDG-01} & 按日消费汇总 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}ledger/\allowbreak{}daily} & 用户 & 否 & I1 & UC-10\\
+\mbox{API-LEDG-02} & 账单明细 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}ledger/\allowbreak{}expenses} & 用户 & 否 & I1 & UC-10\\
+\mbox{API-RPT-01} & 查询月报 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}report/\allowbreak{}monthly} & 用户 & 否 & I1 & UC-10\\
+\mbox{API-RPT-02} & 月报月份列表 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}report/\allowbreak{}months} & 用户 & 否 & I1 & UC-10\\
+\mbox{API-RPT-03} & 品类下钻 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}report/\allowbreak{}monthly/\allowbreak{}\{month\}/\allowbreak{}categories/\allowbreak{}\{category\}} & 用户 & 否 & I1 & UC-10\\
+\mbox{API-RPT-04} & 处理减量建议 & PUT & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}report/\allowbreak{}advices/\allowbreak{}\{adviceId\}} & 用户 & 否 & I1 & UC-10、UC-08\\
+\mbox{API-COMM-01} & 收藏菜谱或 AI 菜品 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}community/\allowbreak{}favorites} & 用户 & 否 & I2 & UC-11b\\
+\mbox{API-COMM-02} & 取消收藏 & DELETE & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}community/\allowbreak{}favorites/\allowbreak{}\{favoriteId\}} & 用户 & 否 & I2 & UC-11b\\
+\mbox{API-COMM-03} & 我的收藏列表 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}community/\allowbreak{}favorites} & 用户 & 否 & I2 & UC-11b\\
+\mbox{API-COMM-04} & 提交或重提投稿 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}community/\allowbreak{}posts} & 用户 & 否 & I2 & UC-11b\\
+\mbox{API-COMM-05} & 我的发布 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}community/\allowbreak{}posts/\allowbreak{}mine} & 用户 & 否 & I2 & UC-11b\\
+\mbox{API-COMM-06} & 举报菜谱 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}community/\allowbreak{}tickets} & 用户 & 否 & I2 & UC-12\\
+\mbox{API-COMM-07} & 待审投稿列表 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}community/\allowbreak{}posts} & 内容管理员 & 否 & I2 & UC-12\\
+\mbox{API-COMM-08} & 审核投稿 & PUT & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}community/\allowbreak{}posts/\allowbreak{}\{recipeId\}/\allowbreak{}audit} & 内容管理员 & 否 & I2 & UC-12\\
+\mbox{API-COMM-09} & 举报工单列表 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}community/\allowbreak{}tickets} & 内容管理员 & 否 & I2 & UC-12\\
+\mbox{API-COMM-10} & 处理举报 & PUT & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}community/\allowbreak{}tickets/\allowbreak{}\{ticketId\}} & 内容管理员 & 否 & I2 & UC-12\\
+\midrule
+\multicolumn{8}{@{}l}{\textbf{\color{PrimaryBlue}横切模块接口}}\\
+\mbox{API-NTF-01} & 站内通知列表 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}notify/\allowbreak{}notifications} & 用户 & 否 & I1 & UC-06、UC-12\\
+\mbox{API-NTF-02} & 标记通知已读 & PUT & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}notify/\allowbreak{}notifications/\allowbreak{}\{id\}/\allowbreak{}read} & 用户 & 否 & I1 & UC-06\\
+\mbox{API-NTF-03} & 查询订阅授权次数 & GET & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}notify/\allowbreak{}subscriptions} & 用户 & 否 & I1 & UC-06\\
+\mbox{API-NTF-04} & 登记订阅授权 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}notify/\allowbreak{}subscriptions} & 用户 & 否 & I1 & UC-06\\
+\mbox{API-FILE-01} & 上传图片 & POST & \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}common/\allowbreak{}files} & 用户/内容管理员 & 否 & I1 & UC-05、UC-11b、UC-12\\
+\bottomrule\end{longtable}}
+
+\subsubsection{用户与权限管理子系统接口}\label{sec:api-user}
+\paragraph{auth 模块（API-AUTH）}
+\apihead{API-AUTH-01}{账密登录}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}auth/\allowbreak{}login}}{游客}{匿名}{I1}{UC-01}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{username} & 请求体 & 字符串 & 是 & 登录名，4--16 位字母、数字或下划线\\
+\texttt{password} & 请求体 & 字符串 & 是 & 密码，8--20 位；仅经 HTTPS 传输，不写入任何日志\\
+\midrule
+\texttt{token} & 返回 & 字符串 & — & 会话令牌，后续请求放入 \codename{Authorization: Bearer} 请求头\\
+\texttt{userId} & 返回 & 整数 & — & 用户编号\\
+\texttt{role} & 返回 & 枚举 & — & 本入口固定为 \codename{USER}\\
+\texttt{nickname} & 返回 & 字符串 & — & 昵称\\
+\texttt{passwordSet} & 返回 & 布尔 & — & 是否已设置密码\\
+\texttt{wechatBound} & 返回 & 布尔 & — & 是否已绑定微信\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{只接受 \codename{role=USER} 的账号。密码连续错误达 $K_{\max}$ 次置 \codename{LOCKED} $T_{\text{lock}}$ 分钟，锁定到期后下次登录自动恢复，成功登录清零失败计数；成功、失败与触发锁定均写审计（时序 1）。业务码：20002 用户名或密码错误（提示剩余次数）、20003 账号临时锁定（提示解锁时间）、20004 账号已封禁、20009 管理员账号请使用管理工作台登录。}
+
+\apihead{API-AUTH-02}{微信登录}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}auth/\allowbreak{}wechat-login}}{游客}{匿名}{I1}{UC-01}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{jsCode} & 请求体 & 字符串 & 是 & 小程序 \codename{wx.login} 返回的临时登录凭证\\
+\midrule
+\texttt{token} & 返回 & 字符串 & — & 会话令牌\\
+\texttt{userId} & 返回 & 整数 & — & 用户编号\\
+\texttt{nickname} & 返回 & 字符串 & — & 昵称，首次建号时取“微信用户”加随机后缀\\
+\texttt{newAccount} & 返回 & 布尔 & — & 本次是否首次建号\\
+\texttt{needSetPassword} & 返回 & 布尔 & — & 账号未设密码时为 true，前端提示一次补设，可跳过（U21）\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{服务端经 \codename{WechatGateway} 换取 OpenID（3 秒超时，见 5.1 节）；首次登录建立无密码的 \codename{USER} 账号，并在同一事务初始化偏好记录。业务码：20004 账号已封禁；90001 微信服务暂不可用（503，提示已设密码的账号改用账密登录，未设密码的稍后重试）。}
+
+\apihead{API-AUTH-03}{注册账号}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}auth/\allowbreak{}register}}{游客}{匿名}{I1}{UC-01}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{username} & 请求体 & 字符串 & 是 & 登录名，4--16 位，全库唯一\\
+\texttt{password} & 请求体 & 字符串 & 是 & 8--20 位，至少包含字母和数字\\
+\texttt{nickname} & 请求体 & 字符串 & 否 & 2--12 字，缺省取登录名\\
+\midrule
+\texttt{token} & 返回 & 字符串 & — & 注册成功后直接登录的会话令牌\\
+\texttt{userId} & 返回 & 整数 & — & 用户编号\\
+\texttt{nickname} & 返回 & 字符串 & — & 昵称\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{只能注册普通用户；账号与偏好记录在同一事务建立，默认居家人数 2、提醒时间 09:00。业务码：20006 用户名已被占用。}
+
+\apihead{API-AUTH-04}{退出登录}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}auth/\allowbreak{}logout}}{用户/管理员}{需登录}{I1}{UC-01}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\multicolumn{5}{@{}l}{请求参数：无（身份取自请求头令牌）}\\
+\midrule
+\multicolumn{5}{@{}l}{返回数据：无（\codename{data} 为空）}\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{删除当前请求头中的令牌；令牌已失效时仍返回成功，便于客户端清理本地状态。}
+
+\apihead{API-AUTH-05}{查询账号安全状态}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}auth/\allowbreak{}security}}{用户}{需登录}{I1}{UC-01}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\multicolumn{5}{@{}l}{请求参数：无（身份取自请求头令牌）}\\
+\midrule
+\texttt{username} & 返回 & 字符串 & — & 登录名，未设置时为空\\
+\texttt{passwordSet} & 返回 & 布尔 & — & 是否已设置密码\\
+\texttt{wechatBound} & 返回 & 布尔 & — & 是否已绑定微信\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{供“我的—账号安全”页（\codename{mp13}）展示，不返回密码哈希与 OpenID。}
+
+\apihead{API-AUTH-06}{补设或修改账密}{PUT}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}auth/\allowbreak{}credentials}}{用户}{需登录}{I1}{UC-01}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{username} & 请求体 & 字符串 & 否 & 仅首次补设时必填，设定后不可修改\\
+\texttt{oldPassword} & 请求体 & 字符串 & 否 & 账号已有密码时必填\\
+\texttt{newPassword} & 请求体 & 字符串 & 是 & 8--20 位，至少包含字母和数字\\
+\midrule
+\texttt{username} & 返回 & 字符串 & — & 登录名\\
+\texttt{passwordSet} & 返回 & 布尔 & — & 固定为 true\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{修改成功后递增会话版本，其他设备上的令牌全部失效，当前请求返回的新令牌由客户端替换；写审计（U21）。业务码：20006 用户名已被占用、20008 原密码错误。}
+
+\apihead{API-AUTH-07}{绑定微信}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}auth/\allowbreak{}wechat-binding}}{用户}{需登录}{I1}{UC-01}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{jsCode} & 请求体 & 字符串 & 是 & 当前微信的临时登录凭证\\
+\midrule
+\texttt{wechatBound} & 返回 & 布尔 & — & 固定为 true\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{目标微信已属于其他账号时拒绝，不合并账号（U21）；写审计。业务码：20005 该微信已绑定其他账号（409）、90001 微信服务暂不可用。}
+
+\apihead{API-AUTH-08}{解绑微信}{DELETE}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}auth/\allowbreak{}wechat-binding}}{用户}{需登录}{I1}{UC-01}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\multicolumn{5}{@{}l}{请求参数：无（身份取自请求头令牌）}\\
+\midrule
+\texttt{wechatBound} & 返回 & 布尔 & — & 固定为 false\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{账号未设置密码时不允许解绑，避免失去全部登录方式；解绑同时清空订阅授权次数；写审计。业务码：20007 请先设置登录密码。}
+
+\apihead{API-AUTH-09}{管理员登录}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}auth/\allowbreak{}login}}{游客（工作台）}{匿名}{I1}{UC-03、UC-12}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{username} & 请求体 & 字符串 & 是 & 管理员登录名\\
+\texttt{password} & 请求体 & 字符串 & 是 & 管理员密码\\
+\midrule
+\texttt{token} & 返回 & 字符串 & — & 会话令牌\\
+\texttt{userId} & 返回 & 整数 & — & 管理员编号\\
+\texttt{role} & 返回 & 枚举 & — & \codename{CONTENT_ADMIN} 或 \codename{SYSTEM_ADMIN}，前端据此加载菜单\\
+\texttt{username} & 返回 & 字符串 & — & 登录名\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{只接受两类管理员，普通用户返回 20009；失败计数、锁定与审计规则同 API-AUTH-01。管理员账号由初始化脚本创建，不开放注册。}
+
+\paragraph{profile 模块（API-PROF）}
+\apihead{API-PROF-01}{查询个人偏好}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}profile}}{用户}{需登录}{I1}{UC-02}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\multicolumn{5}{@{}l}{请求参数：无（身份取自请求头令牌）}\\
+\midrule
+\texttt{nickname} & 返回 & 字符串 & — & 昵称\\
+\texttt{householdSize} & 返回 & 整数 & — & 居家用餐人数 1--10\\
+\texttt{allergies} & 返回 & 数组 & — & 忌口与过敏原标签\\
+\texttt{reminderTime} & 返回 & 时刻 & — & 每日临期提醒时间 \codename{HH:mm}\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{冰箱首页、偏好设置页与采购清单页共用。}
+
+\apihead{API-PROF-02}{修改个人偏好}{PUT}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}profile}}{用户}{需登录}{I1}{UC-02}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{nickname} & 请求体 & 字符串 & 是 & 2--12 字\\
+\texttt{householdSize} & 请求体 & 整数 & 是 & 1--10\\
+\texttt{allergies} & 请求体 & 数组 & 否 & 每项 1--10 字，至多 20 项\\
+\texttt{reminderTime} & 请求体 & 时刻 & 是 & \codename{HH:mm}\\
+\midrule
+（同 API-PROF-01） & 返回 & 对象 & — & 保存后的偏好\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{人数修改后，采购清单与入库预估在下一次查询时按新人数现算 $T_{\text{est}}$，不回写历史流水；提醒时间修改当天即参与 J2 筛选。}
+
+\apihead{API-PROF-03}{修改居家人数}{PATCH}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}profile/\allowbreak{}household-size}}{用户}{需登录}{I1}{UC-02}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{householdSize} & 请求体 & 整数 & 是 & 1--10\\
+\midrule
+\texttt{householdSize} & 返回 & 整数 & — & 保存后的人数\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{供冰箱首页与采购清单顶部人数步进器一步切换，其余规则同 API-PROF-02。}
+
+\paragraph{sysadmin 模块（API-SYS）}
+\apihead{API-SYS-01}{账号列表}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}accounts}}{系统管理员}{需登录}{I1}{UC-03}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{keyword} & 查询 & 字符串 & 否 & 按登录名模糊匹配\\
+\texttt{role} & 查询 & 枚举 & 否 & 三类角色之一\\
+\texttt{accountStatus} & 查询 & 枚举 & 否 & \codename{NORMAL} / \codename{LOCKED} / \codename{BANNED}\\
+\texttt{page}\,/\allowbreak\,\texttt{size} & 查询 & 整数 & 否 & 分页参数，见 3.1.1 节\\
+\midrule
+\texttt{list[]} & 返回 & 数组 & — & 账号分页结果，元素字段如下；另返回总条数 \codename{total}\\
+\hspace*{0.9em}\texttt{userId} & 返回 & 整数 & — & 用户编号\\
+\hspace*{0.9em}\texttt{username} & 返回 & 字符串 & — & 登录名，微信建号未设时为空\\
+\hspace*{0.9em}\texttt{role} & 返回 & 枚举 & — & 角色\\
+\hspace*{0.9em}\texttt{accountStatus} & 返回 & 枚举 & — & 账号状态\\
+\hspace*{0.9em}\texttt{lockUntil} & 返回 & 时间点 & — & 锁定到期时间，未锁定为空\\
+\hspace*{0.9em}\texttt{wechatBound} & 返回 & 布尔 & — & 是否绑定微信\\
+\hspace*{0.9em}\texttt{createdAt} & 返回 & 时间点 & — & 注册时间\\
+\texttt{lockedCount} & 返回 & 整数 & — & 当前临时锁定账号数\\
+\texttt{bannedCount} & 返回 & 整数 & — & 当前封禁账号数\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{只返回账号凭证与风控字段，不提供任何用户库存、账单或 AI 历史的查看入口。}
+
+\apihead{API-SYS-02}{封禁或解封账号}{PUT}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}accounts/\allowbreak{}\{userId\}/\allowbreak{}status}}{系统管理员}{需登录}{I1}{UC-03}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{userId} & 路径 & 整数 & 是 & 目标账号编号\\
+\texttt{action} & 请求体 & 枚举 & 是 & \codename{BAN} 封禁 / \codename{UNBAN} 解封\\
+\texttt{reason} & 请求体 & 字符串 & 是 & 处理原因，不少于 5 字\\
+\midrule
+\texttt{userId} & 返回 & 整数 & — & 目标账号编号\\
+\texttt{accountStatus} & 返回 & 枚举 & — & 处理后的状态\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{sysadmin 调用 auth 完成状态变更：封禁时递增会话版本，提交后删除该用户全部令牌；解封恢复 \codename{NORMAL} 并清零失败计数；均同事务写审计（2.3 节）。业务码：22001 不能封禁当前登录账号、10001 原因不足 5 字。}
+
+\apihead{API-SYS-03}{查询系统参数}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}configs}}{系统管理员}{需登录}{I1}{UC-03}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\multicolumn{5}{@{}l}{请求参数：无（身份取自请求头令牌）}\\
+\midrule
+\texttt{list[]} & 返回 & 数组 & — & 10 个参数，元素字段如下\\
+\hspace*{0.9em}\texttt{configKey} & 返回 & 字符串 & — & 参数键，见表 \ref{tab:sysconfig_keys}\\
+\hspace*{0.9em}\texttt{configValue} & 返回 & 字符串 & — & 当前值\\
+\hspace*{0.9em}\texttt{valueType} & 返回 & 枚举 & — & \codename{INT} / \codename{DECIMAL} / \codename{TEXT}\\
+\hspace*{0.9em}\texttt{description} & 返回 & 字符串 & — & 含义与合法范围\\
+\hspace*{0.9em}\texttt{updatedAt} & 返回 & 时间点 & — & 最近修改时间\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{读取 MySQL 中的权威值，不读缓存，保证管理员看到的就是生效值。}
+
+\apihead{API-SYS-04}{修改系统参数}{PUT}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}configs}}{系统管理员}{需登录}{I1--I2}{UC-03}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{items[]} & 请求体 & 数组 & 是 & 本次修改的参数，至少 1 项\\
+\hspace*{0.9em}\texttt{configKey} & 请求体 & 字符串 & 是 & 10 个参数键之一\\
+\hspace*{0.9em}\texttt{configValue} & 请求体 & 字符串 & 是 & 新取值\\
+\midrule
+（同 API-SYS-03） & 返回 & 对象 & — & 修改后的全部参数\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{整批校验取值范围以及“临期阈值小于接近临期阈值”，任一项不合法则整批拒绝；参数与审计同事务提交，提交成功后刷新 Redis（U9）。业务码：22002 参数取值越界或阈值关系不成立。}
+
+\apihead{API-SYS-05}{恢复默认参数}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}configs/\allowbreak{}reset}}{系统管理员}{需登录}{I1}{UC-03}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\multicolumn{5}{@{}l}{请求参数：无（身份取自请求头令牌）}\\
+\midrule
+（同 API-SYS-03） & 返回 & 对象 & — & 恢复后的全部参数\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{把 10 个参数恢复为表 \ref{tab:sysconfig_keys} 的默认值；审计与缓存刷新规则同 API-SYS-04。}
+
+\apihead{API-SYS-06}{字典项列表}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}dict-items}}{系统管理员}{需登录}{I1}{UC-03}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{keyword} & 查询 & 字符串 & 否 & 按标准名称模糊匹配\\
+\texttt{itemType} & 查询 & 枚举 & 否 & \codename{FOOD} / \codename{NON_FOOD}\\
+\texttt{category} & 查询 & 枚举 & 否 & 11 个品类代码之一（U25）\\
+\texttt{page}\,/\allowbreak\,\texttt{size} & 查询 & 整数 & 否 & 分页参数，见 3.1.1 节\\
+\midrule
+\texttt{list[]} & 返回 & 数组 & — & 字典项分页结果，元素字段如下；另返回总条数 \codename{total}\\
+\hspace*{0.9em}\texttt{dictId} & 返回 & 整数 & — & 字典项编号\\
+\hspace*{0.9em}\texttt{stdName} & 返回 & 字符串 & — & 标准名称\\
+\hspace*{0.9em}\texttt{itemType} & 返回 & 枚举 & — & 物品类型\\
+\hspace*{0.9em}\texttt{category} & 返回 & 枚举 & — & 品类\\
+\hspace*{0.9em}\texttt{defaultZone} & 返回 & 枚举 & — & 默认存放分区，非食材为空（U27）\\
+\hspace*{0.9em}\texttt{fridge\allowbreak{}Default\allowbreak{}Days} & 返回 & 整数 & — & 冷藏默认保质期天数，可空\\
+\hspace*{0.9em}\texttt{freezer\allowbreak{}Default\allowbreak{}Days} & 返回 & 整数 & — & 冷冻默认保质期天数，可空\\
+\hspace*{0.9em}\texttt{ambient\allowbreak{}Default\allowbreak{}Days} & 返回 & 整数 & — & 常温默认保质期天数，可空（U3）\\
+\hspace*{0.9em}\texttt{baseUnit} & 返回 & 枚举 & — & 基本计量单位\\
+\hspace*{0.9em}\texttt{daily\allowbreak{}Rate\allowbreak{}Per\allowbreak{}Person} & 返回 & 十进制 & — & 单人日耗速基准，4 位小数\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{只返回未删除的字典项。}
+
+\apihead{API-SYS-07}{新增字典项}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}dict-items}}{系统管理员}{需登录}{I1}{UC-03}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{stdName} & 请求体 & 字符串 & 是 & 1--20 字，全库唯一\\
+\texttt{itemType} & 请求体 & 枚举 & 是 & \codename{FOOD} / \codename{NON_FOOD}\\
+\texttt{category} & 请求体 & 枚举 & 是 & 食材 10 类或 \codename{HOUSEHOLD}，须与物品类型一致\\
+\texttt{defaultZone} & 请求体 & 枚举 & 否 & 食材必填\\
+\texttt{fridge\allowbreak{}Default\allowbreak{}Days} & 请求体 & 整数 & 否 & 1--365\\
+\texttt{freezer\allowbreak{}Default\allowbreak{}Days} & 请求体 & 整数 & 否 & 1--365\\
+\texttt{ambient\allowbreak{}Default\allowbreak{}Days} & 请求体 & 整数 & 否 & 1--365；为空时常温入库须手填过期日期\\
+\texttt{baseUnit} & 请求体 & 枚举 & 否 & 食材必填，取 11 个单位之一\\
+\texttt{daily\allowbreak{}Rate\allowbreak{}Per\allowbreak{}Person} & 请求体 & 十进制 & 否 & $\ge 0$，按基本单位计\\
+\midrule
+\texttt{dictId} & 返回 & 整数 & — & 新字典项编号\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{同事务写审计。业务码：22003 标准名称已存在。}
+
+\apihead{API-SYS-08}{修改字典项}{PUT}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}dict-items/\allowbreak{}\{dictId\}}}{系统管理员}{需登录}{I1}{UC-03}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{dictId} & 路径 & 整数 & 是 & 字典项编号\\
+（其余字段） & 请求体 & — & — & 同 API-SYS-07\\
+\midrule
+\texttt{dictId} & 返回 & 整数 & — & 字典项编号\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{修改只影响之后的入库、预估与匹配，已入库食材的过期日期不回改；写审计。业务码：22003 标准名称已存在。}
+
+\apihead{API-SYS-09}{删除字典项}{DELETE}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}dict-items/\allowbreak{}\{dictId\}}}{系统管理员}{需登录}{I1}{UC-03}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{dictId} & 路径 & 整数 & 是 & 字典项编号\\
+\midrule
+\multicolumn{5}{@{}l}{返回数据：无（\codename{data} 为空）}\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{逻辑删除；已关联的库存、预录入与菜谱配料保留原名称，此后不再命中该词条；写审计。}
+
+\apihead{API-SYS-10}{审计日志查询}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}audit-logs}}{系统管理员}{需登录}{I1}{UC-03}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{traceId} & 查询 & 字符串 & 否 & 全链路追踪号\\
+\texttt{operatorId} & 查询 & 整数 & 否 & 操作人编号\\
+\texttt{action} & 查询 & 字符串 & 否 & 动作，如 \codename{LOGIN_PWD}、\codename{CONFIG_UPDATE}\\
+\texttt{from}\,/\allowbreak\,\texttt{to} & 查询 & 时间点 & 否 & 时间范围，跨度不超过 90 天\\
+\texttt{page}\,/\allowbreak\,\texttt{size} & 查询 & 整数 & 否 & 分页参数，见 3.1.1 节\\
+\midrule
+\texttt{list[]} & 返回 & 数组 & — & 审计记录，元素字段如下；另返回总条数 \codename{total}\\
+\hspace*{0.9em}\texttt{id} & 返回 & 整数 & — & 记录编号\\
+\hspace*{0.9em}\texttt{operatorId} & 返回 & 整数 & — & 操作人，匿名登录失败时为空\\
+\hspace*{0.9em}\texttt{traceId} & 返回 & 字符串 & — & 追踪号\\
+\hspace*{0.9em}\texttt{action}\,/\allowbreak\,\texttt{target} & 返回 & 字符串 & — & 动作与操作对象\\
+\hspace*{0.9em}\texttt{beforeValue} & 返回 & 对象 & — & 脱敏后的变更前内容\\
+\hspace*{0.9em}\texttt{afterValue} & 返回 & 对象 & — & 脱敏后的变更后内容\\
+\hspace*{0.9em}\texttt{result} & 返回 & 枚举 & — & \codename{SUCCESS} / \codename{FAIL}\\
+\hspace*{0.9em}\texttt{occurredAt} & 返回 & 时间点 & — & 发生时间\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{只读接口，不提供修改与删除（U11）。}
+
+\subsubsection{冰箱库存与临期预警子系统接口}\label{sec:api-fridge}
+\paragraph{inventory 模块（API-INV）}
+\apihead{API-INV-01}{库存列表}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}inventory/\allowbreak{}foods}}{用户}{需登录}{I1}{UC-04、UC-06}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{storageZone} & 查询 & 枚举 & 否 & 分区筛选\\
+\texttt{category} & 查询 & 枚举 & 否 & 品类筛选，如 \codename{SEASONING}\\
+\texttt{status} & 查询 & 枚举 & 否 & 可多值，逗号分隔；缺省返回四种非终态\\
+\texttt{keyword} & 查询 & 字符串 & 否 & 按名称模糊匹配\\
+\texttt{page}\,/\allowbreak\,\texttt{size} & 查询 & 整数 & 否 & 分页参数，见 3.1.1 节\\
+\midrule
+\texttt{list[]} & 返回 & 数组 & — & 库存分页结果，元素字段如下；另返回总条数 \codename{total}\\
+\hspace*{0.9em}\texttt{foodId} & 返回 & 整数 & — & 食材批次编号\\
+\hspace*{0.9em}\texttt{name}\,/\allowbreak\,\texttt{category} & 返回 & 字符串/枚举 & — & 名称与品类\\
+\hspace*{0.9em}\texttt{storageZone} & 返回 & 枚举 & — & \codename{FRIDGE} / \codename{FREEZER} / \codename{AMBIENT}\\
+\hspace*{0.9em}\texttt{quantity} & 返回 & 十进制 & — & 当前余量\\
+\hspace*{0.9em}\texttt{initialQuantity} & 返回 & 十进制 & — & 入库数量，供余量条与调料四档换算\\
+\hspace*{0.9em}\texttt{unit} & 返回 & 枚举 & — & 计量单位\\
+\hspace*{0.9em}\texttt{price} & 返回 & 十进制 & — & 批次总价（元）\\
+\hspace*{0.9em}\texttt{purchaseDate} & 返回 & 日期 & — & 购买日期\\
+\hspace*{0.9em}\texttt{expireDate} & 返回 & 日期 & — & 过期日期\\
+\hspace*{0.9em}\texttt{status} & 返回 & 枚举 & — & 六种食材状态之一\\
+\hspace*{0.9em}\texttt{remainingDays} & 返回 & 整数 & — & 剩余天数 $D$，超期为负\\
+\hspace*{0.9em}\texttt{overdueDays} & 返回 & 整数 & — & 超期天数 $N_{\text{over}}$，未超期为 0\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{状态取 J1 与写操作已持久化的值，查询时不推算；默认按超期、临期、接近临期、正常的顺序，再按过期日期升序排列。}
+
+\apihead{API-INV-02}{库存概览}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}inventory/\allowbreak{}overview}}{用户}{需登录}{I1}{UC-04}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\multicolumn{5}{@{}l}{请求参数：无（身份取自请求头令牌）}\\
+\midrule
+\texttt{totalCount} & 返回 & 整数 & — & 在库批次数\\
+\texttt{fridgeCount}\,/\allowbreak\,\texttt{freezerCount}\,/\allowbreak\,\texttt{ambientCount} & 返回 & 整数 & — & 三个分区的批次数\\
+\texttt{nearCount}\,/\allowbreak\,\texttt{urgentCount}\,/\allowbreak\,\texttt{overdueCount} & 返回 & 整数 & — & 黄、红、灰三类批次数\\
+\texttt{stale\allowbreak{}Seasoning\allowbreak{}Count} & 返回 & 整数 & — & 超过 14 天未核对余量的常备调料数\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{供冰箱首页顶部温区概览卡与调料核查提示条使用。}
+
+\apihead{API-INV-03}{入库预估}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}inventory/\allowbreak{}foods/\allowbreak{}estimate}}{用户}{需登录}{I1}{UC-04}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{name} & 查询 & 字符串 & 是 & 食材名称\\
+\texttt{storageZone} & 查询 & 枚举 & 否 & 缺省取字典默认分区\\
+\texttt{quantity}\,/\allowbreak\,\texttt{unit} & 查询 & 十进制/枚举 & 否 & 计划入库数量，用于耗速提示\\
+\texttt{purchaseDate} & 查询 & 日期 & 否 & 缺省为今天\\
+\midrule
+\texttt{dictId} & 返回 & 整数 & — & 命中的字典项，未命中为空\\
+\texttt{category}\,/\allowbreak\,\texttt{storageZone} & 返回 & 枚举 & — & 建议品类与分区\\
+\texttt{suggested\allowbreak{}Expire\allowbreak{}Date} & 返回 & 日期 & — & 建议过期日期，无对应保质期时为空\\
+\texttt{estimatedDays} & 返回 & 整数 & — & 按当前人数估算的吃完天数 $T_{\text{est}}$，缺少耗速基准时为空\\
+\texttt{overstock} & 返回 & 布尔 & — & $T_{\text{est}}$ 超过保质期时为 true\\
+\texttt{hint} & 返回 & 字符串 & — & 页面提示文字\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{只读。常温且字典无常温保质期时不给建议日期，前端要求手填（U3）；耗速样本少于 2 条时用字典基准值。}
+
+\apihead{API-INV-04}{手动入库}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}inventory/\allowbreak{}foods}}{用户}{需登录}{I1}{UC-04}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{name} & 请求体 & 字符串 & 是 & 1--20 字\\
+\texttt{category} & 请求体 & 枚举 & 是 & 食材 10 类之一\\
+\texttt{quantity} & 请求体 & 十进制 & 是 & 大于 0\\
+\texttt{unit} & 请求体 & 枚举 & 是 & 11 个单位之一\\
+\texttt{price} & 请求体 & 十进制 & 否 & 批次总价，缺省 0.00，可事后补录\\
+\texttt{storageZone} & 请求体 & 枚举 & 是 & 存放分区\\
+\texttt{purchaseDate} & 请求体 & 日期 & 是 & 不晚于今天\\
+\texttt{expireDate} & 请求体 & 日期 & 是 & 晚于购买日期\\
+\midrule
+\texttt{foodId} & 返回 & 整数 & — & 新批次编号\\
+\texttt{status} & 返回 & 枚举 & — & 按分区阈值当场计算的状态\\
+\texttt{remainingDays} & 返回 & 整数 & — & 剩余天数\\
+\texttt{expenseId} & 返回 & 整数 & — & 关联食品账编号，金额为 0 时为空\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{库存写入、状态计算与 \codename{FOOD} 食品账在同一事务完成；金额为 0 时暂不记账，补录金额时补建（U23）。}
+
+\apihead{API-INV-05}{修改食材信息}{PUT}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}inventory/\allowbreak{}foods/\allowbreak{}\{foodId\}}}{用户}{需登录}{I1}{UC-04}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{foodId} & 路径 & 整数 & 是 & 食材批次编号\\
+\texttt{name}\,/\allowbreak\,\texttt{category} & 请求体 & 字符串/枚举 & 否 & 名称与品类\\
+\texttt{storageZone} & 请求体 & 枚举 & 否 & 改分区\\
+\texttt{expireDate} & 请求体 & 日期 & 否 & 改过期日期\\
+\texttt{price} & 请求体 & 十进制 & 否 & 补录或修改批次总价\\
+\midrule
+（同 API-INV-01 的 list 元素） & 返回 & 对象 & — & 修改后的食材\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{改分区或过期日期时当场重算状态；改金额时同事务更新或补建关联食品账，账单所属月份不变，已归档月报不重算（U23）。业务码：30001 食材已用完或已丢弃，不能再修改。}
+
+\apihead{API-INV-06}{消耗扣减}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}inventory/\allowbreak{}foods/\allowbreak{}\{foodId\}/\allowbreak{}consume}}{用户}{需登录}{I1}{UC-04}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{foodId} & 路径 & 整数 & 是 & 食材批次编号\\
+\texttt{operationId} & 请求体 & 字符串 & 是 & 本次操作的幂等键\\
+\texttt{quantity} & 请求体 & 十进制 & 否 & 本次用量，\codename{useAll} 为 true 时可空\\
+\texttt{unit} & 请求体 & 枚举 & 否 & 可与库存单位同组换算，缺省为库存单位\\
+\texttt{useAll} & 请求体 & 布尔 & 否 & true 表示全部用完\\
+\midrule
+\texttt{logId} & 返回 & 整数 & — & 流水编号，供撤销\\
+\texttt{remaining\allowbreak{}Quantity} & 返回 & 十进制 & — & 扣减后余量\\
+\texttt{status} & 返回 & 枚举 & — & 余量归零时为 \codename{CONSUMED}\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{质量、体积先换算为 g、ml 再扣减，计件单位支持两位小数；记 \codename{CONSUME} 流水（含人数快照）。同一 \codename{operationId} 重试返回原结果。业务码：30002 用量超过余量、30003 单位不同无法换算、10003 同一操作键的请求内容不一致。}
+
+\apihead{API-INV-07}{过期丢弃}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}inventory/\allowbreak{}foods/\allowbreak{}\{foodId\}/\allowbreak{}discard}}{用户}{需登录}{I1}{UC-04、UC-10}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{foodId} & 路径 & 整数 & 是 & 食材批次编号\\
+\texttt{operationId} & 请求体 & 字符串 & 是 & 幂等键\\
+\texttt{quantity}\,/\allowbreak\,\texttt{unit} & 请求体 & 十进制/枚举 & 否 & 缺省丢弃全部余量\\
+\midrule
+\texttt{logId} & 返回 & 整数 & — & 流水编号\\
+\texttt{wasteAmount} & 返回 & 十进制 & — & 按批次单价折算并冻结的浪费金额\\
+\texttt{remaining\allowbreak{}Quantity} & 返回 & 十进制 & — & 剩余数量\\
+\texttt{status} & 返回 & 枚举 & — & 余量归零时为 \codename{DISCARDED}\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{记 \codename{WASTE} 流水并计入本月损耗；业务码同 API-INV-06。}
+
+\apihead{API-INV-08}{更新调料余量}{PUT}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}inventory/\allowbreak{}foods/\allowbreak{}\{foodId\}/\allowbreak{}remaining-level}}{用户}{需登录}{I1}{UC-04}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{foodId} & 路径 & 整数 & 是 & 调料批次编号\\
+\texttt{operationId} & 请求体 & 字符串 & 是 & 幂等键\\
+\texttt{level} & 请求体 & 枚举 & 是 & \codename{FULL} 充足 / \codename{HALF} 约剩一半 / \codename{LOW} 快没了 / \codename{EMPTY} 已用完\\
+\midrule
+\texttt{logId} & 返回 & 整数 & — & 流水编号，余量未减少时为空\\
+\texttt{remaining\allowbreak{}Quantity} & 返回 & 十进制 & — & 换算后余量\\
+\texttt{status} & 返回 & 枚举 & — & \codename{EMPTY} 时为 \codename{CONSUMED}\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{仅用于 \codename{SEASONING} 品类；四档分别按入库量的 100\%、50\%、20\%、0\% 换算新余量，差额记 \codename{CONSUME} 流水，同时刷新核对时间。}
+
+\apihead{API-INV-09}{撤销最近一次核销}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}inventory/\allowbreak{}logs/\allowbreak{}\{logId\}/\allowbreak{}revoke}}{用户}{需登录}{I1}{UC-04}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{logId} & 路径 & 整数 & 是 & API-INV-06/07/08 返回的流水编号\\
+\midrule
+\texttt{foodId} & 返回 & 整数 & — & 食材批次编号\\
+\texttt{remaining\allowbreak{}Quantity} & 返回 & 十进制 & — & 恢复后的余量\\
+\texttt{status} & 返回 & 枚举 & — & 恢复后重新计算的状态\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{只能撤销该批次最近一条、当天发生的流水：删除流水并恢复余量与状态。业务码：30004 该记录已不可撤销。}
+
+\paragraph{expiry 模块（API-EXP）}
+\apihead{API-EXP-01}{临期预警汇总}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}expiry/\allowbreak{}summary}}{用户}{需登录}{I1}{UC-06}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\multicolumn{5}{@{}l}{请求参数：无（身份取自请求头令牌）}\\
+\midrule
+\texttt{nearCount}\,/\allowbreak\,\texttt{urgentCount}\,/\allowbreak\,\texttt{overdueCount} & 返回 & 整数 & — & 黄、红、灰三类批次数\\
+\texttt{urgentItems[]} & 返回 & 数组 & — & 红色临期食材，元素字段如下\\
+\hspace*{0.9em}\texttt{foodId}\,/\allowbreak\,\texttt{name} & 返回 & 整数/字符串 & — & 批次编号与名称\\
+\hspace*{0.9em}\texttt{storageZone} & 返回 & 枚举 & — & 分区\\
+\hspace*{0.9em}\texttt{expireDate}\,/\allowbreak\,\texttt{remainingDays} & 返回 & 日期/整数 & — & 过期日期与剩余天数\\
+\texttt{nearItems[]}\,/\allowbreak\,\texttt{overdueItems[]} & 返回 & 数组 & — & 黄色与超期食材，字段同上（超期另含 \codename{overdueDays}）\\
+\texttt{unread\allowbreak{}Expiry\allowbreak{}Notice} & 返回 & 布尔 & — & 当天有未读临期站内通知时为 true，首页显示红色横幅\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{读取 J1、J2 已写库的状态，不重新计算；只有红色食材进入当天微信推送，黄、灰两类只在站内展示（U2）。}
+
+\paragraph{preentry 模块（API-PRE）}
+\apihead{API-PRE-01}{创建外部预录入批次}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}preentry/\allowbreak{}batches}}{用户}{需登录}{I1}{UC-05}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{source} & 请求体 & 枚举 & 是 & \codename{BARCODE} / \codename{PAY_BILL} / \codename{GROCERY_ORDER}\\
+\texttt{barcode} & 请求体 & 字符串 & 否 & \codename{BARCODE} 时必填，13 位 EAN\\
+\texttt{billRef} & 请求体 & 字符串 & 否 & 账单或订单编号（来自 API-PRE-08），账单来源必填\\
+\midrule
+（批次视图） & 返回 & 对象 & — & 字段同 API-PRE-03\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{服务端经 \codename{BillGateway} 取数（3 秒超时），依次完成第一层格式过滤、字典分类、第二层总额核对与第三层标黄后落库，条目为 \codename{REVIEW} 或 \codename{PENDING}（U5、U18），不写库存与账单（时序 2）。同一来源编号重复导入时返回已有批次。业务码：31005 条码未收录（前端转手动入库并保留条码）、91001 条码或账单服务暂不可用（转手动入库）。}
+
+\apihead{API-PRE-02}{小票识别建批}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}preentry/\allowbreak{}receipts}}{用户}{需登录}{I2}{UC-05}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{requestId} & 请求体 & 字符串 & 是 & 幂等键\\
+\texttt{imageKey} & 请求体 & 字符串 & 是 & API-FILE-01 返回的对象键，用途为 \codename{RECEIPT}\\
+\midrule
+（批次视图） & 返回 & 对象 & — & 字段同 API-PRE-03\\
+\texttt{remainingQuota} & 返回 & 整数 & — & 当日剩余大模型次数\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{与 AI 配菜共用 \codename{llmDailyLimit}：调用前预占，8 秒超时或输出非法时退还（U4）。识别结果同样经三层校验进入预录入。业务码：31003 今日识别次数已用完（429）、92001 识别服务暂不可用（503，提示改用手动或账单导入）。}
+
+\apihead{API-PRE-03}{批次详情}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}preentry/\allowbreak{}batches/\allowbreak{}\{batchId\}}}{用户}{需登录}{I1}{UC-05}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{batchId} & 路径 & 整数 & 是 & 批次编号\\
+\midrule
+\texttt{batchId} & 返回 & 整数 & — & 批次编号\\
+\texttt{source} & 返回 & 枚举 & — & 五种来源之一\\
+\texttt{totalAmount} & 返回 & 十进制 & — & 外部总额，条码与采购清单来源为空\\
+\texttt{itemsAmount} & 返回 & 十进制 & — & 有效条目金额合计\\
+\texttt{totalWarning} & 返回 & 布尔 & — & 明细合计与总额偏差超过 5\% 时为 true\\
+\texttt{totalReviewed} & 返回 & 布尔 & — & 是否已勾选“已核对总额”\\
+\texttt{filteredCount} & 返回 & 整数 & — & 第一层已过滤的行数\\
+\texttt{contentRevision} & 返回 & 整数 & — & 批次修订号，确认与修改时回传\\
+\texttt{confirmedAt} & 返回 & 时间点 & — & 确认时间，未确认为空\\
+\texttt{items[]} & 返回 & 数组 & — & 条目，元素字段如下\\
+\hspace*{0.9em}\texttt{preId} & 返回 & 整数 & — & 条目编号\\
+\hspace*{0.9em}\texttt{rawName} & 返回 & 字符串 & — & 名称\\
+\hspace*{0.9em}\texttt{itemType}\,/\allowbreak\,\texttt{category} & 返回 & 枚举 & — & 食材或日用品，及品类\\
+\hspace*{0.9em}\texttt{quantity}\,/\allowbreak\,\texttt{unit}\,/\allowbreak\,\texttt{price} & 返回 & 十进制/枚举/十进制 & — & 数量、单位与金额\\
+\hspace*{0.9em}\texttt{storageZone}\,/\allowbreak\,\texttt{expireDate} & 返回 & 枚举/日期 & — & 食材的分区与过期日期，日用品为空\\
+\hspace*{0.9em}\texttt{confidence} & 返回 & 十进制 & — & 识别置信度 0--1，非小票来源为空\\
+\hspace*{0.9em}\texttt{processStatus} & 返回 & 枚举 & — & \codename{REVIEW} 标黄待复核 / \codename{PENDING} 待确认 等\\
+\hspace*{0.9em}\texttt{dictMatched} & 返回 & 布尔 & — & 是否命中标准字典\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{预录入复核页（\codename{mp04}）的数据来源；已删除条目不返回。}
+
+\apihead{API-PRE-04}{确认批次并双轨记账}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}preentry/\allowbreak{}batches/\allowbreak{}\{batchId\}/\allowbreak{}confirm}}{用户}{需登录}{I1}{UC-05、UC-08}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{batchId} & 路径 & 整数 & 是 & 批次编号，同时作为确认的幂等键\\
+\texttt{contentRevision} & 请求体 & 整数 & 是 & 客户端看到的修订号\\
+\texttt{totalReviewed} & 请求体 & 布尔 & 否 & 带总额告警的批次必须为 true\\
+\midrule
+\texttt{batchId} & 返回 & 整数 & — & 批次编号\\
+\texttt{confirmedAt} & 返回 & 时间点 & — & 确认时间\\
+\texttt{foodCount}\,/\allowbreak\,\texttt{nonFoodCount} & 返回 & 整数 & — & 入冰箱条数与仅记日用账条数\\
+\texttt{foodIds}\,/\allowbreak\,\texttt{expenseIds} & 返回 & 数组 & — & 新建库存与账单编号\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{单事务内：\codename{FOOD} 条目入库并记食品账，\codename{NON_FOOD} 条目只记日用账，批次标记已确认；来源为 \codename{SHOPPING_LIST} 时发布确认事件，由 shopping 把清单项置 \codename{STOCKED}（U6）；任一步失败整批回滚。已确认批次重复提交返回原结果。业务码：31001 尚有待复核条目或未核对总额、31002 批次已被修改请刷新。}
+
+\apihead{API-PRE-05}{修改预录入条目}{PUT}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}preentry/\allowbreak{}batches/\allowbreak{}\{batchId\}/\allowbreak{}items/\allowbreak{}\{preId\}}}{用户}{需登录}{I1}{UC-05}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{batchId}\,/\allowbreak\,\texttt{preId} & 路径 & 整数 & 是 & 批次与条目编号\\
+\texttt{contentRevision} & 请求体 & 整数 & 是 & 当前修订号\\
+\texttt{rawName}\,/\allowbreak\,\texttt{category} & 请求体 & 字符串/枚举 & 否 & 名称与品类\\
+\texttt{itemType} & 请求体 & 枚举 & 否 & 食材与日用品双轨切换\\
+\texttt{quantity}\,/\allowbreak\,\texttt{unit}\,/\allowbreak\,\texttt{price} & 请求体 & 十进制/枚举/十进制 & 否 & 数量、单位与金额\\
+\texttt{storageZone}\,/\allowbreak\,\texttt{expireDate} & 请求体 & 枚举/日期 & 否 & 食材入库前必须齐全\\
+\texttt{reviewed} & 请求体 & 布尔 & 否 & true 表示用户已逐条核对\\
+\midrule
+\texttt{item} & 返回 & 对象 & — & 修改后的条目，字段同 API-PRE-03 的 items 元素\\
+\texttt{contentRevision} & 返回 & 整数 & — & 新修订号\\
+\texttt{itemsAmount}\,/\allowbreak\,\texttt{totalWarning} & 返回 & 十进制/布尔 & — & 重新计算的合计与告警\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{\codename{REVIEW} 条目核对后置 \codename{PENDING}；每次修改修订号加 1。业务码：31002 批次已被修改、31004 批次已确认不可修改。}
+
+\apihead{API-PRE-06}{删除预录入条目}{DELETE}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}preentry/\allowbreak{}batches/\allowbreak{}\{batchId\}/\allowbreak{}items/\allowbreak{}\{preId\}}}{用户}{需登录}{I1}{UC-05}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{batchId}\,/\allowbreak\,\texttt{preId} & 路径 & 整数 & 是 & 批次与条目编号\\
+\texttt{contentRevision} & 查询 & 整数 & 是 & 当前修订号\\
+\midrule
+\texttt{contentRevision} & 返回 & 整数 & — & 新修订号\\
+\texttt{itemsAmount}\,/\allowbreak\,\texttt{totalWarning} & 返回 & 十进制/布尔 & — & 重新计算的合计与告警\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{条目置 \codename{DELETED}，不入库也不记账；业务码同 API-PRE-05。}
+
+\apihead{API-PRE-07}{预录入批次列表}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}preentry/\allowbreak{}batches}}{用户}{需登录}{I1}{UC-05}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{confirmed} & 查询 & 布尔 & 否 & 缺省 false，只看未确认批次\\
+\texttt{page}\,/\allowbreak\,\texttt{size} & 查询 & 整数 & 否 & 分页参数，见 3.1.1 节\\
+\midrule
+\texttt{list[]} & 返回 & 数组 & — & 批次摘要，元素字段如下；另返回总条数 \codename{total}\\
+\hspace*{0.9em}\texttt{batchId}\,/\allowbreak\,\texttt{source} & 返回 & 整数/枚举 & — & 批次编号与来源\\
+\hspace*{0.9em}\texttt{itemCount}\,/\allowbreak\,\texttt{reviewCount} & 返回 & 整数 & — & 条目数与待复核条数\\
+\hspace*{0.9em}\texttt{totalWarning} & 返回 & 布尔 & — & 是否有总额告警\\
+\hspace*{0.9em}\texttt{createdAt}\,/\allowbreak\,\texttt{confirmedAt} & 返回 & 时间点 & — & 创建与确认时间\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{冰箱首页据此提示“有 $n$ 个批次待确认”。}
+
+\apihead{API-PRE-08}{可同步账单列表}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}preentry/\allowbreak{}bills}}{用户}{需登录}{I1}{UC-05}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{source} & 查询 & 枚举 & 是 & \codename{PAY_BILL} / \codename{GROCERY_ORDER}\\
+\texttt{days} & 查询 & 整数 & 否 & 回看天数 1--30，缺省 7\\
+\midrule
+\texttt{list[]} & 返回 & 数组 & — & 外部账单摘要，元素字段如下\\
+\hspace*{0.9em}\texttt{billRef} & 返回 & 字符串 & — & 账单或订单编号\\
+\hspace*{0.9em}\texttt{merchant} & 返回 & 字符串 & — & 商户名称\\
+\hspace*{0.9em}\texttt{paidAt} & 返回 & 时间点 & — & 支付时间\\
+\hspace*{0.9em}\texttt{totalAmount} & 返回 & 十进制 & — & 实付总额\\
+\hspace*{0.9em}\texttt{itemCount} & 返回 & 整数 & — & 明细条数\\
+\hspace*{0.9em}\texttt{imported} & 返回 & 布尔 & — & 是否已导入过\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{只读，经 \codename{BillGateway} 查询模拟账单，不写库。业务码：91001 账单服务暂不可用。}
+
+\apihead{API-PRE-09}{已确认日用品明细}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}preentry/\allowbreak{}non-food-items}}{用户}{需登录}{I1}{UC-05、UC-10}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{month} & 查询 & 字符串 & 是 & \codename{YYYY-MM}\\
+\texttt{page}\,/\allowbreak\,\texttt{size} & 查询 & 整数 & 否 & 分页参数，见 3.1.1 节\\
+\midrule
+\texttt{list[]} & 返回 & 数组 & — & 日用品条目，元素字段如下；另返回总条数 \codename{total}\\
+\hspace*{0.9em}\texttt{preId}\,/\allowbreak\,\texttt{rawName} & 返回 & 整数/字符串 & — & 条目编号与名称\\
+\hspace*{0.9em}\texttt{quantity}\,/\allowbreak\,\texttt{unit}\,/\allowbreak\,\texttt{price} & 返回 & 十进制/枚举/十进制 & — & 数量、单位与金额\\
+\hspace*{0.9em}\texttt{confirmedAt} & 返回 & 时间点 & — & 所属批次的确认时间\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{供月报“日用品支出”下钻（\codename{mp11}）；已超过 \codename{preEntryArchiveDays} 归档的条目不再返回，金额汇总以 API-LEDG-01 为准。}
+
+\subsubsection{菜谱规划与采购清单子系统接口}\label{sec:api-recipe}
+\paragraph{recipe 模块（API-RCP）}
+\apihead{API-RCP-01}{公开菜谱列表与搜索}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}recipe/\allowbreak{}recipes}}{游客/用户}{匿名}{I1}{UC-11a}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{keyword} & 查询 & 字符串 & 否 & 按菜名或配料名搜索\\
+\texttt{tag} & 查询 & 字符串 & 否 & 分类标签\\
+\texttt{featured} & 查询 & 布尔 & 否 & true 只看首页精选\\
+\texttt{page}\,/\allowbreak\,\texttt{size} & 查询 & 整数 & 否 & 分页参数，见 3.1.1 节\\
+\midrule
+\texttt{list[]} & 返回 & 数组 & — & 菜谱卡片，元素字段如下；另返回总条数 \codename{total}\\
+\hspace*{0.9em}\texttt{recipeId}\,/\allowbreak\,\texttt{title} & 返回 & 整数/字符串 & — & 菜谱编号与菜名\\
+\hspace*{0.9em}\texttt{coverUrl} & 返回 & 字符串 & — & 首图临时访问地址\\
+\hspace*{0.9em}\texttt{tags} & 返回 & 数组 & — & 分类标签\\
+\hspace*{0.9em}\texttt{cookTimeMinutes} & 返回 & 整数 & — & 烹饪时长\\
+\hspace*{0.9em}\texttt{source} & 返回 & 枚举 & — & \codename{OFFICIAL} / \codename{USER}\\
+\hspace*{0.9em}\texttt{featured} & 返回 & 布尔 & — & 是否精选\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{只返回 \codename{PUBLISHED} 菜谱（U29）。带有效令牌时照常识别身份；带无效令牌返回 401，不静默降为游客。}
+
+\apihead{API-RCP-02}{菜谱详情}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}recipe/\allowbreak{}recipes/\allowbreak{}\{recipeId\}}}{游客/用户}{匿名}{I1}{UC-07、UC-11a}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{recipeId} & 路径 & 整数 & 是 & 菜谱编号\\
+\texttt{servings} & 查询 & 整数 & 否 & 目标份数，缺省取当前居家人数，游客取基准份数\\
+\midrule
+\texttt{recipeId}\,/\allowbreak\,\texttt{title} & 返回 & 整数/字符串 & — & 编号与菜名\\
+\texttt{tags}\,/\allowbreak\,\texttt{cookTimeMinutes} & 返回 & 数组/整数 & — & 标签与时长\\
+\texttt{servings} & 返回 & 整数 & — & 基准份数\\
+\texttt{imageUrls} & 返回 & 数组 & — & 配图临时访问地址\\
+\texttt{steps} & 返回 & 数组 & — & 分步做法\\
+\texttt{source}\,/\allowbreak\,\texttt{authorNickname} & 返回 & 枚举/字符串 & — & 来源与作者昵称\\
+\texttt{ingredients[]} & 返回 & 数组 & — & 配料，元素字段如下\\
+\hspace*{0.9em}\texttt{name}\,/\allowbreak\,\texttt{mainIngredient} & 返回 & 字符串/布尔 & — & 名称与是否主料\\
+\hspace*{0.9em}\texttt{quantity}\,/\allowbreak\,\texttt{unit} & 返回 & 十进制/枚举 & — & 按目标份数缩放后的用量，适量为空\\
+\hspace*{0.9em}\texttt{stockState} & 返回 & 枚举 & — & \codename{HAVE} 有 / \codename{HAVE_URGENT} 有且临期 / \codename{MISSING} 缺，游客为空\\
+\texttt{favorited} & 返回 & 布尔 & — & 当前用户是否已收藏，游客为 false\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{主料按“目标份数 ÷ 基准份数”缩放，适量项不缩放、只判断有无（U26）。业务码：40001 菜谱不存在或未发布。}
+
+\apihead{API-RCP-03}{保鲜常识列表}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}recipe/\allowbreak{}tips}}{游客/用户}{匿名}{I1}{UC-11a}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{keyword} & 查询 & 字符串 & 否 & 按标题或关联食材搜索\\
+\texttt{page}\,/\allowbreak\,\texttt{size} & 查询 & 整数 & 否 & 分页参数，见 3.1.1 节\\
+\midrule
+\texttt{list[]} & 返回 & 数组 & — & 常识卡片，元素字段如下；另返回总条数 \codename{total}\\
+\hspace*{0.9em}\texttt{tipId}\,/\allowbreak\,\texttt{title} & 返回 & 整数/字符串 & — & 编号与标题\\
+\hspace*{0.9em}\texttt{dictName} & 返回 & 字符串 & — & 关联食材名，可空\\
+\hspace*{0.9em}\texttt{summary} & 返回 & 字符串 & — & 正文前 60 字\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{只返回已发布且未删除的条目（U17、U29）。}
+
+\apihead{API-RCP-04}{保鲜常识详情}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}recipe/\allowbreak{}tips/\allowbreak{}\{tipId\}}}{游客/用户}{匿名}{I1}{UC-11a}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{tipId} & 路径 & 整数 & 是 & 常识编号\\
+\midrule
+\texttt{tipId}\,/\allowbreak\,\texttt{title} & 返回 & 整数/字符串 & — & 编号与标题\\
+\texttt{content} & 返回 & 字符串 & — & 正文\\
+\texttt{dictName} & 返回 & 字符串 & — & 关联食材名，可空\\
+\texttt{updatedAt} & 返回 & 时间点 & — & 更新时间\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{未发布条目返回 10002。}
+
+\apihead{API-RCP-05}{本地临期加权匹配}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}recipe/\allowbreak{}match}}{用户}{需登录}{I1}{UC-07}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{foodIds} & 请求体 & 数组 & 否 & 所选在库食材，不限个数；为空时用全部有效库存\\
+\texttt{maxMinutes} & 请求体 & 整数 & 否 & 最长烹饪时长\\
+\texttt{page}\,/\allowbreak\,\texttt{size} & 请求体 & 整数 & 否 & 分页参数，见 3.1.1 节\\
+\midrule
+\texttt{matchMode} & 返回 & 枚举 & — & \codename{ALL} 菜谱含全部所选 / \codename{PARTIAL} 按命中数降序\\
+\texttt{list[]} & 返回 & 数组 & — & 推荐菜谱，元素字段如下；另返回总条数 \codename{total}\\
+\hspace*{0.9em}\texttt{recipeId}\,/\allowbreak\,\texttt{title}\,/\allowbreak\,\texttt{coverUrl} & 返回 & 整数/字符串 & — & 菜谱基本信息\\
+\hspace*{0.9em}\texttt{cookTimeMinutes} & 返回 & 整数 & — & 烹饪时长\\
+\hspace*{0.9em}\texttt{score} & 返回 & 十进制 & — & 临期加权得分\\
+\hspace*{0.9em}\texttt{hitRate} & 返回 & 十进制 & — & 主料命中率\\
+\hspace*{0.9em}\texttt{urgentHits} & 返回 & 数组 & — & 命中的黄、红食材名\\
+\hspace*{0.9em}\texttt{missing} & 返回 & 数组 & — & 缺少的主料名\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{先按忌口过滤，再计算主料命中，黄、红食材权重乘 1.5；超期与终态食材不参与匹配。AI 配菜降级时复用本接口的计算。}
+
+\apihead{API-RCP-06}{按菜谱扣减预览}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}recipe/\allowbreak{}recipes/\allowbreak{}\{recipeId\}/\allowbreak{}deduction-preview}}{用户}{需登录}{I1}{UC-07}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{recipeId} & 路径 & 整数 & 是 & 菜谱编号\\
+\texttt{servings} & 请求体 & 整数 & 否 & 目标份数，缺省当前居家人数\\
+\midrule
+\texttt{operationId} & 返回 & 字符串 & — & 本次扣减的幂等键，确认时原样提交\\
+\texttt{lines[]} & 返回 & 数组 & — & 拟扣批次，元素字段如下\\
+\hspace*{0.9em}\texttt{ingredientName} & 返回 & 字符串 & — & 配料名\\
+\hspace*{0.9em}\texttt{needQuantity}\,/\allowbreak\,\texttt{unit} & 返回 & 十进制/枚举 & — & 缩放后需要的量\\
+\hspace*{0.9em}\texttt{foodId}\,/\allowbreak\,\texttt{foodName} & 返回 & 整数/字符串 & — & 拟扣的库存批次\\
+\hspace*{0.9em}\texttt{expireDate} & 返回 & 日期 & — & 该批过期日期\\
+\hspace*{0.9em}\texttt{available\allowbreak{}Quantity} & 返回 & 十进制 & — & 该批余量\\
+\hspace*{0.9em}\texttt{deductQuantity} & 返回 & 十进制 & — & 建议扣减量\\
+\hspace*{0.9em}\texttt{unitMismatch} & 返回 & 布尔 & — & 单位无法换算时为 true，需用户确认\\
+\texttt{skipped} & 返回 & 数组 & — & 适量或冰箱中没有的配料名\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{同名食材多批时按过期日期从早到晚分配（U13）。只读，不写库。}
+
+\apihead{API-RCP-07}{确认按菜谱扣减}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}recipe/\allowbreak{}recipes/\allowbreak{}\{recipeId\}/\allowbreak{}deduction}}{用户}{需登录}{I1}{UC-07}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{recipeId} & 路径 & 整数 & 是 & 菜谱编号\\
+\texttt{operationId} & 请求体 & 字符串 & 是 & 来自预览\\
+\texttt{lines[]} & 请求体 & 数组 & 是 & 用户确认后的扣减行，元素字段如下\\
+\hspace*{0.9em}\texttt{foodId} & 请求体 & 整数 & 是 & 库存批次\\
+\hspace*{0.9em}\texttt{quantity}\,/\allowbreak\,\texttt{unit} & 请求体 & 十进制/枚举 & 是 & 扣减量\\
+\midrule
+\texttt{logIds} & 返回 & 数组 & — & 流水编号\\
+\texttt{foods[]} & 返回 & 数组 & — & 扣减后的批次：\codename{foodId}、\codename{remainingQuantity}、\codename{status}\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{recipe 校验后调用 inventory 在单事务内多批扣减，任一批不足则整体回滚。业务码：40002 库存已变化请重新预览、30003 单位不同无法换算、10003 同一操作键的请求内容不一致。}
+
+\apihead{API-RCP-08}{管理端菜谱列表}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}recipes}}{内容管理员}{需登录}{I1}{UC-12}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{keyword} & 查询 & 字符串 & 否 & 按菜名搜索\\
+\texttt{source} & 查询 & 枚举 & 否 & \codename{OFFICIAL} / \codename{USER}\\
+\texttt{auditStatus} & 查询 & 枚举 & 否 & 五种审核状态之一\\
+\texttt{page}\,/\allowbreak\,\texttt{size} & 查询 & 整数 & 否 & 分页参数，见 3.1.1 节\\
+\midrule
+\texttt{list[]} & 返回 & 数组 & — & 菜谱，元素字段如下；另返回总条数 \codename{total}\\
+\hspace*{0.9em}\texttt{recipeId}\,/\allowbreak\,\texttt{title} & 返回 & 整数/字符串 & — & 编号与菜名\\
+\hspace*{0.9em}\texttt{source}\,/\allowbreak\,\texttt{auditStatus} & 返回 & 枚举 & — & 来源与审核状态\\
+\hspace*{0.9em}\texttt{featured} & 返回 & 布尔 & — & 是否精选\\
+\hspace*{0.9em}\texttt{authorId} & 返回 & 整数 & — & 作者编号\\
+\hspace*{0.9em}\texttt{version} & 返回 & 整数 & — & 乐观锁版本号\\
+\hspace*{0.9em}\texttt{updatedAt} & 返回 & 时间点 & — & 更新时间\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{内容管理员维护官方菜谱的入口；用户投稿的审核在 API-COMM-07、API-COMM-08。}
+
+\apihead{API-RCP-09}{新增官方菜谱}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}recipes}}{内容管理员}{需登录}{I1}{UC-12}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{title} & 请求体 & 字符串 & 是 & 2--30 字\\
+\texttt{tags} & 请求体 & 数组 & 否 & 分类标签，如快手菜、汤羹（与品类无关，U25）\\
+\texttt{servings} & 请求体 & 整数 & 是 & 基准份数 1--10，缺省 2\\
+\texttt{cookTimeMinutes} & 请求体 & 整数 & 否 & 预计烹饪分钟数\\
+\texttt{ingredients[]} & 请求体 & 数组 & 是 & 配料，至少 1 项主料，元素字段如下\\
+\hspace*{0.9em}\texttt{name} & 请求体 & 字符串 & 是 & 配料名称\\
+\hspace*{0.9em}\texttt{quantity}\,/\allowbreak\,\texttt{unit} & 请求体 & 十进制/枚举 & 否 & 用量与单位，均为空表示“适量”（U26）\\
+\hspace*{0.9em}\texttt{mainIngredient} & 请求体 & 布尔 & 是 & 主料为 true，调料为 false\\
+\texttt{steps} & 请求体 & 数组 & 是 & 分步做法，至少 1 步\\
+\texttt{imageKeys} & 请求体 & 数组 & 否 & API-FILE-01 返回的对象键，至多 3 个\\
+\texttt{publish} & 请求体 & 布尔 & 否 & true 直接发布，缺省存为草稿\\
+\midrule
+\texttt{recipeId} & 返回 & 整数 & — & 菜谱编号\\
+\texttt{auditStatus} & 返回 & 枚举 & — & \codename{PUBLISHED} 或 \codename{DRAFT}\\
+\texttt{version} & 返回 & 整数 & — & 版本号\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{来源记 \codename{OFFICIAL}，由内容管理员直接发布，不经投稿审核；配料按名称匹配字典，未命中保留名称。}
+
+\apihead{API-RCP-10}{修改官方菜谱}{PUT}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}recipes/\allowbreak{}\{recipeId\}}}{内容管理员}{需登录}{I1}{UC-12}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{recipeId} & 路径 & 整数 & 是 & 菜谱编号\\
+\texttt{version} & 请求体 & 整数 & 是 & 读取时的版本号\\
+（其余字段） & 请求体 & — & — & 同 API-RCP-09\\
+\midrule
+\texttt{recipeId}\,/\allowbreak\,\texttt{version} & 返回 & 整数 & — & 编号与新版本号\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{按版本号条件更新。业务码：40003 菜谱已被其他管理员修改（409）。}
+
+\apihead{API-RCP-11}{上下架与精选}{PATCH}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}recipes/\allowbreak{}\{recipeId\}/\allowbreak{}status}}{内容管理员}{需登录}{I1}{UC-12}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{recipeId} & 路径 & 整数 & 是 & 菜谱编号\\
+\texttt{version} & 请求体 & 整数 & 是 & 读取时的版本号\\
+\texttt{auditStatus} & 请求体 & 枚举 & 否 & \codename{PUBLISHED} 上架 / \codename{TAKEN_DOWN} 下架\\
+\texttt{featured} & 请求体 & 布尔 & 否 & 是否设为首页精选\\
+\texttt{reason} & 请求体 & 字符串 & 否 & 下架时必填，不少于 5 字\\
+\midrule
+\texttt{recipeId} & 返回 & 整数 & — & 菜谱编号\\
+\texttt{auditStatus}\,/\allowbreak\,\texttt{featured} & 返回 & 枚举/布尔 & — & 处理后的状态\\
+\texttt{version} & 返回 & 整数 & — & 新版本号\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{下架后收藏保留并标“已下架”（U14）；下架用户投稿时发布菜谱状态变更事件，由 notify 写站内通知给作者（表 \ref{tab:cross_calls} X24）。业务码：40003 菜谱已被其他管理员修改。}
+
+\apihead{API-RCP-12}{管理端保鲜常识列表}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}tips}}{内容管理员}{需登录}{I1}{UC-12}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{keyword} & 查询 & 字符串 & 否 & 按标题搜索\\
+\texttt{published} & 查询 & 布尔 & 否 & 发布状态\\
+\texttt{page}\,/\allowbreak\,\texttt{size} & 查询 & 整数 & 否 & 分页参数，见 3.1.1 节\\
+\midrule
+\texttt{list[]} & 返回 & 数组 & — & 元素字段：\codename{tipId}、\codename{title}、\codename{dictId}、\codename{dictName}、\codename{published}、\codename{updatedAt}；另返回总条数 \codename{total}\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{保鲜常识由内容管理员维护（U17）。}
+
+\apihead{API-RCP-13}{新增保鲜常识}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}tips}}{内容管理员}{需登录}{I1}{UC-12}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{title} & 请求体 & 字符串 & 是 & 2--30 字\\
+\texttt{content} & 请求体 & 字符串 & 是 & 不超过 2000 字\\
+\texttt{dictId} & 请求体 & 整数 & 否 & 可空关联字典项\\
+\texttt{published} & 请求体 & 布尔 & 否 & 缺省 true\\
+\midrule
+\texttt{tipId} & 返回 & 整数 & — & 常识编号\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{只写 \codename{freshness_tip}，不修改字典。}
+
+\apihead{API-RCP-14}{修改保鲜常识}{PUT}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}tips/\allowbreak{}\{tipId\}}}{内容管理员}{需登录}{I1}{UC-12}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{tipId} & 路径 & 整数 & 是 & 常识编号\\
+（其余字段） & 请求体 & — & — & 同 API-RCP-13\\
+\midrule
+\texttt{tipId} & 返回 & 整数 & — & 常识编号\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{把 \codename{published} 置为 false 即从游客端下线。}
+
+\apihead{API-RCP-15}{删除保鲜常识}{DELETE}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}tips/\allowbreak{}\{tipId\}}}{内容管理员}{需登录}{I1}{UC-12}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{tipId} & 路径 & 整数 & 是 & 常识编号\\
+\midrule
+\multicolumn{5}{@{}l}{返回数据：无（\codename{data} 为空）}\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{逻辑删除。}
+
+\paragraph{shopping 模块（API-SHOP）}
+\apihead{API-SHOP-01}{查询采购清单}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}items}}{用户}{需登录}{I1}{UC-08}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{includeStocked} & 查询 & 布尔 & 否 & 是否包含已转入冰箱的项，缺省 false\\
+\midrule
+\texttt{householdSize} & 返回 & 整数 & — & 现算所用的居家人数\\
+\texttt{adviceMonth} & 返回 & 字符串 & — & 减量建议适用月份\\
+\texttt{items[]} & 返回 & 数组 & — & 清单项，元素字段如下\\
+\hspace*{0.9em}\texttt{itemId}\,/\allowbreak\,\texttt{ingredientName} & 返回 & 整数/字符串 & — & 编号与名称\\
+\hspace*{0.9em}\texttt{quantity}\,/\allowbreak\,\texttt{unit} & 返回 & 十进制/枚举 & — & 待购量，“适量”为空\\
+\hspace*{0.9em}\texttt{buyStatus}\,/\allowbreak\,\texttt{source} & 返回 & 枚举 & — & 状态与来源\\
+\hspace*{0.9em}\texttt{syncRevision} & 返回 & 整数 & — & 修订号，修改与离线同步时回传\\
+\hspace*{0.9em}\texttt{recipes} & 返回 & 数组 & — & 贡献菜谱：\codename{recipeId}、\codename{title}、\codename{contributionQuantity}\\
+\hspace*{0.9em}\texttt{estimatedDays}\,/\allowbreak\,\texttt{shelfDays} & 返回 & 整数 & — & $T_{\text{est}}$ 与 $T_{\text{shelf}}$，缺参考时为空\\
+\hspace*{0.9em}\texttt{overstock} & 返回 & 布尔 & — & $T_{\text{est}} > T_{\text{shelf}}$ 时为 true，显示黄色提醒\\
+\hspace*{0.9em}\texttt{shelfHint} & 返回 & 字符串 & — & 缺少保质期参考时为“缺少保质期参考”\\
+\hspace*{0.9em}\texttt{advice} & 返回 & 对象 & — & 该品类减量建议：\codename{adviceId}、\codename{factor}、\codename{status}、\codename{defaultChecked}\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{$T_{\text{est}}$ 不落库，按当前人数与耗速现算（U24）；字典默认分区的保质期作为 $T_{\text{shelf}}$（U27）。\codename{SUGGESTED}、\codename{APPLIED} 两种建议都返回，\codename{APPLIED} 默认勾选，\codename{IGNORED} 不返回（U22）。}
+
+\apihead{API-SHOP-02}{手动添加清单项}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}items}}{用户}{需登录}{I1}{UC-08}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{ingredientName} & 请求体 & 字符串 & 是 & 1--20 字，可为日用品\\
+\texttt{quantity}\,/\allowbreak\,\texttt{unit} & 请求体 & 十进制/枚举 & 否 & 待购量，可空\\
+\midrule
+\texttt{itemId} & 返回 & 整数 & — & 清单项编号\\
+\texttt{merged} & 返回 & 布尔 & — & 是否并入同名已有项\\
+\texttt{quantity}\,/\allowbreak\,\texttt{unit} & 返回 & 十进制/枚举 & — & 合并后的待购量\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{同名且单位可换算时合并数量，否则另起一项；常备调料快补与冰箱调料“加入采购清单”也调用本接口。}
+
+\apihead{API-SHOP-03}{按菜谱加入清单}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}items/\allowbreak{}from-recipes}}{用户}{需登录}{I1}{UC-07、UC-08}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{recipes[]} & 请求体 & 数组 & 是 & 所选菜谱，元素字段如下\\
+\hspace*{0.9em}\texttt{recipeId} & 请求体 & 整数 & 是 & 菜谱编号\\
+\hspace*{0.9em}\texttt{servings} & 请求体 & 整数 & 否 & 目标份数，缺省当前人数\\
+\texttt{source} & 请求体 & 枚举 & 否 & \codename{RECIPE} 买前选菜（缺省）/ \codename{MATCH_GAP} 匹配缺料\\
+\texttt{deductStock} & 请求体 & 布尔 & 否 & true 时只加冰箱缺少的量\\
+\midrule
+\texttt{items[]} & 返回 & 数组 & — & 新增或合并后的清单项，元素字段如下\\
+\hspace*{0.9em}\texttt{itemId}\,/\allowbreak\,\texttt{ingredientName} & 返回 & 整数/字符串 & — & 清单项编号与名称\\
+\hspace*{0.9em}\texttt{quantity}\,/\allowbreak\,\texttt{unit} & 返回 & 十进制/枚举 & — & 合并后的待购量\\
+\hspace*{0.9em}\texttt{merged} & 返回 & 布尔 & — & 是否并入同名已有项\\
+\texttt{skipped} & 返回 & 数组 & — & 冰箱已满足或单位不同未合并的配料名\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{shopping 向 recipe 查询缩放后的用料，逐道记录贡献量（U20）；游客调用返回 401，前端引导登录。}
+
+\apihead{API-SHOP-04}{从 AI 方案导入缺料}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}items/\allowbreak{}from-ai}}{用户}{需登录}{I2}{UC-08、UC-09}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{recordId} & 请求体 & 整数 & 是 & AI 配菜记录编号\\
+\texttt{dishKeys} & 请求体 & 数组 & 否 & 所选菜品，缺省导入全部菜品的缺料\\
+\midrule
+\texttt{items[]} & 返回 & 数组 & — & 新增或合并后的清单项，元素字段如下\\
+\hspace*{0.9em}\texttt{itemId}\,/\allowbreak\,\texttt{ingredientName} & 返回 & 整数/字符串 & — & 清单项编号与名称\\
+\hspace*{0.9em}\texttt{quantity}\,/\allowbreak\,\texttt{unit} & 返回 & 十进制/枚举 & — & 合并后的待购量\\
+\hspace*{0.9em}\texttt{merged} & 返回 & 布尔 & — & 是否并入同名已有项\\
+\texttt{skipped} & 返回 & 数组 & — & 冰箱已满足或单位不同未合并的配料名\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{来源记 \codename{AI_PLAN} 并记录来源 AI 记录编号（U20）；已删除的历史记录不能导入。}
+
+\apihead{API-SHOP-05}{修改清单项}{PUT}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}items/\allowbreak{}\{itemId\}}}{用户}{需登录}{I1}{UC-08}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{itemId} & 路径 & 整数 & 是 & 清单项编号\\
+\texttt{syncRevision} & 请求体 & 整数 & 是 & 当前修订号\\
+\texttt{quantity}\,/\allowbreak\,\texttt{unit} & 请求体 & 十进制/枚举 & 否 & 新的待购量\\
+\midrule
+\texttt{itemId} & 返回 & 整数 & — & 清单项编号\\
+\texttt{quantity}\,/\allowbreak\,\texttt{unit} & 返回 & 十进制/枚举 & — & 修改后的待购量\\
+\texttt{syncRevision} & 返回 & 整数 & — & 新修订号\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{勾选减量建议时，前端按 0.8 系数算出新数量后调用本接口。业务码：41001 清单已在其他端更新。}
+
+\apihead{API-SHOP-06}{一键转入冰箱}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}transfer}}{用户}{需登录}{I1}{UC-08、UC-05}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{itemIds} & 请求体 & 数组 & 是 & 已勾选为 \codename{BOUGHT} 的清单项\\
+\midrule
+\texttt{batchId} & 返回 & 整数 & — & 生成的预录入批次，前端跳转 \codename{mp04}\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{生成来源为 \codename{SHOPPING_LIST} 的预录入批次并关联清单项，清单项在批次确认后才变为 \codename{STOCKED}（U6，时序 2）。业务码：41002 所选项未购买或已在待确认批次中。}
+
+\apihead{API-SHOP-07}{删除清单项}{DELETE}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}items/\allowbreak{}\{itemId\}}}{用户}{需登录}{I1}{UC-08}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{itemId} & 路径 & 整数 & 是 & 清单项编号\\
+\texttt{syncRevision} & 查询 & 整数 & 是 & 当前修订号\\
+\midrule
+\multicolumn{5}{@{}l}{返回数据：无（\codename{data} 为空）}\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{清单项置 \codename{REMOVED} 并删除其菜谱贡献记录。业务码：41001 清单已在其他端更新。}
+
+\apihead{API-SHOP-08}{弱网勾选同步}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}items/\allowbreak{}sync-checked}}{用户}{需登录}{I1}{UC-08}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{changes[]} & 请求体 & 数组 & 是 & 离线期间的勾选变化，元素字段如下\\
+\hspace*{0.9em}\texttt{itemId} & 请求体 & 整数 & 是 & 清单项编号\\
+\hspace*{0.9em}\texttt{baseRevision} & 请求体 & 整数 & 是 & 离线勾选时看到的修订号\\
+\hspace*{0.9em}\texttt{checked} & 请求体 & 布尔 & 是 & true 为 \codename{BOUGHT}，false 为 \codename{TO_BUY}\\
+\midrule
+\texttt{results[]} & 返回 & 数组 & — & 逐项结果，元素字段如下\\
+\hspace*{0.9em}\texttt{itemId} & 返回 & 整数 & — & 清单项编号\\
+\hspace*{0.9em}\texttt{accepted} & 返回 & 布尔 & — & 是否已按本次变化更新\\
+\hspace*{0.9em}\texttt{buyStatus}\,/\allowbreak\,\texttt{syncRevision} & 返回 & 枚举/整数 & — & 服务端当前状态与修订号\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{逐项比对修订号，一致则更新并递增，不一致则不覆盖并返回服务端当前状态；存在冲突时返回 409、业务码 41001，\codename{data} 仍带全部逐项结果。只同步勾选状态，离线时不能转入冰箱；冲突合并细节见详细设计。}
+
+\apihead{API-SHOP-09}{取消计划菜谱}{DELETE}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}recipes/\allowbreak{}\{recipeId\}}}{用户}{需登录}{I1}{UC-08}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{recipeId} & 路径 & 整数 & 是 & 要从计划中去掉的菜谱\\
+\midrule
+\texttt{items[]} & 返回 & 数组 & — & 受影响的清单项，元素字段如下\\
+\hspace*{0.9em}\texttt{itemId} & 返回 & 整数 & — & 清单项编号\\
+\hspace*{0.9em}\texttt{quantity} & 返回 & 十进制 & — & 回减后的数量\\
+\hspace*{0.9em}\texttt{zero} & 返回 & 布尔 & — & 回减到 0 时为 true，前端询问是否移除\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{按该菜谱的贡献量回减（U20），不自动删除清单项。}
+
+\paragraph{aichef 模块（API-AI）}
+\apihead{API-AI-01}{生成或换一批}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}aichef/\allowbreak{}generate}}{用户}{需登录}{I2}{UC-09}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{requestId} & 请求体 & 字符串 & 是 & 幂等键；“换一批”使用新值\\
+\texttt{foodIds} & 请求体 & 数组 & 否 & 勾选的冰箱食材，缺省为全部黄、红食材\\
+\texttt{extra\allowbreak{}Ingredients} & 请求体 & 数组 & 否 & 临时加料名称，至多 10 项\\
+\texttt{maxMinutes} & 请求体 & 整数 & 否 & 15 / 20 / 30\\
+\midrule
+\texttt{source} & 返回 & 枚举 & — & \codename{AI} 大模型生成 / \codename{LOCAL} 已降级为本地匹配\\
+\texttt{recordId} & 返回 & 整数 & — & AI 方案的历史编号，\codename{LOCAL} 时为空\\
+\texttt{dishes[]} & 返回 & 数组 & — & 1--3 道菜，元素字段如下\\
+\hspace*{0.9em}\texttt{dishKey}\,/\allowbreak\,\texttt{name} & 返回 & 字符串 & — & 菜品标识与菜名\\
+\hspace*{0.9em}\texttt{cookTimeMinutes} & 返回 & 整数 & — & 烹饪时长\\
+\hspace*{0.9em}\texttt{ingredients} & 返回 & 数组 & — & 用料：名称、用量、单位、是否在库\\
+\hspace*{0.9em}\texttt{steps} & 返回 & 数组 & — & 分步做法\\
+\hspace*{0.9em}\texttt{missing} & 返回 & 数组 & — & 缺少的配料名\\
+\texttt{localRecipes} & 返回 & 数组 & — & \codename{LOCAL} 时的匹配结果，字段同 API-RCP-05 的 list 元素\\
+\texttt{remainingQuota} & 返回 & 整数 & — & 当日剩余次数\\
+\texttt{degradeReason} & 返回 & 字符串 & — & 降级提示，正常为空\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{人数、忌口和库存由服务端读取，不信任请求体；调用前预占额度，8 秒超时、结构非法或留存失败时退还额度并降级本地匹配，返回 HTTP 200；成功方案先写 \codename{ai_recipe_record} 再返回（时序 4）。同一 \codename{requestId} 重试返回原方案。业务码：42001 今日次数已用完（429）。}
+
+\apihead{API-AI-02}{AI 历史列表}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}aichef/\allowbreak{}records}}{用户}{需登录}{I2}{UC-09}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{page}\,/\allowbreak\,\texttt{size} & 查询 & 整数 & 否 & 分页参数，见 3.1.1 节\\
+\midrule
+\texttt{list[]} & 返回 & 数组 & — & 历史方案，元素字段如下；另返回总条数 \codename{total}\\
+\hspace*{0.9em}\texttt{recordId}\,/\allowbreak\,\texttt{createdAt} & 返回 & 整数/时间点 & — & 编号与生成时间\\
+\hspace*{0.9em}\texttt{householdSize} & 返回 & 整数 & — & 生成时的人数\\
+\hspace*{0.9em}\texttt{urgentFoods} & 返回 & 数组 & — & 生成时的临期食材名\\
+\hspace*{0.9em}\texttt{dishNames} & 返回 & 数组 & — & 菜名\\
+\hspace*{0.9em}\texttt{feedback} & 返回 & 枚举 & — & \codename{NONE} / \codename{USEFUL} / \codename{UNSUITABLE}\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{只返回本人未删除的记录，按生成时间倒序。}
+
+\apihead{API-AI-03}{AI 历史详情}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}aichef/\allowbreak{}records/\allowbreak{}\{recordId\}}}{用户}{需登录}{I2}{UC-09}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{recordId} & 路径 & 整数 & 是 & 记录编号\\
+\midrule
+\texttt{recordId}\,/\allowbreak\,\texttt{createdAt} & 返回 & 整数/时间点 & — & 编号与生成时间\\
+\texttt{householdSize}\,/\allowbreak\,\texttt{urgentFoods} & 返回 & 整数/数组 & — & 生成时的人数与临期食材\\
+\texttt{dishes[]} & 返回 & 数组 & — & 1--3 道菜，元素字段如下\\
+\hspace*{0.9em}\texttt{dishKey}\,/\allowbreak\,\texttt{name} & 返回 & 字符串 & — & 菜品标识与菜名\\
+\hspace*{0.9em}\texttt{cookTimeMinutes} & 返回 & 整数 & — & 烹饪时长\\
+\hspace*{0.9em}\texttt{ingredients} & 返回 & 数组 & — & 用料：名称、用量、单位、是否在库\\
+\hspace*{0.9em}\texttt{steps} & 返回 & 数组 & — & 分步做法\\
+\hspace*{0.9em}\texttt{missing} & 返回 & 数组 & — & 缺少的配料名\\
+\texttt{feedback} & 返回 & 枚举 & — & 用户反馈\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{供历史回看与“缺料复用到清单”。}
+
+\apihead{API-AI-04}{提交方案反馈}{PUT}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}aichef/\allowbreak{}records/\allowbreak{}\{recordId\}/\allowbreak{}feedback}}{用户}{需登录}{I2}{UC-09}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{recordId} & 路径 & 整数 & 是 & 记录编号\\
+\texttt{feedback} & 请求体 & 枚举 & 是 & \codename{USEFUL} / \codename{UNSUITABLE}\\
+\midrule
+\texttt{feedback} & 返回 & 枚举 & — & 保存后的反馈\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{可重复修改，以最后一次为准。}
+
+\apihead{API-AI-05}{删除 AI 历史}{DELETE}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}aichef/\allowbreak{}records/\allowbreak{}\{recordId\}}}{用户}{需登录}{I2}{UC-09}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{recordId} & 路径 & 整数 & 是 & 记录编号\\
+\midrule
+\multicolumn{5}{@{}l}{返回数据：无（\codename{data} 为空）}\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{逻辑删除，不影响已收藏的 AI 菜品快照（U14）。}
+
+\apihead{API-AI-06}{按方案扣减预览}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}aichef/\allowbreak{}records/\allowbreak{}\{recordId\}/\allowbreak{}deduction-preview}}{用户}{需登录}{I2}{UC-09}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{recordId} & 路径 & 整数 & 是 & 记录编号\\
+\texttt{dishKey} & 请求体 & 字符串 & 是 & 菜品标识\\
+\midrule
+（扣减预览） & 返回 & 对象 & — & 字段同 API-RCP-06\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{规则同 API-RCP-06，用量取已保存方案中的数值。}
+
+\apihead{API-AI-07}{确认按方案扣减}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}aichef/\allowbreak{}records/\allowbreak{}\{recordId\}/\allowbreak{}deduction}}{用户}{需登录}{I2}{UC-09}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{recordId} & 路径 & 整数 & 是 & 记录编号\\
+\texttt{dishKey} & 请求体 & 字符串 & 是 & 菜品标识\\
+\texttt{operationId}\,/\allowbreak\,\texttt{lines} & 请求体 & — & 是 & 同 API-RCP-07\\
+\midrule
+（扣减结果） & 返回 & 对象 & — & 字段同 API-RCP-07\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{aichef 编排调用 inventory，inventory 不反向依赖 aichef；业务码同 API-RCP-07。}
+
+\apihead{API-AI-08}{查询今日额度}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}aichef/\allowbreak{}quota}}{用户}{需登录}{I2}{UC-05、UC-09}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\multicolumn{5}{@{}l}{请求参数：无（身份取自请求头令牌）}\\
+\midrule
+\texttt{dailyLimit} & 返回 & 整数 & — & 当日上限 \codename{llmDailyLimit}\\
+\texttt{used}\,/\allowbreak\,\texttt{remaining} & 返回 & 整数 & — & 已用与剩余次数\\
+\texttt{enabled} & 返回 & 布尔 & — & 上限为 0 时为 false，前端隐藏 AI 入口\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{小票识别、AI 配菜与“换一批”共用额度，按东八区自然日清零（U4）。}
+
+\subsubsection{消费损耗分析与社区子系统接口}\label{sec:api-analysis}
+\paragraph{ledger 模块（API-LEDG）}
+\apihead{API-LEDG-01}{按日消费汇总}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}ledger/\allowbreak{}daily}}{用户}{需登录}{I1}{UC-10}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{month} & 查询 & 字符串 & 是 & \codename{YYYY-MM}\\
+\midrule
+\texttt{days[]} & 返回 & 数组 & — & 有消费的日期，元素字段如下\\
+\hspace*{0.9em}\texttt{date} & 返回 & 日期 & — & 购买日期\\
+\hspace*{0.9em}\texttt{foodAmount}\,/\allowbreak\,\texttt{nonFoodAmount} & 返回 & 十进制 & — & 食品与日用支出\\
+\hspace*{0.9em}\texttt{totalAmount} & 返回 & 十进制 & — & 当日合计\\
+\texttt{monthFoodAmount}\,/\allowbreak\,\texttt{month\allowbreak{}Non\allowbreak{}Food\allowbreak{}Amount} & 返回 & 十进制 & — & 当月合计\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{按账单购买日期归日，补录金额不改变所属日期（U23）。}
+
+\apihead{API-LEDG-02}{账单明细}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}ledger/\allowbreak{}expenses}}{用户}{需登录}{I1}{UC-10}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{month} & 查询 & 字符串 & 是 & \codename{YYYY-MM}\\
+\texttt{expenseType} & 查询 & 枚举 & 否 & \codename{FOOD} / \codename{NON_FOOD}\\
+\texttt{category} & 查询 & 枚举 & 否 & 品类\\
+\texttt{page}\,/\allowbreak\,\texttt{size} & 查询 & 整数 & 否 & 分页参数，见 3.1.1 节\\
+\midrule
+\texttt{list[]} & 返回 & 数组 & — & 账单，元素字段如下\\
+\hspace*{0.9em}\texttt{expenseId} & 返回 & 整数 & — & 账单编号\\
+\hspace*{0.9em}\texttt{expenseType}\,/\allowbreak\,\texttt{category} & 返回 & 枚举 & — & 支出大类与品类\\
+\hspace*{0.9em}\texttt{amount} & 返回 & 十进制 & — & 金额\\
+\hspace*{0.9em}\texttt{purchaseDate} & 返回 & 日期 & — & 购买日期\\
+\hspace*{0.9em}\texttt{origin} & 返回 & 枚举 & — & \codename{MANUAL} 手动入库 / \codename{PRE_ENTRY} 预录入确认\\
+\texttt{total}\,/\allowbreak\,\texttt{sumAmount} & 返回 & 整数/十进制 & — & 总条数与金额合计\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{ledger 只读本模块账单，名称明细分别见 API-INV-01 与 API-PRE-09。}
+
+\paragraph{report 模块（API-RPT）}
+\apihead{API-RPT-01}{查询月报}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}report/\allowbreak{}monthly}}{用户}{需登录}{I1}{UC-10}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{month} & 查询 & 字符串 & 是 & \codename{YYYY-MM}；当月返回实时快照，往月返回归档\\
+\midrule
+\texttt{month}\,/\allowbreak\,\texttt{archived} & 返回 & 字符串/布尔 & — & 月份与是否已归档\\
+\texttt{archivedAt} & 返回 & 时间点 & — & 归档时间，实时快照为空\\
+\texttt{totalCost}\,/\allowbreak\,\texttt{foodCost}\,/\allowbreak\,\texttt{nonFoodCost} & 返回 & 十进制 & — & $C_{\text{total}}$、$C_{\text{food}}$、$C_{\text{nonfood}}$\\
+\texttt{wasteCost} & 返回 & 十进制 & — & $C_{\text{waste}}$\\
+\texttt{costWasteRate} & 返回 & 十进制 & — & $W_{\text{cost}}$，食品支出为 0 时为空，跨月可大于 1（1.3 节 R3）\\
+\texttt{utilRate}\,/\allowbreak\,\texttt{timelyRate} & 返回 & 十进制 & — & $U$ 与 $R_{\text{timely}}$\\
+\texttt{score} & 返回 & 十进制 & — & 综合得分 $S$\\
+\texttt{categories[]} & 返回 & 数组 & — & 品类指标：支出、浪费金额、份数损耗率、是否超过 20\%\\
+\texttt{notes} & 返回 & 数组 & — & 口径说明，如“归档后的补录未计入”\\
+\texttt{advices[]} & 返回 & 数组 & — & 本月减量建议：\codename{adviceId}、\codename{category}、\codename{factor}、\codename{status}\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{归档月份直接读取 \codename{monthly_report}，不重算（U23）；当月经 ledger 与 inventory 汇总实时计算。分母为 0 的指标返回空，前端显示空态。}
+
+\apihead{API-RPT-02}{月报月份列表}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}report/\allowbreak{}months}}{用户}{需登录}{I1}{UC-10}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\multicolumn{5}{@{}l}{请求参数：无（身份取自请求头令牌）}\\
+\midrule
+\texttt{months[]} & 返回 & 数组 & — & 元素字段：\codename{month}、\codename{archived}\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{按月份倒序，当月排第一。}
+
+\apihead{API-RPT-03}{品类下钻}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}report/\allowbreak{}monthly/\allowbreak{}\{month\}/\allowbreak{}categories/\allowbreak{}\{category\}}}{用户}{需登录}{I1}{UC-10}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{month} & 路径 & 字符串 & 是 & \codename{YYYY-MM}\\
+\texttt{category} & 路径 & 枚举 & 是 & 食材品类\\
+\midrule
+\texttt{purchaseAmount}\,/\allowbreak\,\texttt{wasteAmount} & 返回 & 十进制 & — & 该品类购入与浪费金额\\
+\texttt{portion\allowbreak{}Waste\allowbreak{}Rate} & 返回 & 十进制 & — & 份数损耗率\\
+\texttt{topWasted[]} & 返回 & 数组 & — & 高频过期单品：名称、次数、浪费金额\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{已归档月份读取快照中的品类明细。}
+
+\apihead{API-RPT-04}{处理减量建议}{PUT}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}report/\allowbreak{}advices/\allowbreak{}\{adviceId\}}}{用户}{需登录}{I1}{UC-10、UC-08}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{adviceId} & 路径 & 整数 & 是 & 建议编号\\
+\texttt{status} & 请求体 & 枚举 & 是 & \codename{APPLIED} 确认应用 / \codename{IGNORED} 忽略\\
+\midrule
+\texttt{adviceId}\,/\allowbreak\,\texttt{status} & 返回 & 整数/枚举 & — & 处理后的建议\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{只能处理本人、适用于当月的建议；应用建议不直接改清单数量（U22）。业务码：51001 建议已过适用月份。}
+
+\paragraph{community 模块（API-COMM）}
+\apihead{API-COMM-01}{收藏菜谱或 AI 菜品}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}community/\allowbreak{}favorites}}{用户}{需登录}{I2}{UC-11b}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{targetType} & 请求体 & 枚举 & 是 & \codename{RECIPE} / \codename{AI_DISH}\\
+\texttt{recipeId} & 请求体 & 整数 & 否 & \codename{RECIPE} 时必填\\
+\texttt{recordId}\,/\allowbreak\,\texttt{dishKey} & 请求体 & 整数/字符串 & 否 & \codename{AI_DISH} 时必填\\
+\midrule
+\texttt{favoriteId} & 返回 & 整数 & — & 收藏编号\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{AI 菜品经 aichef 读取后保存独立快照（U14）；重复收藏返回原收藏编号。游客调用返回 401。}
+
+\apihead{API-COMM-02}{取消收藏}{DELETE}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}community/\allowbreak{}favorites/\allowbreak{}\{favoriteId\}}}{用户}{需登录}{I2}{UC-11b}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{favoriteId} & 路径 & 整数 & 是 & 收藏编号\\
+\midrule
+\multicolumn{5}{@{}l}{返回数据：无（\codename{data} 为空）}\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{目标菜谱已下架时也可取消。}
+
+\apihead{API-COMM-03}{我的收藏列表}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}community/\allowbreak{}favorites}}{用户}{需登录}{I2}{UC-11b}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{targetType} & 查询 & 枚举 & 否 & 缺省返回两类\\
+\texttt{page}\,/\allowbreak\,\texttt{size} & 查询 & 整数 & 否 & 分页参数，见 3.1.1 节\\
+\midrule
+\texttt{list[]} & 返回 & 数组 & — & 收藏，元素字段如下；另返回总条数 \codename{total}\\
+\hspace*{0.9em}\texttt{favoriteId}\,/\allowbreak\,\texttt{targetType} & 返回 & 整数/枚举 & — & 编号与对象类型\\
+\hspace*{0.9em}\texttt{recipeId}\,/\allowbreak\,\texttt{title}\,/\allowbreak\,\texttt{coverUrl} & 返回 & 整数/字符串 & — & 公开菜谱信息\\
+\hspace*{0.9em}\texttt{takenDown} & 返回 & 布尔 & — & 公开菜谱已下架时为 true\\
+\hspace*{0.9em}\texttt{dish} & 返回 & 对象 & — & AI 菜品快照：菜名、时长、用料、做法\\
+\hspace*{0.9em}\texttt{createdAt} & 返回 & 时间点 & — & 收藏时间\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{两类收藏统一展示（\codename{mp14}）。}
+
+\apihead{API-COMM-04}{提交或重提投稿}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}community/\allowbreak{}posts}}{用户}{需登录}{I2}{UC-11b}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{recipeId} & 请求体 & 整数 & 否 & 修改被驳回的投稿时填写\\
+\texttt{title} & 请求体 & 字符串 & 是 & 2--30 字\\
+\texttt{tags} & 请求体 & 数组 & 否 & 分类标签，如快手菜、汤羹（与品类无关，U25）\\
+\texttt{servings} & 请求体 & 整数 & 是 & 基准份数 1--10，缺省 2\\
+\texttt{cookTimeMinutes} & 请求体 & 整数 & 否 & 预计烹饪分钟数\\
+\texttt{ingredients[]} & 请求体 & 数组 & 是 & 配料，至少 1 项主料，元素字段如下\\
+\hspace*{0.9em}\texttt{name} & 请求体 & 字符串 & 是 & 配料名称\\
+\hspace*{0.9em}\texttt{quantity}\,/\allowbreak\,\texttt{unit} & 请求体 & 十进制/枚举 & 否 & 用量与单位，均为空表示“适量”（U26）\\
+\hspace*{0.9em}\texttt{mainIngredient} & 请求体 & 布尔 & 是 & 主料为 true，调料为 false\\
+\texttt{steps} & 请求体 & 数组 & 是 & 分步做法，至少 1 步\\
+\texttt{imageKeys} & 请求体 & 数组 & 否 & API-FILE-01 返回的对象键，至多 3 个\\
+\midrule
+\texttt{recipeId} & 返回 & 整数 & — & 菜谱编号\\
+\texttt{auditStatus} & 返回 & 枚举 & — & 固定为 \codename{PENDING}\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{community 委托 recipe 保存为 \codename{USER} 来源菜谱并置待审核，community 不写 recipe 表。业务码：11001 配图超过 3 张或对象键无效。}
+
+\apihead{API-COMM-05}{我的发布}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}community/\allowbreak{}posts/\allowbreak{}mine}}{用户}{需登录}{I2}{UC-11b}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{auditStatus} & 查询 & 枚举 & 否 & 按审核状态筛选\\
+\texttt{page}\,/\allowbreak\,\texttt{size} & 查询 & 整数 & 否 & 分页参数，见 3.1.1 节\\
+\midrule
+\texttt{list[]} & 返回 & 数组 & — & 元素字段：\codename{recipeId}、\codename{title}、\codename{auditStatus}、\codename{rejectReason}、\codename{updatedAt}；另返回总条数 \codename{total}\\
+\texttt{pendingCount}\,/\allowbreak\,\texttt{publishedCount}\,/\allowbreak\,\texttt{rejectedCount} & 返回 & 整数 & — & 各状态计数\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{“我的”页显示审核计数。}
+
+\apihead{API-COMM-06}{举报菜谱}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}community/\allowbreak{}tickets}}{用户}{需登录}{I2}{UC-12}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{recipeId} & 请求体 & 整数 & 是 & 被举报的已发布菜谱\\
+\texttt{reason} & 请求体 & 字符串 & 是 & 举报类别与说明，5--200 字\\
+\midrule
+\texttt{ticketId} & 返回 & 整数 & — & 工单编号\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{同一用户对同一菜谱已有未处理工单时拒绝。业务码：52002 已举报过该菜谱、40001 菜谱不存在或未发布。}
+
+\apihead{API-COMM-07}{待审投稿列表}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}community/\allowbreak{}posts}}{内容管理员}{需登录}{I2}{UC-12}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{auditStatus} & 查询 & 枚举 & 否 & 缺省 \codename{PENDING}\\
+\texttt{page}\,/\allowbreak\,\texttt{size} & 查询 & 整数 & 否 & 分页参数，见 3.1.1 节\\
+\midrule
+\texttt{list[]} & 返回 & 数组 & — & 投稿，元素字段如下；另返回总条数 \codename{total}\\
+\hspace*{0.9em}\texttt{recipeId}\,/\allowbreak\,\texttt{title} & 返回 & 整数/字符串 & — & 编号与菜名\\
+\hspace*{0.9em}\texttt{authorId} & 返回 & 整数 & — & 作者编号\\
+\hspace*{0.9em}\texttt{imageCount}\,/\allowbreak\,\texttt{ingredientCount} & 返回 & 整数 & — & 配图与配料数\\
+\hspace*{0.9em}\texttt{version} & 返回 & 整数 & — & 版本号\\
+\hspace*{0.9em}\texttt{submittedAt} & 返回 & 时间点 & — & 提交时间\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{详情复用 API-RCP-02 的字段（管理员可查看未发布内容）。}
+
+\apihead{API-COMM-08}{审核投稿}{PUT}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}community/\allowbreak{}posts/\allowbreak{}\{recipeId\}/\allowbreak{}audit}}{内容管理员}{需登录}{I2}{UC-12}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{recipeId} & 路径 & 整数 & 是 & 菜谱编号\\
+\texttt{version} & 请求体 & 整数 & 是 & 读取时的版本号\\
+\texttt{decision} & 请求体 & 枚举 & 是 & \codename{APPROVE} 通过 / \codename{REJECT} 驳回\\
+\texttt{reason} & 请求体 & 字符串 & 否 & 驳回时必填，不少于 5 字\\
+\midrule
+\texttt{recipeId}\,/\allowbreak\,\texttt{auditStatus}\,/\allowbreak\,\texttt{version} & 返回 & 整数/枚举/整数 & — & 处理结果\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{按版本号条件更新，影响行数为 0 返回 409；recipe 发布菜谱状态变更事件，由 notify 写站内通知给作者。业务码：52001 该内容已被其他管理员处理。}
+
+\apihead{API-COMM-09}{举报工单列表}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}community/\allowbreak{}tickets}}{内容管理员}{需登录}{I2}{UC-12}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{ticketStatus} & 查询 & 枚举 & 否 & 缺省 \codename{OPEN}\\
+\texttt{page}\,/\allowbreak\,\texttt{size} & 查询 & 整数 & 否 & 分页参数，见 3.1.1 节\\
+\midrule
+\texttt{list[]} & 返回 & 数组 & — & 工单，元素字段如下；另返回总条数 \codename{total}\\
+\hspace*{0.9em}\texttt{ticketId}\,/\allowbreak\,\texttt{version} & 返回 & 整数 & — & 编号与版本号\\
+\hspace*{0.9em}\texttt{recipeId}\,/\allowbreak\,\texttt{recipeTitle} & 返回 & 整数/字符串 & — & 被举报菜谱\\
+\hspace*{0.9em}\texttt{reporterId} & 返回 & 整数 & — & 举报人编号\\
+\hspace*{0.9em}\texttt{reason} & 返回 & 字符串 & — & 举报理由\\
+\hspace*{0.9em}\texttt{ticketStatus} & 返回 & 枚举 & — & \codename{OPEN} / \codename{UPHELD} / \codename{DISMISSED}\\
+\hspace*{0.9em}\texttt{createdAt} & 返回 & 时间点 & — & 举报时间\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{按举报时间升序，先到先处理。}
+
+\apihead{API-COMM-10}{处理举报}{PUT}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}community/\allowbreak{}tickets/\allowbreak{}\{ticketId\}}}{内容管理员}{需登录}{I2}{UC-12}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{ticketId} & 路径 & 整数 & 是 & 工单编号\\
+\texttt{version} & 请求体 & 整数 & 是 & 读取时的版本号\\
+\texttt{decision} & 请求体 & 枚举 & 是 & \codename{UPHOLD} 核实下架 / \codename{DISMISS} 举报不实\\
+\texttt{handleNote} & 请求体 & 字符串 & 否 & 核实下架时必填，不少于 5 字\\
+\midrule
+\texttt{ticketId}\,/\allowbreak\,\texttt{ticketStatus} & 返回 & 整数/枚举 & — & 处理后的工单\\
+\texttt{recipe\allowbreak{}Audit\allowbreak{}Status} & 返回 & 枚举 & — & 菜谱当前状态\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{核实时同一事务内下架菜谱、关闭工单并通知举报人，作者经菜谱状态变更事件收到下架通知（2.3 节）。业务码：52001 该内容已被其他管理员处理。}
+
+\subsubsection{横切模块接口}\label{sec:api-infra}
+\paragraph{notify 模块（API-NTF）}
+\apihead{API-NTF-01}{站内通知列表}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}notify/\allowbreak{}notifications}}{用户}{需登录}{I1}{UC-06、UC-12}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{unreadOnly} & 查询 & 布尔 & 否 & 缺省 false\\
+\texttt{page}\,/\allowbreak\,\texttt{size} & 查询 & 整数 & 否 & 分页参数，见 3.1.1 节\\
+\midrule
+\texttt{list[]} & 返回 & 数组 & — & 元素字段：\codename{id}、\codename{title}、\codename{content}、\codename{read}、\codename{createdAt}\\
+\texttt{total}\,/\allowbreak\,\texttt{unreadCount} & 返回 & 整数 & — & 总条数与未读数\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{包括推送失败或无授权时的临期提醒、审核与举报结果通知。}
+
+\apihead{API-NTF-02}{标记通知已读}{PUT}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}notify/\allowbreak{}notifications/\allowbreak{}\{id\}/\allowbreak{}read}}{用户}{需登录}{I1}{UC-06}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{id} & 路径 & 整数 & 是 & 通知编号\\
+\midrule
+\texttt{unreadCount} & 返回 & 整数 & — & 剩余未读数\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{重复调用结果不变。}
+
+\apihead{API-NTF-03}{查询订阅授权次数}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}notify/\allowbreak{}subscriptions}}{用户}{需登录}{I1}{UC-06}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\multicolumn{5}{@{}l}{请求参数：无（身份取自请求头令牌）}\\
+\midrule
+\texttt{templateId} & 返回 & 字符串 & — & 临期提醒模板编号\\
+\texttt{remainingCount} & 返回 & 整数 & — & 剩余可推送次数\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{“我的”页展示剩余次数与“授权一次”按钮。}
+
+\apihead{API-NTF-04}{登记订阅授权}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}notify/\allowbreak{}subscriptions}}{用户}{需登录}{I1}{UC-06}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{requestId} & 请求体 & 字符串 & 是 & 幂等键\\
+\texttt{templateId} & 请求体 & 字符串 & 是 & 模板编号\\
+\texttt{accepted} & 请求体 & 布尔 & 是 & \codename{wx.requestSubscribeMessage} 中用户的选择\\
+\midrule
+\texttt{remainingCount} & 返回 & 整数 & — & 登记后的剩余次数\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{同意时剩余次数加 1，拒绝时不变（U2）；在确认入库、确认预录入与“授权一次”三处调用。业务码：60001 未绑定微信，无法订阅。}
+
+\paragraph{common 模块文件上传（API-FILE）}
+\apihead{API-FILE-01}{上传图片}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}common/\allowbreak{}files}}{用户/内容管理员}{需登录}{I1}{UC-05、UC-11b、UC-12}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
+\toprule
+\texttt{file} & 表单 & 文件 & 是 & JPG 或 PNG，单张不超过 5 MB\\
+\texttt{purpose} & 表单 & 枚举 & 是 & \codename{RECEIPT} 小票 / \codename{RECIPE} 菜谱配图\\
+\midrule
+\texttt{objectKey} & 返回 & 字符串 & — & COS 对象键，业务接口只接收它\\
+\texttt{url} & 返回 & 字符串 & — & 临时访问地址，供页面预览\\
+\texttt{size} & 返回 & 整数 & — & 文件字节数\\
+\bottomrule\end{longtable}\addtocounter{table}{-1}}
+\apirule{按文件魔数校验真实格式，不信任扩展名；按用途分目录写入 COS（U16、U30，见 5.4 节）。业务码：11001 格式或大小不符、93001 对象存储暂不可用。}
+
 \subsection{子系统间调用}\label{sec:cross-calls}
-\workitem{李泽远}{依 U24 列出调用方、提供方、用途、输入、返回和业务效果；体现预录入确认通知采购清单以及唯一写入模块的约束。}
+
+子系统之间只通过对方模块的公开服务接口协作，不读写对方的表；调用方向全部落在表 \ref{tab:call_dir} 允许的范围内。表 \ref{tab:cross_calls} 按调用方所在子系统列出全部跨子系统调用，“触发接口”指引起该调用的前后端接口或定时任务。服务名沿用 2.2 节设计类图，方法签名见《详细设计规约》第 4 章。
+
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.1}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.75cm}>{\raggedright\arraybackslash}p{2.55cm}>{\raggedright\arraybackslash}p{2.35cm}>{\raggedright\arraybackslash}p{2.75cm}>{\raggedright\arraybackslash}p{2.45cm}>{\raggedright\arraybackslash}p{4.85cm}@{}}
+\caption{子系统间调用清单}\label{tab:cross_calls}\\
+\toprule 编号 & 调用方 $\rightarrow$ 提供方 & 调用内容 & 传入 & 返回 & 业务效果、约束与触发接口\\\midrule
+\endfirsthead
+\toprule 编号 & 调用方 $\rightarrow$ 提供方 & 调用内容 & 传入 & 返回 & 业务效果、约束与触发接口（续）\\\midrule
+\endhead
+\multicolumn{6}{@{}l}{\textbf{\color{PrimaryBlue}用户与权限管理子系统发起}}\\
+X01 & \codename{auth} $\rightarrow$ \codename{integration} & 微信凭证换取身份 & 临时登录凭证 & OpenID & \codename{WechatGateway}，3 秒超时，失败返回 90001；API-AUTH-02、07。\\
+X02 & \codename{sysadmin} $\rightarrow$ \codename{common} & 实现参数读取端口 & 参数键 & 参数值 & \texttt{System\allowbreak{}Admin\allowbreak{}Service} 实现 \codename{ConfigReader}，全系统经该端口只读参数，读 Redis 缓存、未命中回源 MySQL（U9）。\\
+\midrule
+\multicolumn{6}{@{}l}{\textbf{\color{PrimaryBlue}冰箱库存与临期预警子系统发起}}\\
+X03 & \codename{inventory} $\rightarrow$ \codename{profile} & 查询居家人数 & 用户编号 & 居家人数 & 入库预估现算 $T_{\text{est}}$，流水记录人数快照；API-INV-03、06。\\
+X04 & \codename{inventory} $\rightarrow$ \codename{sysadmin} & 字典匹配 & 食材名称 & 字典项（品类、默认分区、各分区保质期、基本单位、耗速基准）或空 & 未命中不猜测；API-INV-03、04。\\
+X05 & \codename{inventory} $\rightarrow$ \codename{ledger} & 记食品账、补录金额联动 & 食材编号、金额、品类、购买日期、来源键 & 账单编号 & 加入调用方事务；来源键唯一防重复记账；补录不改所属月份（U23）；API-INV-04、05 与预录入确认入库（见表 \ref{tab:internal_calls}）。\\
+X06 & \codename{preentry} $\rightarrow$ \codename{integration} & 拉取条码、账单与订单 & 条码或账单编号 & 外部候选明细 & \codename{BillGateway}，3 秒超时，外部结果只进入预录入（时序 2）；API-PRE-01、08。\\
+X07 & \codename{preentry} $\rightarrow$ \codename{integration} & 小票识别 & 图像、请求编号 & 识别明细与置信度 & \codename{LlmGateway}，额度预占与退还、8 秒超时（U4）；API-PRE-02。\\
+X08 & \codename{preentry} $\rightarrow$ \codename{sysadmin} & 字典分类 & 原始名称 & 字典项或空 & 建批请求内完成分类，未命中标黄（U5、U18）。\\
+X09 & \codename{preentry} $\rightarrow$ \codename{ledger} & 记日用账 & 预录入条目编号、金额、\codename{HOUSEHOLD}、日期 & 账单编号 & 与入库同事务；非食材只记账不入库；API-PRE-04。\\
+X10 & \codename{preentry} $\Rightarrow$ \codename{shopping} & 批次已确认事件（经 \codename{common} 同步事件） & 批次编号、用户编号、来源清单项编号 & 无 & shopping 订阅后把清单项置 \codename{STOCKED}；监听在确认事务内执行，失败整批回滚；preentry 不直接调用 shopping（U6、U24）。\\
+X11 & \codename{expiry} $\rightarrow$ \codename{profile} & 查询到点用户 & 日期、时刻、游标 & 用户编号与提醒时间 & J2 每分钟分页筛选。\\
+X12 & \codename{expiry} $\rightarrow$ \codename{notify} & 发送临期合并提醒 & 用户编号、业务日期、红色食材摘要 & 推送结果 & 按用户与日期去重；授权次数为 0 或推送失败转站内（U2）；同时查询当天未读临期通知供 API-EXP-01。\\
+\midrule
+\multicolumn{6}{@{}l}{\textbf{\color{PrimaryBlue}菜谱规划与采购清单子系统发起}}\\
+X13 & \codename{recipe} $\rightarrow$ \codename{inventory} & 查询有效库存快照 & 用户编号 & 在库食材（名称、字典、余量、单位、状态、过期日期） & 只读；超期与终态不参与匹配；API-RCP-02、05、06。\\
+X14 & \codename{recipe} $\rightarrow$ \codename{inventory} & 按计划扣减 & 用户编号、操作编号、扣减行 & 流水编号与余量 & inventory 单事务多批扣减；API-RCP-07。\\
+X15 & \codename{recipe} $\rightarrow$ \codename{profile} & 查询忌口与人数 & 用户编号 & 忌口、居家人数 & 匹配前过滤忌口，详情按人数缩放。\\
+X16 & \codename{shopping} $\rightarrow$ \codename{inventory} & 查询在库量与耗速 & 用户编号、字典编号集合 & 在库量、人均日耗速 & 现算 $T_{\text{est}}$，扣减已有库存；API-SHOP-01、03。\\
+X17 & \codename{shopping} $\rightarrow$ \codename{preentry} & 清单转预录入 & 清单项快照（名称、数量、单位） & 批次编号 & 生成 \codename{SHOPPING_LIST} 批次（U6）；API-SHOP-06。\\
+X18 & \codename{shopping} $\rightarrow$ \codename{report} & 查询当月减量建议 & 用户编号、月份 & 建议列表 & 只返回 \codename{SUGGESTED}、\codename{APPLIED}（U22）；API-SHOP-01。\\
+X19 & \codename{shopping} $\rightarrow$ \codename{profile} & 查询居家人数 & 用户编号 & 居家人数 & 现算 $T_{\text{est}}$；API-SHOP-01、03。\\
+X20 & \codename{shopping} $\rightarrow$ \codename{sysadmin} & 查询默认分区与保质期 & 字典编号 & 默认分区及其保质期 & 作为 $T_{\text{shelf}}$，缺失时提示“缺少保质期参考”（U27）。\\
+X21 & \codename{aichef} $\rightarrow$ \codename{inventory} & 查询库存快照、按方案扣减 & 用户编号；扣减行 & 在库食材；流水编号与余量 & 生成时取黄、红食材；扣减同 X14；API-AI-01、07。\\
+X22 & \codename{aichef} $\rightarrow$ \codename{profile} & 查询人数与忌口 & 用户编号 & 居家人数、忌口 & 由服务端读取，不信任请求体。\\
+X23 & \codename{aichef} $\rightarrow$ \codename{integration} & AI 配菜生成 & 脱敏上下文（食材名、剩余天数、人数、忌口、时长） & 结构化菜谱 & \codename{LlmGateway}，额度预占与退还、8 秒超时（U4，时序 4）。\\
+X24 & \codename{recipe} $\Rightarrow$ \codename{notify} & 菜谱状态变更事件（经 \codename{common} 同步事件） & 菜谱编号、作者编号、新状态、原因 & 无 & 投稿通过、驳回或下架时 recipe 发布事件，notify 订阅后写站内通知给作者，业务键去重；recipe 不直接调用 notify（U24）；API-COMM-08、10，API-RCP-11。\\
+\midrule
+\multicolumn{6}{@{}l}{\textbf{\color{PrimaryBlue}消费损耗分析与社区子系统发起}}\\
+X25 & \codename{report} $\rightarrow$ \codename{inventory} & 月度流水汇总 & 用户编号、月份 & 份数、浪费金额、临期队列计数 & 当月实时报告与 J3 归档使用；API-RPT-01、03。\\
+X26 & \codename{community} $\rightarrow$ \codename{recipe} & 投稿保存、审核与下架 & 菜谱内容或目标状态、版本号 & 菜谱编号、新状态 & community 不写 recipe 表；版本冲突返回 409；API-COMM-04、08、10。\\
+X27 & \codename{community} $\rightarrow$ \codename{aichef} & 读取 AI 菜品 & 用户编号、记录编号、菜品标识 & 菜品内容 & 保存为收藏快照（U14）；API-COMM-01。\\
+X28 & \codename{community} $\rightarrow$ \codename{notify} & 写举报处理结果通知 & 举报人编号、业务键、标题、正文 & 无 & 与工单处理同事务，业务键去重；作者收到的下架通知见 X24；API-COMM-10。\\
+\midrule
+\multicolumn{6}{@{}l}{\textbf{\color{PrimaryBlue}横切模块发起}}\\
+X29 & \codename{notify} $\rightarrow$ \codename{integration} & 发送订阅消息 & OpenID、模板编号、模板数据 & 推送结果码 & \codename{WechatGateway}，首次失败后 5 秒内最多重试 2 次（5.1 节）。\\
+X30 & \codename{integration} $\rightarrow$ \codename{common} & 实现文件存储端口 & 用途、文件内容；对象键 & 对象键；临时地址 & \codename{FileStore} 由 integration 适配 COS（5.4 节）；API-FILE-01 与 J4 使用。\\
+\bottomrule\end{longtable}}
+
+所有模块还可调用 \codename{common} 的审计追加、任务记录与事件发布，表中不再逐一列出。审计与业务变更同事务提交（U11）；J1--J4 的运行记录经 \codename{common} 写入 \codename{job_run_log}。
+
 \subsection{子系统内部调用}\label{sec:internal-calls}
-\workitem{李泽远}{说明每个子系统主要类之间谁调用谁、传入什么、返回什么；与设计类图和关键时序对齐。}
+
+子系统内部的调用分两类：控制器调用本模块服务（控制器负责参数校验和身份注入，服务负责业务规则与事务边界），以及同一子系统内模块之间的服务调用。表 \ref{tab:internal_calls} 列出各子系统主要类之间的调用，类名与 2.2 节图 \ref{fig:cls_sub1} 至图 \ref{fig:cls_sub4} 一致；控制器与接口的对应关系见表 \ref{tab:api_overview}。
+
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.1}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{4.4cm}@{}}
+\caption{子系统内部主要类调用清单}\label{tab:internal_calls}\\
+\toprule 调用方 & 被调用方 & 传入 & 返回 & 用途与说明\\\midrule
+\endfirsthead
+\toprule 调用方 & 被调用方 & 传入 & 返回 & 用途与说明（续）\\\midrule
+\endhead
+\multicolumn{5}{@{}l}{\textbf{\color{PrimaryBlue}用户与权限管理子系统}}\\
+\texttt{Auth\allowbreak{}Controller} & \codename{AuthService} & 登录名与密码、微信凭证、账密修改内容 & 会话令牌与账号摘要 & API-AUTH-01～09；登录风控、绑定与审计在服务内完成。\\
+\codename{AuthService} & \texttt{Profile\allowbreak{}Service} & 新用户编号 & 无 & 注册与微信首次建号时在同一事务初始化偏好（默认 2 人、09:00）。\\
+\texttt{Profile\allowbreak{}Controller} & \texttt{Profile\allowbreak{}Service} & 当前用户、偏好内容 & 偏好视图 & API-PROF-01～03。\\
+\texttt{System\allowbreak{}Admin\allowbreak{}Controller} & \texttt{System\allowbreak{}Admin\allowbreak{}Service} & 管理员身份、筛选条件或修改内容 & 账号、参数、字典或审计列表 & API-SYS-01～10，进入前校验 \codename{SYSTEM_ADMIN}。\\
+\texttt{System\allowbreak{}Admin\allowbreak{}Service} & \codename{AuthService} & 目标账号、封禁或解封、原因 & 新账号状态 & 封禁递增会话版本并吊销令牌，解封清零失败计数（2.3 节）。\\
+\texttt{System\allowbreak{}Admin\allowbreak{}Service} & \codename{SystemConfig}、\codename{FoodDictItem} & 参数键值、字典字段 & 保存后的实体 & 校验取值范围后持久化；参数提交后刷新缓存。\\
+\midrule
+\multicolumn{5}{@{}l}{\textbf{\color{PrimaryBlue}冰箱库存与临期预警子系统}}\\
+\texttt{Inventory\allowbreak{}Controller} & \texttt{Inventory\allowbreak{}Service} & 当前用户、入库或核销内容、幂等键 & 食材视图、流水结果 & API-INV-01～09。\\
+\texttt{Inventory\allowbreak{}Service} & \codename{FoodItem} & 当前日期与分区阈值 & 新状态、剩余天数 & 入库、改分区或改日期时当场重算状态（\codename{transitStatus}）。\\
+\texttt{Inventory\allowbreak{}Service} & \texttt{Consumption\allowbreak{}Log} & 核销数量、人数、价格与预警快照 & 流水记录 & 每次消耗或丢弃写一条流水，供耗速与月报统计。\\
+\texttt{Pre\allowbreak{}Entry\allowbreak{}Controller} & \texttt{Pre\allowbreak{}Entry\allowbreak{}Service} & 来源与编号、条目修改、修订号 & 批次视图、确认结果 & API-PRE-01～09。\\
+\texttt{Pre\allowbreak{}Entry\allowbreak{}Service} & \codename{PreEntryBatch}、\codename{PreEntryItem} & 外部明细、分类结果 & 批次与条目 & 三层防幻觉：过滤行计数、总额告警、低置信度或未命中标黄（U5）。\\
+\texttt{Pre\allowbreak{}Entry\allowbreak{}Service} & \texttt{Inventory\allowbreak{}Service} & 已复核的 \codename{FOOD} 条目 & 新食材编号 & 批次确认事务内入库；inventory 随后经 X05 记食品账，preentry 不重复记账。\\
+\texttt{Expiry\allowbreak{}Controller} & \codename{ExpiryService} & 当前用户 & 黄、红、灰汇总 & API-EXP-01。\\
+\codename{ExpiryService}（J1） & \texttt{Inventory\allowbreak{}Service} & 业务日期、游标、批大小 & 下一游标与处理条数 & 全分区批量状态迁移，首次进入黄或红时写首次预警时间（U28）。\\
+\codename{ExpiryService}（J2） & \texttt{Inventory\allowbreak{}Service} & 到点用户编号、业务日期 & 该用户红色食材摘要 & 提醒前先重算该用户状态，再经 X12 推送或转站内。\\
+\midrule
+\multicolumn{5}{@{}l}{\textbf{\color{PrimaryBlue}菜谱规划与采购清单子系统}}\\
+\texttt{Recipe\allowbreak{}Controller} & \codename{RecipeService} & 搜索条件、所选食材、扣减行；管理端菜谱与常识内容 & 菜谱列表与详情、匹配结果、扣减预览与结果 & API-RCP-01～15；管理端接口校验 \codename{CONTENT_ADMIN}。\\
+\codename{RecipeService} & \codename{Recipe}、\texttt{Recipe\allowbreak{}Ingredient} & 目标份数 & 缩放后的配料清单 & 主料按“人数 ÷ 基准份数”缩放，适量不缩放（U26）。\\
+\texttt{Shopping\allowbreak{}Controller} & \texttt{Shopping\allowbreak{}Service} & 清单项、菜谱或 AI 方案选择、勾选变化 & 清单视图、同步结果、批次编号 & API-SHOP-01～09。\\
+\texttt{Shopping\allowbreak{}Service} & \codename{RecipeService} & 菜谱编号、目标份数 & 缩放后的配料清单 & 选菜与匹配缺料加入清单；按菜谱写 \texttt{Shopping\allowbreak{}Item\allowbreak{}Recipe} 贡献量（U20）。\\
+\texttt{Shopping\allowbreak{}Service} & \codename{AiChefService} & AI 记录编号、菜品标识 & 缺料清单 & API-SHOP-04，来源记 \codename{AI_PLAN}。\\
+\texttt{Ai\allowbreak{}Chef\allowbreak{}Controller} & \codename{AiChefService} & 请求编号、所选食材、时长、反馈 & 方案视图、历史列表、扣减结果 & API-AI-01～08。\\
+\codename{AiChefService} & \codename{RecipeService} & 用户编号、所选食材 & 本地匹配结果 & 8 秒超时、结构非法或留存失败时降级（时序 4）。\\
+\codename{AiChefService} & \texttt{AIRecipe\allowbreak{}Record} & 临期食材快照、人数、方案内容 & 记录编号 & 成功方案先持久化再返回。\\
+\midrule
+\multicolumn{5}{@{}l}{\textbf{\color{PrimaryBlue}消费损耗分析与社区子系统}}\\
+\texttt{Ledger\allowbreak{}Controller} & \codename{LedgerService} & 当前用户、月份与筛选条件 & 按日汇总、账单明细 & API-LEDG-01、02。\\
+\texttt{Report\allowbreak{}Controller} & \codename{ReportService} & 当前用户、月份、建议处理结果 & 月报视图、品类明细 & API-RPT-01～04。\\
+\codename{ReportService} & \codename{LedgerService} & 用户编号、月份 & 食品、日用与品类金额汇总 & 当月实时报告与 J3 归档。\\
+\codename{ReportService}（J3） & \codename{MonthlyReport}、\codename{ReduceAdvice} & 上月汇总结果 & 月报快照与次月建议 & 每月 1 日 02:00 固化，用户与月份唯一防重复（U7）。\\
+\texttt{Community\allowbreak{}Controller} & \texttt{Community\allowbreak{}Service} & 收藏对象、投稿内容、举报理由；管理端审核结论与版本号 & 收藏、投稿与工单结果 & API-COMM-01～10。\\
+\texttt{Community\allowbreak{}Service} & \texttt{Recipe\allowbreak{}Favorite}、\codename{ReportTicket} & 收藏对象与快照、工单处理结果 & 收藏与工单记录 & 工单按 \codename{version} 条件更新，冲突返回 52001。\\
+\bottomrule\end{longtable}}

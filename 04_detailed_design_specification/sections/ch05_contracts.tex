@@ -1,52 +1,118 @@
 \section{控制器与对象契约}
+本章按概要设计 3.1 节的接口编号组织控制器、请求与返回对象及错误码。接口的路径、请求与返回字段说明以概要设计为准，本章不重抄字段含义，只给出控制器归属、Java 类型与 Bean Validation 校验，并按概要设计 7.1 节的码段补全错误码条目（R11、R12）。
 \subsection{请求处理规则}
-控制器用 Bean Validation 校验必填、范围和枚举，再调用服务。写入者和查询者身份由 Actor 提供。内部任务采用受限 SystemActor，公共请求不得构造它。返回体固定 code、message、data、traceId，成功业务码为 0；失败 HTTP 大类沿用 D6。
+控制器用 Bean Validation 校验必填、范围和枚举，再调用服务。写入者和查询者身份由 Actor 提供，Actor 只由认证过滤器根据令牌构造，请求体中的 userId、role 一律忽略。内部任务采用受限 SystemActor，公共请求不得构造它。返回体固定 code、message、data、traceId，成功业务码为 0；HTTP 状态码只表示大类（D6）。
 
-账号安全、管理员修改等敏感动作重新读取账号状态。匿名白名单只包括登录、注册、微信登录、已发布菜谱列表/搜索/详情和保鲜常识列表/详情。带了无效令牌不静默降为游客。
+小程序入口（\codename{/api/v1/...}）只接受 USER，管理工作台入口（\codename{/api/v1/admin/...}）只接受两类管理员，由过滤器按路径前缀校验，控制器方法再用注解限定 CONTENT\_ADMIN 或 SYSTEM\_ADMIN。账号安全、管理员修改等敏感动作重新读取账号状态。匿名白名单只包括 API-AUTH-01、02、03、09 与 API-RCP-01～04；带了无效令牌不静默降为游客。金额、数量与比率在 DTO 中为 BigDecimal，经 Jackson 以字符串序列化；主键为 Long，以 JSON 数字输出（取值远小于 $2^{53}-1$，R9）。
+\subsection{控制器与接口编号}
+{\small\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{5.0cm}@{}}
+\toprule
+控制器 & 承接接口 & 调用服务 & 说明\\\midrule
+\endfirsthead
+\toprule
+控制器 & 承接接口 & 调用服务 & 说明\\\midrule
+\endhead
+AuthController & API-AUTH-01～08 & AuthService & 登录、注册、退出、账号安全\\
+Admin\allowbreak{}Auth\allowbreak{}Controller & API-AUTH-09 & AuthService & 只签发管理员会话\\
+Profile\allowbreak{}Controller & API-PROF-01～03 & ProfileService & 偏好与居家人数\\
+System\allowbreak{}Admin\allowbreak{}Controller & API-SYS-01～10 & System\allowbreak{}Admin\allowbreak{}Service & SYSTEM\_ADMIN 专用\\
+Inventory\allowbreak{}Controller & API-INV-01～09 & Inventory\allowbreak{}Service & 库存、核销与撤销\\
+Expiry\allowbreak{}Controller & API-EXP-01 & ExpiryService & 只读汇总\\
+Pre\allowbreak{}Entry\allowbreak{}Controller & API-PRE-01～09 & PreEntryService & 预录入与双轨确认\\
+Recipe\allowbreak{}Controller & API-RCP-01～07 & RecipeService & 01～04 匿名可访问\\
+Admin\allowbreak{}Recipe\allowbreak{}Controller & API-RCP-08～15 & RecipeService & CONTENT\_ADMIN 专用\\
+Shopping\allowbreak{}Controller & API-SHOP-01～09 & ShoppingService & 清单与离线同步\\
+Ai\allowbreak{}Chef\allowbreak{}Controller & API-AI-01～08 & AiChefService & Iteration 2\\
+Ledger\allowbreak{}Controller & API-LEDG-01～02 & LedgerService & 只读\\
+Report\allowbreak{}Controller & API-RPT-01～04 & ReportService & 月报与减量建议\\
+Community\allowbreak{}Controller & API-COMM-01～06 & Community\allowbreak{}Service & 收藏、投稿与举报\\
+Admin\allowbreak{}Community\allowbreak{}Controller & API-COMM-07～10 & Community\allowbreak{}Service & CONTENT\_ADMIN 专用\\
+Notification\allowbreak{}Controller & API-NTF-01～04 & Notification\allowbreak{}Service & 站内通知与订阅授权\\
+FileController & API-FILE-01 & common 上传服务 & multipart 上传\\
+\bottomrule\end{longtable}}
 \subsection{关键命令与返回对象}
+下表列出含幂等、并发或安全约束的命令对象；其余查询对象按概要设计 3.1 节字段表一一生成，字段名与概要设计相同。
 {\small\setlength{\tabcolsep}{4pt}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{6.2cm}>{\raggedright\arraybackslash}p{6cm}@{}}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{6.0cm}>{\raggedright\arraybackslash}p{4.2cm}@{}}
 \toprule
-对象 & 字段与类型 & 语义\\\midrule
+对象 & 接口 & 字段、类型与校验 & 语义\\\midrule
 \endfirsthead
 \toprule
-对象 & 字段与类型 & 语义\\\midrule
+对象 & 接口 & 字段、类型与校验 & 语义\\\midrule
 \endhead
-Actor & userId: Long; role: Role; traceId: String & 仅服务端创建，用户请求不提供角色\\
-LoginCommand & username/password: String; client: ClientType & 密码不写日志；客户端类型仍需服务端验证\\
-FoodCommand & name/unit: String; quantity/price: BigDecimal; zone/expireDate/purchaseDate & 购买金额为批次总价，数量按基本单位计算\\
-ConfirmBatch\allowbreak Command & batchId/contentRevision: Long; reviewedTotal: Boolean & 批次 id 本身是确认幂等键，必须已逐条完成复核\\
-ConfirmationView & batchId: Long; foodIds/expenseIds: List<Long>; confirmedAt & 同一批次重试返回原确认结果\\
-ConsumeCommand & foodId: Long; quantity: BigDecimal; operationId: String & 唯一操作标识需绑定请求摘要，禁止换载荷重放\\
-DeductionPlan & lines: List<DeductionLine>; sourceRef; operationId & 行包含 foodId、数量、快照修订/余量；确认时重验\\
-CheckedSync\allowbreak Command & changes: List<CheckedChange> & 每项含 itemId、baseRevision、desiredChecked；仅布尔勾选\\
-AiGenerate\allowbreak Command & requestId: String; selectedFoodIds: List<Long> & 人数、忌口、库存从服务端查询，防止输入越权\\
-AiPlanView & recordId: Long?; dishes: List<AiDish>; source: AI/LOCAL & LOCAL 降级可无历史 id，明确标注结果来源\\
-AuditRecipe\allowbreak Command & recipeId: Long; version: Integer; decision; reason & 服务端验证允许的状态转换\\
-PageQuery / Page<T> & page/size: Integer; list: List<T>; total: Long & 建议 page>=1，size 1～100，作为应用配置而非硬编码\\
+Actor & 全部 & userId: Long; role: Role; sessionVersion: Long; traceId: String & 仅服务端创建\\
+LoginCommand & AUTH-01、09 & username: String @Pattern（4--16 位字母、数字或下划线）; password: String @Size(8,20) & 密码不写日志；入口决定可登录角色\\
+Credentials\allowbreak{}Command & AUTH-06 & username?: String; oldPassword?: String; newPassword: String @Size(8,20) & 有密码时必须带原密码\\
+FoodCommand & INV-04 & name @Size(1,20); category: Category; quantity: BigDecimal @DecimalMin(exclusive); unit: Unit; price: BigDecimal @PositiveOrZero; storageZone; purchaseDate @PastOrPresent; expireDate & 购买金额为批次总价\\
+ConsumeCommand & INV-06、07 & operationId: String @NotBlank @Size(max=64); quantity?: BigDecimal; unit?: Unit; useAll?: Boolean & 操作键绑定请求摘要，禁止换载荷重放\\
+Confirm\allowbreak{}Batch\allowbreak{}Command & PRE-04 & batchId: Long（路径）; contentRevision: Long @NotNull; totalReviewed: Boolean & 批次编号即确认幂等键\\
+Confirmation\allowbreak{}View & PRE-04 & batchId; confirmedAt; foodCount/nonFoodCount: Integer; foodIds/expenseIds: List<Long> & 同一批次重试返回原结果\\
+DeductionPlan & RCP-06/07、AI-06/07 & operationId: String; lines: List<DeductionLine>（foodId、quantity、unit） & 确认时按 foodId 加锁重验\\
+Checked\allowbreak{}Sync\allowbreak{}Command & SHOP-08 & changes: List<CheckedChange> @Size(max=200)，每项 itemId、baseRevision、checked & 仅同步布尔勾选\\
+Ai\allowbreak{}Generate\allowbreak{}Command & AI-01 & requestId: String @NotBlank; foodIds: List<Long>; extraIngredients: List<String> @Size(max=10); maxMinutes: Integer & 人数、忌口、库存从服务端查询\\
+AiPlanView & AI-01、03 & source: AI/LOCAL; recordId?: Long; dishes: List<AiDish>; remainingQuota: Integer & LOCAL 降级无历史编号\\
+ConfigCommand & SYS-04 & items: List<ConfigItem> @NotEmpty，每项 configKey、configValue & 整批校验后提交\\
+Audit\allowbreak{}Recipe\allowbreak{}Command & COMM-08 & recipeId; version: Integer @NotNull; decision: APPROVE/REJECT; reason?: String @Size(min=5) & 驳回必须带原因\\
+Handle\allowbreak{}Ticket\allowbreak{}Command & COMM-10 & ticketId; version: Integer @NotNull; decision: UPHOLD/DISMISS; handleNote?: String @Size(min=5) & 核实下架必须带说明\\
+PageQuery / Page<T> & 各列表接口 & page: Integer @Min(1); size: Integer @Range(1,100); list: List<T>; total: Long & 分页上限写入应用配置\\
 \bottomrule\end{longtable}}
-\subsection{HTTP 契约对齐方式}
-本版以第 4 章控制器操作归属作为路由清单输入。最终 API 编号、方法、路径与全部字段仍由概要设计 3.1 统一维护，随后按 Controller 映射回本章。路径使用 /api/v1/模块，管理员使用 /api/v1/admin/模块，文件上传固定 /api/v1/common/files。
-
-“加入采购清单”入口统一归 shopping；按公开菜谱扣减由 recipe 编排调用 inventory，按 AI 方案扣减由 aichef 编排调用 inventory，保持 inventory 不反向依赖 recipe/aichef。保鲜常识维护归 recipe，举报工单归 community。
-\subsection{幂等与错误映射}
+\subsection{幂等与并发映射}
+\begin{enumerate}[label=（\arabic*）]
+\item \textbf{操作键}：INV-06～08、RCP-07、AI-07 的 operationId 与 userId、动作类型、foodId 构成 consumption\_log 唯一键，并保存 SHA-256 请求摘要；同键同摘要返回原结果，摘要不同返回 409/10003。
+\item \textbf{请求编号}：AI-01 的 requestId 对应 ai\_recipe\_record 的用户内唯一键；PRE-02 的 requestId 写入 pre\_entry\_batch.source\_ref；NTF-04 的 requestId 用于登记去重。
+\item \textbf{修订号与版本号}：PRE-04～06 校验 contentRevision；SHOP-05、07、08 校验 syncRevision；RCP-10、11 与 COMM-08、10 校验 version。条件更新影响行数为 0 时返回对应的 409 业务码。
+\item \textbf{来源唯一键}：expense\_record.source\_key 取 \codename{FOOD:{foodId}} 或 \codename{PRE:{preEntryItemId}}，notification.business\_key 取“类型:对象:状态版本”，push\_log 以 userId+businessDate 去重。
+\end{enumerate}
+\subsection{错误码表}
+码段、格式与典型码由概要设计 7.1 节规定，下表补全 3.1 节各接口引用的全部业务码。异常类统一继承 BizException（携带业务码与可公开提示），由全局异常处理器转换为统一响应体。
 {\small\setlength{\tabcolsep}{4pt}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.1cm}>{\raggedright\arraybackslash}p{2cm}>{\raggedright\arraybackslash}p{9.4cm}@{}}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{1.1cm}>{\raggedright\arraybackslash}p{7.4cm}>{\raggedright\arraybackslash}p{5.7cm}@{}}
 \toprule
-候选业务码 & HTTP & 场景与提示\\\midrule
+业务码 & HTTP & 含义与提示 & 来源接口\\\midrule
 \endfirsthead
 \toprule
-候选业务码 & HTTP & 场景与提示\\\midrule
+业务码 & HTTP & 含义与提示 & 来源接口\\\midrule
 \endhead
-10001 / 10002 & 400 / 404 & 参数不合法 / 资源不存在或不属于当前用户\\
-10003 & 409 & 同操作键不同载荷；请刷新后重试\\
-20001 / 20002 / 20003 & 401 / 403 / 403 & 凭据错误 / 账号锁定 / 账号封禁\\
-20004 & 409 & 微信或用户名已绑定其他账号\\
-30001 / 30002 & 409 / 400 & 库存不足或状态已变化 / 单位不兼容\\
-31001 / 31002 & 409 / 400 & 批次修订冲突 / 尚有未复核条目或总额告警\\
-41001 & 409 & 清单同步冲突，返回当前状态供用户重试\\
-42001 & 429 & 当日模型额度不足\\
-40001 / 52001 & 409 & 菜谱或举报审核版本冲突\\
-90001 / 91001 / 92001 / 93001 & 503 & 微信、账单、模型、存储不可用且没有替代结果\\
+10001 & 400 & 参数校验失败 & 全部\\
+10002 & 404 & 资源不存在或不属于当前用户 & 全部\\
+10003 & 409 & 同一幂等键的请求内容不一致 & INV-06～08、RCP-07、AI-07\\
+10500 & 500 & 系统开小差，请稍后重试（附 traceId） & 全部\\
+11001 & 400 & 图片格式、大小或张数不符 & FILE-01、COMM-04\\
+20001 & 401 & 登录状态已失效，请重新登录 & 全部需登录接口\\
+20002 & 401 & 用户名或密码错误（提示剩余次数） & AUTH-01、09\\
+20003 & 403 & 账号已临时锁定（提示解锁时间） & AUTH-01、09\\
+20004 & 403 & 账号已被封禁 & AUTH-01、02、09\\
+20005 & 409 & 该微信已绑定其他账号 & AUTH-07\\
+20006 & 409 & 用户名已被占用 & AUTH-03、06\\
+20007 & 400 & 请先设置登录密码再解绑微信 & AUTH-08\\
+20008 & 400 & 原密码错误 & AUTH-06\\
+20009 & 403 & 入口与账号角色不符 & AUTH-01、09\\
+22001 & 403 & 无权限，或不能封禁当前登录账号 & SYS-02 及全部管理端接口\\
+22002 & 400 & 参数取值越界或阈值关系不成立 & SYS-04\\
+22003 & 409 & 字典标准名称已存在 & SYS-07、08\\
+30001 & 409 & 食材已用完或已丢弃，不能再修改 & INV-05\\
+30002 & 409 & 用量超过当前余量 & INV-06～08\\
+30003 & 400 & 单位不同，无法自动换算 & INV-06、RCP-07、AI-07\\
+30004 & 409 & 该记录已不可撤销 & INV-09\\
+31001 & 400 & 请先逐条核对标黄条目并勾选已核对总额 & PRE-04\\
+31002 & 409 & 批次已被修改，请刷新 & PRE-04～06\\
+31003 & 429 & 今日识别次数已用完 & PRE-02\\
+31004 & 409 & 批次已确认，不能再修改 & PRE-05、06\\
+31005 & 404 & 条码未收录，请手动录入 & PRE-01\\
+40001 & 404 & 菜谱不存在或未发布 & RCP-02、COMM-06\\
+40002 & 409 & 库存已变化，请重新预览 & RCP-07、AI-07\\
+40003 & 409 & 菜谱已被其他管理员修改 & RCP-10、11\\
+41001 & 409 & 清单已在其他端更新，请核对 & SHOP-05、07、08\\
+41002 & 409 & 所选项未购买或已在待确认批次中 & SHOP-06\\
+42001 & 429 & 今日 AI 配菜次数已用完 & AI-01\\
+51001 & 409 & 建议已过适用月份 & RPT-04\\
+52001 & 409 & 该内容已被其他管理员处理，请刷新 & COMM-08、10\\
+52002 & 409 & 已举报过该菜谱 & COMM-06\\
+60001 & 400 & 未绑定微信，无法订阅提醒 & NTF-04\\
+90001 & 503 & 微信服务暂不可用 & AUTH-02、07\\
+91001 & 503 & 条码或账单服务暂不可用，请手动录入 & PRE-01、08\\
+92001 & 503 & 识别服务暂不可用，请改用手动或账单导入 & PRE-02\\
+93001 & 503 & 图片存储暂不可用，请稍后重试 & FILE-01\\
 \bottomrule\end{longtable}}
-上述为关键流程错误码候选，覆盖本版说明的方法。全部接口的错误码枚举将在 HTTP 契约定稿时补齐，避免为尚未定义的接口提前冻结编号。
+AI 配菜（AI-01）在大模型超时或输出非法时降级为本地匹配，返回 HTTP 200 与 source=LOCAL，不使用 92001。
