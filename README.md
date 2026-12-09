@@ -78,7 +78,7 @@ Software_Engineering_Design/
 
 ## 常用命令
 
-两份设计规约已于 2026-12-09 定为正式版：概要设计 101 页（94 个前后端接口、24 张表），详细设计 37 页（119 个服务方法、40 个业务码，13 项评审事项均已关闭）。概要设计第 3、5 章、详细设计分章复核及 U17～U30 均已于 12-09 经团队指示由文档组代为确认，12-11 重新编译、逐页检查后一并交付。进度与验收见 [下一阶段工作计划](03_high_level_design_specification/下一阶段工作计划.md) 和 [核对记录](03_high_level_design_specification/核对记录.md)；设计口径见 [设计基线决策](03_high_level_design_specification/设计基线决策.md)。
+两份设计规约已于 2026-12-09 定为正式版：概要设计 103 页（94 个前后端接口、24 张表），详细设计 37 页（119 个服务方法、40 个业务码，13 项评审事项均已关闭）。概要设计第 3、5 章、详细设计分章复核及 U17～U30 均已于 12-09 经团队指示由文档组代为确认，12-11 重新编译、逐页检查后一并交付。进度与验收见 [下一阶段工作计划](03_high_level_design_specification/下一阶段工作计划.md) 和 [核对记录](03_high_level_design_specification/核对记录.md)；设计口径见 [设计基线决策](03_high_level_design_specification/设计基线决策.md)。
 
 ### 1. 重新生成图表（需 Python + Playwright Chromium）
 ```powershell

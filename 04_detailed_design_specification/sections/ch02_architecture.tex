@@ -36,4 +36,4 @@ community & recipe、aichef、notify\\
 notify & integration\\
 integration & 无\\
 \bottomrule\end{longtable}}
-上表省略所有模块到 common 的调用。ConfigReader 和 FileStore 定义在 common，分别由 sysadmin 和 integration 实现。事件类型定义在 common，生产者仅发布事件；订阅者通过自身服务更新数据，不引入反向的模块直接依赖。
+上表省略所有模块到 common 的调用。ConfigReader、FileStore 和 ActorResolver 定义在 common，分别由 sysadmin、integration 和 auth 实现。事件类型定义在 common，生产者仅发布事件；订阅者通过自身服务更新数据，不引入反向的模块直接依赖。

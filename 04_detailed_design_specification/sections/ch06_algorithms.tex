@@ -2,7 +2,7 @@
 \subsection{登录风控与会话吊销}
 密码登录在事务中锁账号行，先检查 BANNED，再判断 LOCKED 的到期时间。到期恢复 NORMAL 后执行 BCrypt 校验；错误时递增 failedCount，达到当前配置上限则更新 lockUntil。错误计数与失败审计提交成功后，事务外抛出凭据或锁定异常，避免异常导致计数回滚。成功时清零计数并记录审计。
 
-会话使用 256 位安全随机令牌，Redis 仅存令牌摘要，绝对有效期 7 天（写入应用配置）、不自动滑动续期。会话包含 userId、role、sessionVersion。封禁事务增加账号 sessionVersion，提交后删除该用户所有令牌；认证过滤器通过 auth 提供的 AccountStateReader 校验 MySQL 中最新状态与版本。AccountStateReader 定义于 common，Redis 删除失败时也可拒绝旧令牌。解封不恢复旧令牌。登录提交到令牌签发之间若发生封禁，过滤器仍拒绝该版本。
+会话使用 256 位安全随机令牌，Redis 仅存令牌摘要，绝对有效期 7 天（写入应用配置）、不自动滑动续期。会话包含 userId、role、sessionVersion。封禁事务增加账号 sessionVersion，提交后删除该用户所有令牌；认证过滤器通过 auth 提供的 ActorResolver 校验 MySQL 中最新状态与版本。ActorResolver 定义于 common，Redis 删除失败时也可拒绝旧令牌。解封不恢复旧令牌。登录提交到令牌签发之间若发生封禁，过滤器仍拒绝该版本。
 
 每次请求增加一次按主键读取账号状态的成本，纳入 200 并发压测。会话版本列已写入概要设计 6.3 节 user\_account.session\_version。Redis 不可用时拒绝新会话，不退回不受控的本地登录态。
 \subsection{预录入确认与单事务双轨记账}

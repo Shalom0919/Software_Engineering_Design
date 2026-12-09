@@ -114,6 +114,7 @@
 \begin{center}
   {\LARGE\bfseries\color{PrimaryBlue} 『鲜厨管家』需求规约}\\[6pt]
   {\normalsize\color{TextMuted} 居家冰箱食材管理与菜谱规划软件 }\\
+  {\normalsize\color{TextMuted} 正式版 · 2026 年 12 月 3 日 }\\
   {\normalsize\color{TextMuted} 赵崇治\hspace{0.5em} 桑治\hspace{0.5em} 李泽远\hspace{0.5em} 李柏言 }
 \end{center}
 
@@ -533,7 +534,7 @@
 \end{enumerate}
 \textbf{分支事件流：}
 \begin{enumerate}
-  \item \textbf{预包装扫码单条入库}：用户扫描 13 位商品条码（如盒装鲜奶），系统调用条码接口带出商品名、参考价与默认保质期，确认后快速入库。
+  \item \textbf{预包装扫码单条入库}：用户扫描 13 位商品条码（如盒装鲜奶），系统调用条码接口带出商品名、参考价与默认保质期，同样先生成仅含一项的预录入条目（不绕过预录入隔离），用户确认后快速入库。
   \item \textbf{仅记日用支出}：若一张小票中全部为非食材日用品，用户确认后 0 项入冰箱，整单金额自动计入当月非食品/日用总支出。
 \end{enumerate}
 \textbf{异常事件流：}

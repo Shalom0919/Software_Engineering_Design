@@ -304,7 +304,7 @@
 
 \Needspace{25\baselineskip}\subsubsection{common：CommonServices}
 
-对应：全部用例。FileController：上传（API-FILE-01）；其余为内部公共接口。
+对应：全部用例。FileController：上传（API-FILE-01）；其余为内部公共接口，其中 requireActor 属 ActorResolver 端口，由 auth 实现。
 
 \method{Actor requireActor(String bearerToken)}{解析会话并校验当前账号状态/版本；角色和资源约束仍在业务服务检查。}
 
