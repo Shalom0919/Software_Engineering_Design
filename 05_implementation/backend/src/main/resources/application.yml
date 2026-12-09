@@ -1,0 +1,51 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: freshchef-backend
+  datasource:
+    # 本地开发默认连 docker-compose 里的 MySQL；部署环境一律用环境变量覆盖，密钥不进仓库。
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/freshchef?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&connectionTimeZone=Asia/Shanghai
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:freshchef}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  jackson:
+    time-zone: Asia/Shanghai
+    default-property-inclusion: always
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
+mybatis-plus:
+  type-handlers-package: cn.freshchef.common.infrastructure
+  configuration:
+    map-underscore-to-camel-case: true
+    # 枚举默认按名称存取；带 @EnumValue 的（如 Unit）按其值存取
+    default-enum-type-handler: com.baomidou.mybatisplus.core.handlers.MybatisEnumTypeHandler
+  global-config:
+    banner: false
+    db-config:
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+freshchef:
+  # 定时任务总开关：J1 临期迁移、J2 每分钟提醒、J3 月报归档、J4 数据清理。
+  # 业务实现完成前保持关闭；部署环境通过 FRESHCHEF_JOBS_ENABLED=true 打开。
+  jobs:
+    enabled: ${FRESHCHEF_JOBS_ENABLED:false}
+  # 外部网关（微信、条码与账单、大模型、COS）默认指向 WireMock，真实地址由部署环境覆盖。
+  gateway:
+    base-url: ${GATEWAY_BASE_URL:http://localhost:8089}
+    wechat-timeout-ms: 3000
+    bill-timeout-ms: 3000
+    llm-timeout-ms: 8000
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{traceId:-}] %logger{36} - %msg%n"

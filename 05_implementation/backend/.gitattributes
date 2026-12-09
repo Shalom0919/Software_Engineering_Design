@@ -1,0 +1,4 @@
+# Maven Wrapper 的 shell 脚本必须保持 LF，否则在 Linux/macOS/Git Bash 下无法执行
+mvnw text eol=lf
+mvnw.cmd text eol=crlf
+*.sh text eol=lf

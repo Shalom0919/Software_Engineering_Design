@@ -69,7 +69,11 @@ Software_Engineering_Design/
 │   ├── checks/                                # 覆盖清单与验证记录
 │   └── README.md                              # 编写状态、构建方法与评审重点
 └── 05_implementation/                         # 第五阶段：实现任务清单（分工与日程已定，截止 2026-12-15）
-    └── 实现任务清单.md                         # 按波次与模块拆分的 94 个接口、页面、日程与建议分工
+    ├── 实现任务清单.md                         # 按波次与模块拆分的 94 个接口、页面、日程与分工
+    ├── backend/                               # Spring Boot 后端工程骨架（模块化单体，业务逻辑待实现）
+    │   └── README.md                          # 快速开始、包结构、分层规则与实现步骤
+    ├── docker-compose.yml                     # 本地依赖：MySQL（自动建表）、Redis、WireMock
+    └── wiremock/                              # 外部网关 Mock 夹具
 ```
 
 ## 常用命令

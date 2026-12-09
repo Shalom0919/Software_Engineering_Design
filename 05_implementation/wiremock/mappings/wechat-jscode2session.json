@@ -1,0 +1,16 @@
+{
+  "name": "微信 code2session（示例）",
+  "request": {
+    "method": "GET",
+    "urlPath": "/sns/jscode2session"
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": {
+      "openid": "mock-openid-{{request.query.js_code}}",
+      "session_key": "mock-session-key",
+      "errcode": 0
+    }
+  }
+}

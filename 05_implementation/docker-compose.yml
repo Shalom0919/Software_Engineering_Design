@@ -1,0 +1,37 @@
+# 本地开发依赖：MySQL 8.0（首次启动自动执行概要设计的 schema.sql）、Redis 7.0、WireMock（外部网关 Mock）。
+# 启动：docker compose up -d      停止并清空数据：docker compose down -v
+# 密码仅用于本地开发；部署环境请使用自己的密钥并通过环境变量传入应用。
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: freshchef-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: freshchef
+      TZ: Asia/Shanghai
+    command: --default-time-zone=+08:00 --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ../03_high_level_design_specification/sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+
+  redis:
+    image: redis:7.0
+    container_name: freshchef-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
+  wiremock:
+    image: wiremock/wiremock:3.9.1
+    container_name: freshchef-wiremock
+    restart: unless-stopped
+    command: --global-response-templating --verbose
+    ports:
+      - "8089:8080"
+    volumes:
+      - ./wiremock:/home/wiremock
+
+volumes:
+  mysql-data:
