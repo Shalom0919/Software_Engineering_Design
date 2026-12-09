@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.annotation.EnumValue;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 
-/** 计量单位枚举：g、kg、斤、ml、L、个、瓶、盒、袋、包、把。数据库与 JSON 都使用其代码值（如 "斤"）。 */
+/** 计量单位枚举：g、kg、斤、ml、L、个、颗、瓶、盒、袋、包、把。数据库与 JSON 都使用其代码值（如 "斤"）。 */
 public enum Unit {
     G("g"),
     KG("kg"),
@@ -12,6 +12,7 @@ public enum Unit {
     ML("ml"),
     L("L"),
     PIECE("个"),
+    GRAIN("颗"),
     BOTTLE("瓶"),
     BOX("盒"),
     BAG("袋"),
