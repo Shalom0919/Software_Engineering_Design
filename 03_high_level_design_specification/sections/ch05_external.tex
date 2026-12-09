@@ -1,4 +1,4 @@
-% 负责人：李泽远（初稿由文档组依据需求规约第 3 章、分析规约 4.3 与基线 D3、U2、U4、U16、U30 整理；2026-12-09 经团队指示代李泽远评审确认）
+% 负责人：李泽远（初稿由文档组依据需求规约第 3 章、分析规约 4.3 与基线 D3、U2、U4、U16、U30 整理；2026-12-09 团队代为评审确认后，李泽远复核修订）
 \section{外部接口设计}\label{sec:external}
 
 系统依赖四类外部服务。所有外部调用都只由 \codename{integration} 模块发起：微信、条码账单与大模型三类上游分别封装为 \codename{WechatGateway}、\codename{BillGateway} 与 \codename{LlmGateway}，对象存储由 \codename{integration} 实现 \codename{common} 定义的 \codename{FileStore} 端口（D3、U30）。外部返回的业务数据只能流向 \codename{auth}、\codename{preentry}、\codename{aichef} 与 \codename{notify}，不直接写入库存（2.2 节表 \ref{tab:call_dir}）。各网关通过配置在真实上游与独立部署的 WireMock 之间切换，超时、重试与熔断由 Resilience4j 统一执行，超时值放在应用配置文件（U10）。表 \ref{tab:external_overview} 汇总四类接口，5.1 至 5.4 节逐一说明用途、协议、请求方式、数据格式与接入要求。外部报文均为 JSON，下文以字段表描述，不贴报文示例。
@@ -84,7 +84,7 @@
 用途 & （1）按 13 位 EAN 条码查询预包装食品的名称、品类与默认保质期；（2）列出某用户近期的支付账单或生鲜订单；（3）拉取一张账单或订单的商品明细，用于无条码散装菜的批量预录入。\\
 协议与地址 & HTTP REST，基地址写入应用配置（Docker Compose 内网地址）；（1）\codename{GET /mock/v1/barcodes/{ean13}}；（2）\codename{GET /mock/v1/bills}；（3）\codename{GET /mock/v1/bills/{billRef}}。\\
 数据格式 & 响应为 JSON，字段见表 \ref{tab:bill_fields}；金额与数量以十进制字符串传递，日期为 \codename{YYYY-MM-DD}。条码未收录返回 HTTP 404，由 preentry 转为业务码 31005。\\
-接入要求 & 用户在模拟账单中的付款人标识由系统按用户编号生成，不收集真实支付账号。同一账单编号已导入时 preentry 直接返回已有批次（同源去重）。单张账单明细不超过 200 项，超出部分忽略并计入“已过滤 $n$ 行”。\\
+接入要求 & 用户在模拟账单中的付款人标识由系统按用户编号生成，不收集真实支付账号。同一账单编号已导入时 preentry 直接返回已有批次（同源去重）。单张账单明细超过 200 项时拒绝整批导入并提示用户分批导入，不静默截断有效行。\\
 超时与降级 & 单次 3 秒、不重试；超时或 5xx 返回 91001，前端切换到手动入库表单，保留已扫条码或账单总额，不阻断入库与记账。\\
 模拟范围 & WireMock 预置约 50 个常见预包装食品条码、10 张支付账单与生鲜订单样例（含餐巾纸、洗洁精等非食材行、优惠行和找零行，用于验证第一层过滤与双轨分流），并提供延迟与错误注入开关供 2.3 节验证使用。\\
 \bottomrule\end{longtable}}
@@ -107,7 +107,7 @@
 \codename{billRef} / \codename{channel} & 响应 & 字符串 & 账单编号与渠道\\
 \codename{purchaseDate} & 响应 & 日期 & 购买日期\\
 \codename{totalAmount} & 响应 & 十进制 & 实付总额，用于第二层 5\% 偏差核对\\
-\codename{items[]} & 响应 & 数组 & 商品明细：\codename{rawName}、\codename{quantity}（0--99999）、\codename{unit}、\codename{amount}（0--99999），可含优惠、找零等非商品行\\
+\codename{items[]} & 响应 & 数组 & 商品明细：\codename{rawName}、\codename{quantity}（$>0$，不超过 99999）、\codename{unit}、\codename{amount}（0--99999），可含优惠、找零等非商品行\\
 }
 
 \subsubsection{真实接入的边界与后续扩展}
@@ -180,7 +180,7 @@ Iteration 2 用多模态大模型完成两项能力：小票识别（UC-05，API
 用途 & （1）上传：保存校验通过的小票原图与菜谱配图；（2）读取：为页面展示生成限时访问地址；（3）删除：J4 按 \codename{receiptImageRetentionDays} 清理小票原图。审计日志冷归档由运维脚本用专用账号写入，不经应用（U11）。\\
 协议与方式 & HTTPS，使用 COS 官方 Java SDK：上传对象（PutObject）、生成预签名下载地址、删除对象（DeleteObject）；存储桶为私有读写，地域与桶名写入配置。\\
 对象键 & \codename{{用途}/{年}/{月}/{随机 UUID}.{jpg|png}}，用途目录为 \codename{receipt}、\codename{recipe}、\codename{audit-archive}；不含用户编号与原始文件名。\\
-接入要求 & SecretId 与 SecretKey 只放环境变量，使用仅授权本桶上传、读取与删除的子账号密钥；上传前由 \codename{common} 校验文件魔数（JPG/PNG）、单张不超过 5 MB 及业务张数（菜谱不超过 3 张）。预签名地址有效期 10 分钟，前端过期后重新获取。\\
+接入要求 & SecretId 与 SecretKey 只放环境变量，使用仅授权本桶上传、读取与删除的子账号密钥；上传前由 \codename{common} 校验文件魔数（JPG/PNG）与单张大小（不超过 5 MB），菜谱配图总数在 API-RCP-09、API-COMM-04 保存菜谱时校验（不超过 3 张）。预签名地址有效期 10 分钟，前端过期后重新获取。\\
 超时与降级 & 上传单次 10 秒，失败返回 93001，前端保留已填内容供重试；删除时对象不存在视为成功，J4 先删对象再更新数据库，中断后按游标续跑（2.3 节）。\\
 \bottomrule\end{longtable}}
 

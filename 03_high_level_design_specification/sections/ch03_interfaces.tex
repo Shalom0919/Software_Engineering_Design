@@ -1,4 +1,4 @@
-% 负责人：李泽远（初稿由文档组按第 2、4、6、7 章与基线 D6 整理；2026-12-09 经团队指示代李泽远评审确认）
+% 负责人：李泽远（初稿由文档组按第 2、4、6、7 章与基线 D6 整理；2026-12-09 团队代为评审确认后，李泽远复核修订）
 % 直接编辑本文件；修改接口编号时同步检查第 4 章页面说明、2.3 节时序图与《详细设计规约》第 5 章。
 \makeatletter
 \newcommand{\apineed}[1]{\par\penalty-100\begingroup\setlength{\dimen@}{#1}%
@@ -24,7 +24,7 @@
 
 \begin{enumerate}[label=（\arabic*）]
   \item \textbf{路径与编号}：小程序接口为 \codename{/api/v1/{模块}/…}，管理工作台接口为 \codename{/api/v1/admin/{模块}/…}，文件上传固定为 \codename{/api/v1/common/files}。编号为 \codename{API-{模块缩写}-{两位序号}}，模块缩写为 AUTH、PROF、SYS、INV、EXP、PRE、RCP、SHOP、AI、LEDG、RPT、COMM、NTF 及上传用的 FILE。全系统共 94 个接口，其中 Iteration 2 新增 20 个。
-  \item \textbf{认证与匿名}：除表 \ref{tab:api_overview} 中“匿名”列为“是”的接口（U29 白名单）外，请求头必须携带 \codename{Authorization: Bearer <令牌>}；无令牌或令牌失效返回 401、业务码 20001。匿名接口带有效令牌时照常识别身份，带无效令牌时返回 401，不静默降为游客。小程序入口只接受 \codename{USER}，管理工作台入口只接受两类管理员，角色不符返回 403。
+  \item \textbf{认证与匿名}：除表 \ref{tab:api_overview} 中“匿名”列为“是”的接口外，请求头必须携带 \codename{Authorization: Bearer <令牌>}；无令牌或令牌失效返回 401、业务码 20001。匿名接口包括 U29 白名单所列的账密登录、注册、微信登录、公开菜谱的列表/搜索/详情与保鲜常识的列表/详情，以及管理工作台的账密登录 API-AUTH-09（管理员登录本身不会携带令牌）。匿名接口带有效令牌时照常识别身份，带无效令牌时返回 401，不静默降为游客。小程序入口的业务接口只接受 \codename{USER}，管理工作台入口只接受两类管理员，角色不符返回 403；common 的文件上传接口 API-FILE-01 按自身角色定义校验，普通用户与内容管理员均可调用（U16、U30）。
   \item \textbf{统一响应体}：\codename{code}（业务码，0 为成功）、\codename{message}（中文提示，不含堆栈、SQL 与字段名）、\codename{data}（下文“返回数据”表的内容）与 \codename{traceId}。HTTP 状态码只表示大类，取值见 7.1 节。
   \item \textbf{数据格式}：金额、数量、比率和速率在 JSON 中以字符串传递十进制（如 \codename{"19.80"}），字段表中记为“十进制”；日期为 \codename{YYYY-MM-DD}，提醒时刻为 \codename{HH:mm}，时间点为带 \codename{+08:00} 的 ISO 8601；枚举传 6.3 节定义的英文代码；主键为自增整数，以 JSON 数字传递（取值远小于 $2^{53}-1$）。
   \item \textbf{分页}：列表接口统一使用查询参数 \codename{page}（从 1 开始）与 \codename{size}（1--100，缺省 20），返回 \codename{list} 与 \codename{total}。
@@ -156,7 +156,7 @@
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
 \toprule
 \texttt{username} & 请求体 & 字符串 & 是 & 登录名，4--16 位字母、数字或下划线\\
-\texttt{password} & 请求体 & 字符串 & 是 & 密码，8--20 位；仅经 HTTPS 传输，不写入任何日志\\
+\texttt{password} & 请求体 & 字符串 & 是 & 密码，8--20 位；登录只校验长度并比对哈希，账号创建与改密时另校验大小写字母与数字复杂度；仅经 HTTPS 传输，不写入任何日志\\
 \midrule
 \texttt{token} & 返回 & 字符串 & — & 会话令牌，后续请求放入 \codename{Authorization: Bearer} 请求头\\
 \texttt{userId} & 返回 & 整数 & — & 用户编号\\
@@ -165,7 +165,7 @@
 \texttt{passwordSet} & 返回 & 布尔 & — & 是否已设置密码\\
 \texttt{wechatBound} & 返回 & 布尔 & — & 是否已绑定微信\\
 \bottomrule\end{longtable}\addtocounter{table}{-1}}
-\apirule{只接受 \codename{role=USER} 的账号。密码连续错误达 $K_{\max}$ 次置 \codename{LOCKED} $T_{\text{lock}}$ 分钟，锁定到期后下次登录自动恢复，成功登录清零失败计数；成功、失败与触发锁定均写审计（时序 1）。业务码：20002 用户名或密码错误（提示剩余次数）、20003 账号临时锁定（提示解锁时间）、20004 账号已封禁、20009 管理员账号请使用管理工作台登录。}
+\apirule{只接受 \codename{role=USER} 的账号。密码连续错误达 $K_{\max}$ 次置 \codename{LOCKED} $T_{\text{lock}}$ 分钟，触发锁定时递增会话版本并吊销该账号全部在线令牌；锁定到期后下次登录自动恢复，成功登录清零失败计数；成功、失败与触发锁定均写审计（时序 1）。业务码：20002 用户名或密码错误（提示剩余次数）、20003 账号临时锁定（提示解锁时间）、20004 账号已封禁、20009 管理员账号请使用管理工作台登录。}
 
 \apihead{API-AUTH-02}{微信登录}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}auth/\allowbreak{}wechat-login}}{游客}{匿名}{I1}{UC-01}
 {\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
@@ -186,7 +186,7 @@
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
 \toprule
 \texttt{username} & 请求体 & 字符串 & 是 & 登录名，4--16 位，全库唯一\\
-\texttt{password} & 请求体 & 字符串 & 是 & 8--20 位，至少包含字母和数字\\
+\texttt{password} & 请求体 & 字符串 & 是 & 8--20 位，必须同时包含大写字母、小写字母与数字\\
 \texttt{nickname} & 请求体 & 字符串 & 否 & 2--12 字，缺省取登录名\\
 \midrule
 \texttt{token} & 返回 & 字符串 & — & 注册成功后直接登录的会话令牌\\
@@ -223,12 +223,12 @@
 \toprule
 \texttt{username} & 请求体 & 字符串 & 否 & 仅首次补设时必填，设定后不可修改\\
 \texttt{oldPassword} & 请求体 & 字符串 & 否 & 账号已有密码时必填\\
-\texttt{newPassword} & 请求体 & 字符串 & 是 & 8--20 位，至少包含字母和数字\\
+\texttt{newPassword} & 请求体 & 字符串 & 是 & 8--20 位，必须同时包含大写字母、小写字母与数字\\
 \midrule
 \texttt{username} & 返回 & 字符串 & — & 登录名\\
 \texttt{passwordSet} & 返回 & 布尔 & — & 固定为 true\\
 \bottomrule\end{longtable}\addtocounter{table}{-1}}
-\apirule{修改成功后递增会话版本，其他设备上的令牌全部失效，当前请求返回的新令牌由客户端替换；写审计（U21）。业务码：20006 用户名已被占用、20008 原密码错误。}
+\apirule{新密码按需求规约校验 8--20 位且同时包含大写字母、小写字母与数字；修改成功后递增会话版本，该账号全部在线令牌（含当前请求）失效，客户端清除本地令牌并重新登录；写审计（U21）。业务码：20006 用户名已被占用、20008 原密码错误。}
 
 \apihead{API-AUTH-07}{绑定微信}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}auth/\allowbreak{}wechat-binding}}{用户}{需登录}{I1}{UC-01}
 {\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
@@ -238,7 +238,7 @@
 \midrule
 \texttt{wechatBound} & 返回 & 布尔 & — & 固定为 true\\
 \bottomrule\end{longtable}\addtocounter{table}{-1}}
-\apirule{目标微信已属于其他账号时拒绝，不合并账号（U21）；写审计。业务码：20005 该微信已绑定其他账号（409）、90001 微信服务暂不可用。}
+\apirule{目标微信已属于其他账号时拒绝，不合并账号（U21）；绑定成功后发布可信收件人更新事件，由 notify 更新收件人映射（X02a）；写审计。业务码：20005 该微信已绑定其他账号（409）、90001 微信服务暂不可用。}
 
 \apihead{API-AUTH-08}{解绑微信}{DELETE}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}auth/\allowbreak{}wechat-binding}}{用户}{需登录}{I1}{UC-01}
 {\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
@@ -248,14 +248,14 @@
 \midrule
 \texttt{wechatBound} & 返回 & 布尔 & — & 固定为 false\\
 \bottomrule\end{longtable}\addtocounter{table}{-1}}
-\apirule{账号未设置密码时不允许解绑，避免失去全部登录方式；解绑同时清空订阅授权次数；写审计。业务码：20007 请先设置登录密码。}
+\apirule{账号未设置密码时不允许解绑，避免失去全部登录方式；解绑成功后发布可信收件人更新事件（X02a），由 notify 清空该账号的订阅授权次数；写审计。业务码：20007 请先设置登录密码。}
 
 \apihead{API-AUTH-09}{管理员登录}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}auth/\allowbreak{}login}}{游客（工作台）}{匿名}{I1}{UC-03、UC-12}
 {\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
 \toprule
 \texttt{username} & 请求体 & 字符串 & 是 & 管理员登录名\\
-\texttt{password} & 请求体 & 字符串 & 是 & 管理员密码\\
+\texttt{password} & 请求体 & 字符串 & 是 & 管理员密码，登录规则同 API-AUTH-01（只校验长度）\\
 \midrule
 \texttt{token} & 返回 & 字符串 & — & 会话令牌\\
 \texttt{userId} & 返回 & 整数 & — & 管理员编号\\
@@ -408,7 +408,7 @@
 \texttt{fridge\allowbreak{}Default\allowbreak{}Days} & 请求体 & 整数 & 否 & 1--365\\
 \texttt{freezer\allowbreak{}Default\allowbreak{}Days} & 请求体 & 整数 & 否 & 1--365\\
 \texttt{ambient\allowbreak{}Default\allowbreak{}Days} & 请求体 & 整数 & 否 & 1--365；为空时常温入库须手填过期日期\\
-\texttt{baseUnit} & 请求体 & 枚举 & 否 & 食材必填，取 11 个单位之一\\
+\texttt{baseUnit} & 请求体 & 枚举 & 否 & 食材必填，取 12 个单位之一\\
 \texttt{daily\allowbreak{}Rate\allowbreak{}Per\allowbreak{}Person} & 请求体 & 十进制 & 否 & $\ge 0$，按基本单位计\\
 \midrule
 \texttt{dictId} & 返回 & 整数 & — & 新字典项编号\\
@@ -524,7 +524,7 @@
 \texttt{name} & 请求体 & 字符串 & 是 & 1--20 字\\
 \texttt{category} & 请求体 & 枚举 & 是 & 食材 10 类之一\\
 \texttt{quantity} & 请求体 & 十进制 & 是 & 大于 0\\
-\texttt{unit} & 请求体 & 枚举 & 是 & 11 个单位之一\\
+\texttt{unit} & 请求体 & 枚举 & 是 & 12 个单位之一\\
 \texttt{price} & 请求体 & 十进制 & 否 & 批次总价，缺省 0.00，可事后补录\\
 \texttt{storageZone} & 请求体 & 枚举 & 是 & 存放分区\\
 \texttt{purchaseDate} & 请求体 & 日期 & 是 & 不晚于今天\\
@@ -843,7 +843,7 @@
 \toprule
 \texttt{foodIds} & 请求体 & 数组 & 否 & 所选在库食材，不限个数；为空时用全部有效库存\\
 \texttt{maxMinutes} & 请求体 & 整数 & 否 & 最长烹饪时长\\
-\texttt{page}\,/\allowbreak\,\texttt{size} & 请求体 & 整数 & 否 & 分页参数，见 3.1.1 节\\
+\texttt{page}\,/\allowbreak\,\texttt{size} & 查询 & 整数 & 否 & 分页参数，见 3.1.1 节\\
 \midrule
 \texttt{matchMode} & 返回 & 枚举 & — & \codename{ALL} 菜谱含全部所选 / \codename{PARTIAL} 按命中数降序\\
 \texttt{list[]} & 返回 & 数组 & — & 推荐菜谱，元素字段如下；另返回总条数 \codename{total}\\
@@ -916,7 +916,7 @@
 \toprule
 \texttt{title} & 请求体 & 字符串 & 是 & 2--30 字\\
 \texttt{tags} & 请求体 & 数组 & 否 & 分类标签，如快手菜、汤羹（与品类无关，U25）\\
-\texttt{servings} & 请求体 & 整数 & 是 & 基准份数 1--10，缺省 2\\
+\texttt{servings} & 请求体 & 整数 & 否 & 基准份数 1--10，缺省 2\\
 \texttt{cookTimeMinutes} & 请求体 & 整数 & 否 & 预计烹饪分钟数\\
 \texttt{ingredients[]} & 请求体 & 数组 & 是 & 配料，至少 1 项主料，元素字段如下\\
 \hspace*{0.9em}\texttt{name} & 请求体 & 字符串 & 是 & 配料名称\\
@@ -1386,7 +1386,7 @@
 \texttt{recipeId} & 请求体 & 整数 & 否 & 修改被驳回的投稿时填写\\
 \texttt{title} & 请求体 & 字符串 & 是 & 2--30 字\\
 \texttt{tags} & 请求体 & 数组 & 否 & 分类标签，如快手菜、汤羹（与品类无关，U25）\\
-\texttt{servings} & 请求体 & 整数 & 是 & 基准份数 1--10，缺省 2\\
+\texttt{servings} & 请求体 & 整数 & 否 & 基准份数 1--10，缺省 2\\
 \texttt{cookTimeMinutes} & 请求体 & 整数 & 否 & 预计烹饪分钟数\\
 \texttt{ingredients[]} & 请求体 & 数组 & 是 & 配料，至少 1 项主料，元素字段如下\\
 \hspace*{0.9em}\texttt{name} & 请求体 & 字符串 & 是 & 配料名称\\
@@ -1433,11 +1433,17 @@
 \texttt{list[]} & 返回 & 数组 & — & 投稿，元素字段如下；另返回总条数 \codename{total}\\
 \hspace*{0.9em}\texttt{recipeId}\,/\allowbreak\,\texttt{title} & 返回 & 整数/字符串 & — & 编号与菜名\\
 \hspace*{0.9em}\texttt{authorId} & 返回 & 整数 & — & 作者编号\\
-\hspace*{0.9em}\texttt{imageCount}\,/\allowbreak\,\texttt{ingredientCount} & 返回 & 整数 & — & 配图与配料数\\
+\hspace*{0.9em}\texttt{auditStatus} & 返回 & 枚举 & — & 审核状态\\
+\hspace*{0.9em}\texttt{tags} & 返回 & 数组 & — & 分类标签\\
+\hspace*{0.9em}\texttt{servings}\,/\allowbreak\,\texttt{cookTimeMinutes} & 返回 & 整数 & — & 基准份数与烹饪时长\\
+\hspace*{0.9em}\texttt{ingredients[]} & 返回 & 数组 & — & 配料：名称、用量、单位、是否主料\\
+\hspace*{0.9em}\texttt{steps} & 返回 & 数组 & — & 分步做法\\
+\hspace*{0.9em}\texttt{imageUrls} & 返回 & 数组 & — & 配图临时访问地址\\
+\hspace*{0.9em}\texttt{rejectReason} & 返回 & 字符串 & — & 驳回原因，未驳回为空\\
 \hspace*{0.9em}\texttt{version} & 返回 & 整数 & — & 版本号\\
 \hspace*{0.9em}\texttt{submittedAt} & 返回 & 时间点 & — & 提交时间\\
 \bottomrule\end{longtable}\addtocounter{table}{-1}}
-\apirule{详情复用 API-RCP-02 的字段（管理员可查看未发布内容）。}
+\apirule{列表直接返回审核所需的完整内容（含配料、步骤与配图地址），内容管理员无须再调用小程序端菜谱详情，避免管理工作台访问只接受普通用户的 \codename{/api/v1/} 入口；默认只查待审核投稿，可按审核状态筛选查看已发布与已驳回记录。}
 
 \apihead{API-COMM-08}{审核投稿}{PUT}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}community/\allowbreak{}posts/\allowbreak{}\{recipeId\}/\allowbreak{}audit}}{内容管理员}{需登录}{I2}{UC-12}
 {\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
@@ -1546,7 +1552,7 @@
 
 \subsection{子系统间调用}\label{sec:cross-calls}
 
-子系统之间只通过对方模块的公开服务接口协作，不读写对方的表；调用方向全部落在表 \ref{tab:call_dir} 允许的范围内。表 \ref{tab:cross_calls} 按调用方所在子系统列出全部跨子系统调用，“触发接口”指引起该调用的前后端接口或定时任务。服务名沿用 2.2 节设计类图，方法签名见《详细设计规约》第 4 章。
+子系统之间的直接调用只通过对方模块的公开服务接口，不读写对方的表；直接调用方向全部落在表 \ref{tab:call_dir} 允许的范围内。需要反向回写或结果通知时，调用方经 \codename{common} 发布同步事件、由订阅方处理，不构成直接依赖（U6、U24）。表 \ref{tab:cross_calls} 按调用方所在子系统列出全部跨子系统调用，“触发接口”指引起该调用的前后端接口或定时任务。服务名沿用 2.2 节设计类图，方法签名见《详细设计规约》第 4 章。
 
 {\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.1}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.75cm}>{\raggedright\arraybackslash}p{2.55cm}>{\raggedright\arraybackslash}p{2.35cm}>{\raggedright\arraybackslash}p{2.75cm}>{\raggedright\arraybackslash}p{2.45cm}>{\raggedright\arraybackslash}p{4.85cm}@{}}
@@ -1558,6 +1564,7 @@
 \multicolumn{6}{@{}l}{\textbf{\color{PrimaryBlue}用户与权限管理子系统发起}}\\
 X01 & \codename{auth} $\rightarrow$ \codename{integration} & 微信凭证换取身份 & 临时登录凭证 & OpenID & \codename{WechatGateway}，3 秒超时，失败返回 90001；API-AUTH-02、07。\\
 X02 & \codename{sysadmin} $\rightarrow$ \codename{common} & 实现参数读取端口 & 参数键 & 参数值 & \texttt{System\allowbreak{}Admin\allowbreak{}Service} 实现 \codename{ConfigReader}，全系统经该端口只读参数，读 Redis 缓存、未命中回源 MySQL（U9）。\\
+X02a & \codename{auth} $\Rightarrow$ \codename{notify} & 微信绑定状态变更事件（经 \codename{common} 同步事件） & 用户编号、绑定或解绑标志 & 无 & 绑定或解绑成功后 auth 发布可信收件人变更事件，notify 订阅后更新收件人映射并清空解绑用户的订阅授权次数；auth 不直接调用 notify（U24）；API-AUTH-07、08。\\
 \midrule
 \multicolumn{6}{@{}l}{\textbf{\color{PrimaryBlue}冰箱库存与临期预警子系统发起}}\\
 X03 & \codename{inventory} $\rightarrow$ \codename{profile} & 查询居家人数 & 用户编号 & 居家人数 & 入库预估现算 $T_{\text{est}}$，流水记录人数快照；API-INV-03、06。\\
