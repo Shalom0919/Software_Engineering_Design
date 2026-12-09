@@ -212,7 +212,7 @@
 
 \subsection{消费损耗分析与社区子系统}
 
-\designfig{figures/classes_9.png}{消费损耗分析与社区子系统实现类协作}{fig:classes9}
+\designfig{figures/classes_9.png}{消费损耗分析与社区子系统实现类协作（含 common 文件上传）}{fig:classes9}
 
 \subsubsection{ledger：LedgerService}
 
@@ -266,7 +266,7 @@
 
 \method{void handle(Actor admin, HandleTicketCommand cmd)}{校验工单版本；核实时调用 recipe 下架，更新工单和 notify 站内结果在同一数据库事务提交。}
 
-\subsection{横切与基础设施}
+\Needspace{12\baselineskip}\subsection{横切与基础设施}
 
 \subsubsection{notify：NotificationService}
 

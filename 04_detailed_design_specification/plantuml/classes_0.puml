@@ -3,6 +3,7 @@
 left to right direction
 package auth as p_auth {
 class AuthController
+class AdminAuthController
 interface AuthService {
 + login(cmd): SessionView
 }
@@ -11,6 +12,7 @@ interface AccountMapper
 class AccountRow
 AccountMapper ..> AccountRow
 AuthController --> AuthService
+AdminAuthController --> AuthService
 AuthServiceImpl ..|> AuthService
 AuthServiceImpl --> AccountMapper
 }

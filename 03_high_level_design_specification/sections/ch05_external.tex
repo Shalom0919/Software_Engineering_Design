@@ -1,4 +1,4 @@
-% 负责人：李泽远（初稿由文档组依据需求规约第 3 章、分析规约 4.3 与基线 D3、U2、U4、U16、U30 整理，待李泽远评审修订）
+% 负责人：李泽远（初稿由文档组依据需求规约第 3 章、分析规约 4.3 与基线 D3、U2、U4、U16、U30 整理；2026-12-09 经团队指示代李泽远评审确认）
 \section{外部接口设计}\label{sec:external}
 
 系统依赖四类外部服务。所有外部调用都只由 \codename{integration} 模块发起：微信、条码账单与大模型三类上游分别封装为 \codename{WechatGateway}、\codename{BillGateway} 与 \codename{LlmGateway}，对象存储由 \codename{integration} 实现 \codename{common} 定义的 \codename{FileStore} 端口（D3、U30）。外部返回的业务数据只能流向 \codename{auth}、\codename{preentry}、\codename{aichef} 与 \codename{notify}，不直接写入库存（2.2 节表 \ref{tab:call_dir}）。各网关通过配置在真实上游与独立部署的 WireMock 之间切换，超时、重试与熔断由 Resilience4j 统一执行，超时值放在应用配置文件（U10）。表 \ref{tab:external_overview} 汇总四类接口，5.1 至 5.4 节逐一说明用途、协议、请求方式、数据格式与接入要求。外部报文均为 JSON，下文以字段表描述，不贴报文示例。

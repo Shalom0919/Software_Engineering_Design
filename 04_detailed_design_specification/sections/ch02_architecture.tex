@@ -1,6 +1,6 @@
 \section{软件结构与实现约定}
 \subsection{分层与包结构}
-项目根包暂定 \codename{cn.freshchef}，下设 auth、profile、sysadmin、inventory、preentry、expiry、recipe、shopping、aichef、ledger、report、community、notify、integration、common。各业务模块内分 api、application、domain、infrastructure 四层。
+项目根包为 \codename{cn.freshchef}，下设 auth、profile、sysadmin、inventory、preentry、expiry、recipe、shopping、aichef、ledger、report、community、notify、integration、common。各业务模块内分 api、application、domain、infrastructure 四层。
 
 Controller 执行身份提取、参数校验与统一响应转换；ServiceImpl 编排业务并定义事务；领域对象与规则类执行状态和计算规则；Mapper 只访问本模块拥有的表。模块间依赖 api 下的服务接口和不可变 DTO，禁止引用对方 Mapper。integration 实现微信、账单、大模型与文件存储端口，Mock 与真实实现按配置装配。
 \designfig{figures/layers.png}{模块内部依赖与外部适配器}{fig:layers}

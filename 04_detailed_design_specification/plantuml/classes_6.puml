@@ -3,6 +3,7 @@
 left to right direction
 package recipe as p_recipe {
 class RecipeController
+class AdminRecipeController
 interface RecipeService {
 + match(userId, query): List<MatchView>
 }
@@ -11,6 +12,7 @@ interface RecipeMapper
 class Recipe
 RecipeMapper ..> Recipe
 RecipeController --> RecipeService
+AdminRecipeController --> RecipeService
 RecipeServiceImpl ..|> RecipeService
 RecipeServiceImpl --> RecipeMapper
 }

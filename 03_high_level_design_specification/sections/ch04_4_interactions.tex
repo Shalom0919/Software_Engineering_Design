@@ -13,7 +13,7 @@
 \subsubsection{关键弹窗与交互反馈清单}
 系统全部核心业务弹窗、异常提示及与第 3、7 章的对应关系见表 \ref{tab:popups}。
 
-\begin{center}
+\begingroup
 \footnotesize
 \renewcommand{\arraystretch}{1.18}
 \begin{longtable}{|p{2.4cm}|p{2.3cm}|p{7.5cm}|p{2.6cm}|}
@@ -51,4 +51,4 @@ AI 额度用完与 8 s 超时降级提示 & \codename{mp07} 剩余额度为 0 �
 通用错误与账号异常反馈 & 任意页面接口返回 400 / 401 / 403 / 409 / 500 / 503 & 按第 7.1 节统一展示中文友好提示（如会话失效跳 \codename{mp01}、账号被封禁立即清本地令牌并提示联系管理员、服务异常提示稍后重试），严禁暴露堆栈、SQL 或内部字段名。 & D6、7.1 错误码 \\
 \hline
 \end{longtable}
-\end{center}
+\endgroup

@@ -29,6 +29,7 @@ ReportServiceImpl --> MonthlyReportMapper
 }
 package community as p_community {
 class CommunityController
+class AdminCommunityController
 interface CommunityService {
 + handle(actor, cmd): void
 }
@@ -37,10 +38,23 @@ interface ReportTicketMapper
 class ReportTicket
 ReportTicketMapper ..> ReportTicket
 CommunityController --> CommunityService
+AdminCommunityController --> CommunityService
 CommunityServiceImpl ..|> CommunityService
 CommunityServiceImpl --> ReportTicketMapper
+}
+package common as p_common {
+class FileController
+interface CommonServices {
++ upload(actor, cmd): FileView
+}
+class CommonServicesImpl
+interface FileStore
+FileController --> CommonServices
+CommonServicesImpl ..|> CommonServices
+CommonServicesImpl --> FileStore
 }
 ReportServiceImpl --> LedgerService
 p_ledger -[hidden]down-> p_report
 p_report -[hidden]down-> p_community
+p_community -[hidden]down-> p_common
 @enduml
