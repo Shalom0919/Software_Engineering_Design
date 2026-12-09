@@ -19,12 +19,12 @@ alt 条码 / 支付账单 / 生鲜订单 / 小票识别
   Ext --> Pre : 原始商品明细与总额（可选）
 else 采购清单一键转入（U6）
   Client -> Shop : API-SHOP-06 一键转入冰箱
-  Shop -> Pre : createBatchFromShopping(SHOPPING_LIST, items)
+  Shop -> Pre : fromShopping(SHOPPING_LIST, items)
 end
 
 Pre -> Pre : 第一层防幻觉：过滤缺名/负额/乱码/优惠找零行，记 filtered_count
 Pre -> Pre : 第二层防幻觉：有总额来源校验明细偏差 >5% 则置 total_warning
-Pre -> Dict : matchDictItems(rawNames)（请求内完成分类，不落待校验态 U18）
+Pre -> Dict : match(rawNames)（请求内完成分类，不落待校验态 U18）
 Dict --> Pre : 返回 itemType、category、默认分区与保质期
 Pre -> Pre : 第三层防幻觉：置信度 <0.85 或未命中字典置 REVIEW，其余置 PENDING
 Pre -> Pre : 持久化 pre_entry_batch 与 pre_entry_item（不写 food_item）
@@ -35,7 +35,7 @@ Client -> Pre : POST /api/v1/preentry/batches/{id}/confirm (contentRevision, tot
 Pre -> Pre : 锁批次行；校验幂等（已确认直返结果）、修订号、无 REVIEW 项且总额已核对
 loop 遍历未删除的 PENDING 条目（单事务内）
   alt item_type == FOOD（食材）
-    Pre -> Inv : acceptConfirmedFood(item)
+    Pre -> Inv : acceptConfirmed(item)
     Inv -> Inv : 写 food_item（含 pre_entry_item_id 唯一防重）并当场算状态
     Inv -> Ledger : recordExpense(FOOD, foodId, preEntryItemId, amount)
     Pre -> Pre : 置条目为 CONFIRMED_FOOD

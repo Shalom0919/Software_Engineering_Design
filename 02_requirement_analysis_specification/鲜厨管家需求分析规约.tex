@@ -484,7 +484,7 @@ Iteration 1 聚焦居家食材与消费损耗核心闭环，完整标准 UML 2.5
   \item \textbf{新增 \texttt{ReportTicket}（社区违规举报工单类）}\\
   \textbf{属性}：\texttt{ticketId}（工单编号）；\texttt{reporterId}（举报人编号）；\texttt{reason}（违规举报类别与描述）；\texttt{ticketStatus}（工单状态：待处理 / 已核实下架 / 举报不实关闭）；\texttt{handleNote}（管理员处理说明，下架时强制 $\ge 5$ 字）。\\
   \textbf{方法}：\texttt{submitReport()}（普通用户提交违规/虚假菜谱举报）；\texttt{handleTakedown()}（内容管理员核实违规并联动将目标菜谱置为 \texttt{已下架}）；\texttt{dismissReport()}（判定举报不实并关闭工单，原菜谱维持发布）。\\
-  \textbf{关系}：与 \texttt{ContentAdmin} 为 \texttt{0..*:1} 关联（审核处置工单，含并发乐观锁校验），与 \texttt{Recipe} 为 \texttt{0..*:1} 关联（指向被举报菜谱）。
+  \textbf{关系}：与 \texttt{ContentAdmin} 为 \texttt{0..*:1} 关联（审核处置工单，含并发乐观锁校验），与 \texttt{Recipe} 为 \texttt{0..*:1} 关联（指向被举报菜谱）；\texttt{reporterId} 以属性引用举报人 \texttt{RegisteredUser}，图中不另画线。
 
   \item \textbf{既有 5 个分析类的平滑演进扩展}：
   \begin{itemize}[leftmargin=1.4em, itemsep=2.5pt]
@@ -505,7 +505,7 @@ Iteration 1 聚焦居家食材与消费损耗核心闭环，完整标准 UML 2.5
 \paragraph{一、核心实体生命周期状态图（5 张）}
 区别于将“增删改查菜单项”误作状态的常见误区，本文档严格选取系统中具备真实多阶段状态流转与明确守护条件（Guard）的 5 个核心业务实体构建 UML 状态机图：
 
-\textbf{（1）\texttt{FoodItem}（冰箱食材）生命周期动态状态图}：完整覆盖冷藏室、冷冻室与常温区全分区食材。入库后进入 \texttt{正常使用}，每日由定时扫描任务触发 \texttt{FoodItem.transitStatus()}，根据剩余天数 $D$ 与对应分区可配置阈值 $(T_{\text{near}}, T_{\text{urgent}})$ 自动推进至 \texttt{接近临期}、\texttt{临期} 及 \texttt{超期 $N$ 天}（超期后每日自循环执行 $N_{\text{over}}\!+\!+$）；用户在任意在库状态点击核销或抛弃后迁入终态 \texttt{已消耗} 或 \texttt{已丢弃}，立即终止后续提醒。
+\textbf{（1）\texttt{FoodItem}（冰箱食材）生命周期动态状态图}：完整覆盖冷藏室、冷冻室与常温区全分区食材。入库后进入 \texttt{正常使用}，每日由定时扫描任务触发 \texttt{FoodItem.transitStatus()}，根据剩余天数 $D$ 与对应分区可配置阈值 $(T_{\text{near}}, T_{\text{urgent}})$ 自动推进至 \texttt{接近临期}、\texttt{临期} 及 \texttt{超期 $N$ 天}（超期后每日自循环执行 $N_{\text{over}}\!+\!+$）；用户在任意在库状态点击核销或抛弃后迁入终态 \texttt{已消耗} 或 \texttt{已丢弃}，立即终止后续提醒（图中超期仅画出迁往 \texttt{已丢弃} 的常见路径，超期食材仍可核销为 \texttt{已消耗}，同需求规约 UC-04）。
 \fullfig{figures/state_fooditem.png}{FoodItem（冰箱食材）全分区动态生命周期状态图}{0.95}{0.32}
 
 \textbf{（2）\texttt{PreEntryItem}（预录入条目）防幻觉校验与分流状态图}：刻画支付账单同步及 Iteration 2 小票大模型识别条目的隔离流转。未通过三层防幻觉校验（置信度 $<0.85$、总额偏差 $>5\%$ 或未命中标准字典）的条目先迁入 \texttt{待人工复核（标黄）}，经用户修正后进入 \texttt{待用户确认}，最终按商品属性分流至 \texttt{已入冰箱 + 记食品账}、\texttt{剔除冰箱·仅记日用账} 或 \texttt{已删除} 三类终态。

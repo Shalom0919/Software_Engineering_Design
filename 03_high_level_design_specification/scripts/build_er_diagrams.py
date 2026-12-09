@@ -275,7 +275,7 @@ def build_overview() -> tuple[str, int, int]:
         '<g id="bus_legend">'
         '  <rect x="36" y="1048" width="1608" height="24" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>'
         '  <text x="50" y="1064" font-size="11.5" fill="#1E3A8A">'
-        '    说明：（1）为保持拓扑清晰，各业务表经 user_id 与 user_account 的 1:0..* 强隔离归属、以及经 dict_id 与 food_dict_item 的 0..1:0..* 词典关联已通过卡片内 FK 徽章显式标注，详图见图 6-2 与图 6-3；'
+        '    说明：（1）为保持拓扑清晰，各业务表经 user_id 与 user_account 的 1:0..* 强隔离归属、以及经 dict_id 与 food_dict_item 的 0..1:0..* 词典关联已通过卡片内 FK 徽章显式标注，详图见图 33 与图 34；'
         '    （2）虚线表示跨子系统事件/批次松耦合关联（U6 采购转入）。'
         '  </text>'
         '</g>'

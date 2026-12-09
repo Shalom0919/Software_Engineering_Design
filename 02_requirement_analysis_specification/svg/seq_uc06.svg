@@ -65,8 +65,8 @@
 <text x="85" y="284" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.5" font-weight="600" fill="#334155">当日存在临期/超期食材的触达策略</text>
 <rect x="35.0" y="289.5" width="122.8" height="13.5" rx="2" fill="#ffffff" fill-opacity="0.92"/>
 <text x="38" y="300" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" font-weight="600" fill="#475569">[用户已授权微信订阅消息]</text>
-<rect x="35.0" y="358.5" width="184.9" height="13.5" rx="2" fill="#ffffff" fill-opacity="0.92"/>
-<text x="38" y="369" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" font-weight="600" fill="#475569">[未授权微信订阅或存在超期N天待清理项]</text>
+<rect x="35.0" y="358.5" width="208.1" height="13.5" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="38" y="369" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" font-weight="600" fill="#475569">[未授权微信订阅（超期待清理项仅站内展示）]</text>
 <path d="M 85 68 L 114 68 L 114 84 L 85 84" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
 <rect x="117.0" y="68.5" width="156.4" height="14" rx="2" fill="#ffffff" fill-opacity="0.92"/>
 <text x="120" y="79" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">每日09:00定时触发(含漏跑补偿)</text>
