@@ -1,14 +1,5 @@
 package cn.freshchef.notify.api;
 
-import lombok.Getter;
-import lombok.Setter;
-
-/**
- * 输出/内部对象。
- *
- * <p>TODO（notify 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
- */
-@Getter
-@Setter
-public class ResultMessage {
+/** 站内结果通知写入命令（按 userId + businessKey 去重）。 */
+public record ResultMessage(Long userId, String businessKey, String title, String content) {
 }
