@@ -85,3 +85,28 @@ Content-Type: application/json
 ### API-INV-09 撤销最近一次核销（仅当日该批最近一条流水）
 POST {{base}}/api/v1/inventory/logs/1/revoke
 Authorization: Bearer {{userToken}}
+
+### ==================== notify（需 USER） ====================
+
+### API-NTF-01 站内通知列表
+GET {{base}}/api/v1/notify/notifications?unreadOnly=false&page=1&size=20
+Authorization: Bearer {{userToken}}
+
+### API-NTF-02 标记通知已读
+PUT {{base}}/api/v1/notify/notifications/1/read
+Authorization: Bearer {{userToken}}
+
+### API-NTF-03 查询订阅授权次数
+GET {{base}}/api/v1/notify/subscriptions
+Authorization: Bearer {{userToken}}
+
+### API-NTF-04 登记订阅授权（需先绑定微信，未绑定返回 60001）
+POST {{base}}/api/v1/notify/subscriptions
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "requestId": "grant-20261211-001",
+  "templateId": "EXPIRY_REMINDER",
+  "accepted": true
+}

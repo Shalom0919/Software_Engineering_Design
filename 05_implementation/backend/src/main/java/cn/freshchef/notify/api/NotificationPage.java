@@ -1,14 +1,11 @@
 package cn.freshchef.notify.api;
 
-import lombok.Getter;
-import lombok.Setter;
+import java.time.LocalDateTime;
+import java.util.List;
 
-/**
- * 输出/内部对象。
- *
- * <p>TODO（notify 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
- */
-@Getter
-@Setter
-public class NotificationPage {
+/** 站内通知分页与未读数视图（API-NTF-01）。 */
+public record NotificationPage(List<Item> list, long total, long unreadCount) {
+
+    public record Item(Long id, String title, String content, boolean read, LocalDateTime createdAt) {
+    }
 }
