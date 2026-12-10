@@ -1,15 +1,32 @@
 package cn.freshchef.sysadmin.application;
 
+import cn.freshchef.auth.api.AccountStateCommand;
 import cn.freshchef.common.api.ApiResponse;
-import cn.freshchef.common.api.NotImplementedYetException;
+import cn.freshchef.common.api.AuditQuery;
+import cn.freshchef.common.api.AuditView;
+import cn.freshchef.common.api.ConfigReader;
+import cn.freshchef.common.api.ConfigSnapshot;
+import cn.freshchef.common.api.Page;
+import cn.freshchef.common.domain.AccountStatus;
 import cn.freshchef.common.domain.Role;
+import cn.freshchef.common.web.ActorContext;
 import cn.freshchef.common.web.RequireRoles;
+import cn.freshchef.sysadmin.api.AccountPage;
+import cn.freshchef.sysadmin.api.AccountQuery;
+import cn.freshchef.sysadmin.api.ConfigCommand;
+import cn.freshchef.sysadmin.api.DictionaryCommand;
+import cn.freshchef.sysadmin.api.DictionaryQuery;
+import cn.freshchef.sysadmin.api.DictionaryView;
+import cn.freshchef.sysadmin.api.FoodDictItemView;
 import cn.freshchef.sysadmin.api.SystemAdminService;
+import jakarta.validation.Valid;
+import java.util.Map;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -17,121 +34,83 @@ import org.springframework.web.bind.annotation.RestController;
  * 只做身份提取、参数校验与响应包装，业务在 SystemAdminService 中完成（详细设计 5.1、5.2）。
  */
 @RestController
+@RequireRoles({Role.SYSTEM_ADMIN})
 public class SystemAdminController {
 
     private final SystemAdminService service;
+    private final ConfigReader configReader;
 
-    public SystemAdminController(SystemAdminService service) {
+    public SystemAdminController(SystemAdminService service, ConfigReader configReader) {
         this.service = service;
+        this.configReader = configReader;
     }
 
-    /**
-     * API-SYS-01 账号列表（系统管理员 · I1 · UC-03）。
-     * 请求/返回字段、业务规则与错误码见概要设计 3.1.3 节对应接口。
-     */
+    /** API-SYS-01 账号列表。 */
     @GetMapping("/api/v1/admin/sysadmin/accounts")
-    @RequireRoles({Role.SYSTEM_ADMIN})
-    public ApiResponse<Object> listAccounts() {
-        // TODO：查询参数，调用服务并包装 ApiResponse.ok(...)；Actor 用 ActorContext.require() 获取。
-        throw new NotImplementedYetException("API-SYS-01 账号列表");
+    public ApiResponse<AccountPage> listAccounts(@Valid AccountQuery query) {
+        return ApiResponse.ok(service.listAccounts(ActorContext.require(), query));
     }
 
-    /**
-     * API-SYS-02 封禁或解封账号（系统管理员 · I1 · UC-03）。
-     * 请求/返回字段、业务规则与错误码见概要设计 3.1.3 节对应接口。
-     */
+    /** API-SYS-02 封禁或解封账号。 */
     @PutMapping("/api/v1/admin/sysadmin/accounts/{userId}/status")
-    @RequireRoles({Role.SYSTEM_ADMIN})
-    public ApiResponse<Object> changeAccountStatus(@PathVariable Long userId) {
-        // TODO：请求体 @Valid @RequestBody，调用服务并包装 ApiResponse.ok(...)；Actor 用 ActorContext.require() 获取。
-        throw new NotImplementedYetException("API-SYS-02 封禁或解封账号");
+    public ApiResponse<Map<String, Object>> changeAccountStatus(@PathVariable Long userId,
+                                                               @Valid @RequestBody AccountStateCommand cmd) {
+        cmd.setUserId(userId);
+        service.changeAccount(ActorContext.require(), cmd);
+        AccountStatus status = "BAN".equals(cmd.getAction()) ? AccountStatus.BANNED : AccountStatus.NORMAL;
+        return ApiResponse.ok(Map.of("userId", userId, "accountStatus", status));
     }
 
-    /**
-     * API-SYS-03 查询系统参数（系统管理员 · I1 · UC-03）。
-     * 请求/返回字段、业务规则与错误码见概要设计 3.1.3 节对应接口。
-     */
+    /** API-SYS-03 查询系统参数：读 MySQL 中的生效值。 */
     @GetMapping("/api/v1/admin/sysadmin/configs")
-    @RequireRoles({Role.SYSTEM_ADMIN})
-    public ApiResponse<Object> listConfigs() {
-        // TODO：查询参数，调用服务并包装 ApiResponse.ok(...)；Actor 用 ActorContext.require() 获取。
-        throw new NotImplementedYetException("API-SYS-03 查询系统参数");
+    public ApiResponse<ConfigSnapshot> listConfigs() {
+        return ApiResponse.ok(configReader.readConfig());
     }
 
-    /**
-     * API-SYS-04 修改系统参数（系统管理员 · I1～I2 · UC-03）。
-     * 请求/返回字段、业务规则与错误码见概要设计 3.1.3 节对应接口。
-     */
+    /** API-SYS-04 修改系统参数。 */
     @PutMapping("/api/v1/admin/sysadmin/configs")
-    @RequireRoles({Role.SYSTEM_ADMIN})
-    public ApiResponse<Object> updateConfigs() {
-        // TODO：请求体 @Valid @RequestBody，调用服务并包装 ApiResponse.ok(...)；Actor 用 ActorContext.require() 获取。
-        throw new NotImplementedYetException("API-SYS-04 修改系统参数");
+    public ApiResponse<ConfigSnapshot> updateConfigs(@Valid @RequestBody ConfigCommand cmd) {
+        return ApiResponse.ok(service.updateConfig(ActorContext.require(), cmd));
     }
 
-    /**
-     * API-SYS-05 恢复默认参数（系统管理员 · I1 · UC-03）。
-     * 请求/返回字段、业务规则与错误码见概要设计 3.1.3 节对应接口。
-     */
+    /** API-SYS-05 恢复默认参数。 */
     @PostMapping("/api/v1/admin/sysadmin/configs/reset")
-    @RequireRoles({Role.SYSTEM_ADMIN})
-    public ApiResponse<Object> resetConfigs() {
-        // TODO：请求体 @Valid @RequestBody，调用服务并包装 ApiResponse.ok(...)；Actor 用 ActorContext.require() 获取。
-        throw new NotImplementedYetException("API-SYS-05 恢复默认参数");
+    public ApiResponse<ConfigSnapshot> resetConfigs() {
+        service.resetConfig(ActorContext.require());
+        return ApiResponse.ok(configReader.readConfig());
     }
 
-    /**
-     * API-SYS-06 字典项列表（系统管理员 · I1 · UC-03）。
-     * 请求/返回字段、业务规则与错误码见概要设计 3.1.3 节对应接口。
-     */
+    /** API-SYS-06 字典项列表。 */
     @GetMapping("/api/v1/admin/sysadmin/dict-items")
-    @RequireRoles({Role.SYSTEM_ADMIN})
-    public ApiResponse<Object> listDictItems() {
-        // TODO：查询参数，调用服务并包装 ApiResponse.ok(...)；Actor 用 ActorContext.require() 获取。
-        throw new NotImplementedYetException("API-SYS-06 字典项列表");
+    public ApiResponse<Page<DictionaryView>> listDictItems(@Valid DictionaryQuery query) {
+        return ApiResponse.ok(service.listDictionary(ActorContext.require(), query));
     }
 
-    /**
-     * API-SYS-07 新增字典项（系统管理员 · I1 · UC-03）。
-     * 请求/返回字段、业务规则与错误码见概要设计 3.1.3 节对应接口。
-     */
+    /** API-SYS-07 新增字典项。 */
     @PostMapping("/api/v1/admin/sysadmin/dict-items")
-    @RequireRoles({Role.SYSTEM_ADMIN})
-    public ApiResponse<Object> createDictItem() {
-        // TODO：请求体 @Valid @RequestBody，调用服务并包装 ApiResponse.ok(...)；Actor 用 ActorContext.require() 获取。
-        throw new NotImplementedYetException("API-SYS-07 新增字典项");
+    public ApiResponse<FoodDictItemView> createDictItem(@Valid @RequestBody DictionaryCommand cmd) {
+        cmd.setDictId(null);
+        return ApiResponse.ok(service.saveDictionary(ActorContext.require(), cmd));
     }
 
-    /**
-     * API-SYS-08 修改字典项（系统管理员 · I1 · UC-03）。
-     * 请求/返回字段、业务规则与错误码见概要设计 3.1.3 节对应接口。
-     */
+    /** API-SYS-08 修改字典项。 */
     @PutMapping("/api/v1/admin/sysadmin/dict-items/{dictId}")
-    @RequireRoles({Role.SYSTEM_ADMIN})
-    public ApiResponse<Object> updateDictItem(@PathVariable Long dictId) {
-        // TODO：请求体 @Valid @RequestBody，调用服务并包装 ApiResponse.ok(...)；Actor 用 ActorContext.require() 获取。
-        throw new NotImplementedYetException("API-SYS-08 修改字典项");
+    public ApiResponse<FoodDictItemView> updateDictItem(@PathVariable Long dictId,
+                                                        @Valid @RequestBody DictionaryCommand cmd) {
+        cmd.setDictId(dictId);
+        return ApiResponse.ok(service.saveDictionary(ActorContext.require(), cmd));
     }
 
-    /**
-     * API-SYS-09 删除字典项（系统管理员 · I1 · UC-03）。
-     * 请求/返回字段、业务规则与错误码见概要设计 3.1.3 节对应接口。
-     */
+    /** API-SYS-09 删除字典项（逻辑删除）。 */
     @DeleteMapping("/api/v1/admin/sysadmin/dict-items/{dictId}")
-    @RequireRoles({Role.SYSTEM_ADMIN})
-    public ApiResponse<Object> deleteDictItem(@PathVariable Long dictId) {
-        // TODO：查询参数，调用服务并包装 ApiResponse.ok(...)；Actor 用 ActorContext.require() 获取。
-        throw new NotImplementedYetException("API-SYS-09 删除字典项");
+    public ApiResponse<Void> deleteDictItem(@PathVariable Long dictId) {
+        service.deleteDictionary(ActorContext.require(), dictId);
+        return ApiResponse.ok();
     }
 
-    /**
-     * API-SYS-10 审计日志查询（系统管理员 · I1 · UC-03）。
-     * 请求/返回字段、业务规则与错误码见概要设计 3.1.3 节对应接口。
-     */
+    /** API-SYS-10 审计日志查询（只读）。 */
     @GetMapping("/api/v1/admin/sysadmin/audit-logs")
-    @RequireRoles({Role.SYSTEM_ADMIN})
-    public ApiResponse<Object> queryAuditLogs() {
-        // TODO：查询参数，调用服务并包装 ApiResponse.ok(...)；Actor 用 ActorContext.require() 获取。
-        throw new NotImplementedYetException("API-SYS-10 审计日志查询");
+    public ApiResponse<Page<AuditView>> queryAuditLogs(@Valid AuditQuery query) {
+        return ApiResponse.ok(service.queryAudit(ActorContext.require(), query));
     }
 }
