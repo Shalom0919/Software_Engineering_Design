@@ -1,10 +1,11 @@
 package cn.freshchef.expiry.application;
 
 import cn.freshchef.common.api.ApiResponse;
-import cn.freshchef.common.api.NotImplementedYetException;
 import cn.freshchef.common.domain.Role;
+import cn.freshchef.common.web.ActorContext;
 import cn.freshchef.common.web.RequireRoles;
 import cn.freshchef.expiry.api.ExpiryService;
+import cn.freshchef.expiry.api.ExpirySummary;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -21,14 +22,10 @@ public class ExpiryController {
         this.service = service;
     }
 
-    /**
-     * API-EXP-01 临期预警汇总（用户 · I1 · UC-06）。
-     * 请求/返回字段、业务规则与错误码见概要设计 3.1.4 节对应接口。
-     */
+    /** API-EXP-01 临期预警汇总（用户 · I1 · UC-06）。 */
     @GetMapping("/api/v1/expiry/summary")
     @RequireRoles({Role.USER})
-    public ApiResponse<Object> summary() {
-        // TODO：查询参数，调用服务并包装 ApiResponse.ok(...)；Actor 用 ActorContext.require() 获取。
-        throw new NotImplementedYetException("API-EXP-01 临期预警汇总");
+    public ApiResponse<ExpirySummary> summary() {
+        return ApiResponse.ok(service.summarize(ActorContext.require()));
     }
 }

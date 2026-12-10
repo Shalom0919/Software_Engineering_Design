@@ -110,3 +110,9 @@ Content-Type: application/json
   "templateId": "EXPIRY_REMINDER",
   "accepted": true
 }
+
+### ==================== expiry（需 USER） ====================
+
+### API-EXP-01 临期预警汇总（黄/红/灰分组及当天未读临期提醒标记）
+GET {{base}}/api/v1/expiry/summary
+Authorization: Bearer {{userToken}}
