@@ -1,14 +1,15 @@
 package cn.freshchef.common.api;
 
-import lombok.Getter;
-import lombok.Setter;
-
 /**
- * 输入命令。
+ * 审计追加命令（详细设计 6.10）。前后值传可序列化为 JSON 的对象，调用方不要放密码、令牌与 OpenID。
  *
- * <p>TODO（common 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
+ * @param operatorId  操作人；匿名登录失败时为 null
+ * @param action      动作编码，如 LOGIN_PWD、CONFIG_UPDATE
+ * @param target      操作对象标识，如 user:12、config
+ * @param beforeValue 变更前内容，可空
+ * @param afterValue  变更后内容，可空
+ * @param success     结果：true 记 SUCCESS，false 记 FAIL
  */
-@Getter
-@Setter
-public class AuditCommand {
+public record AuditCommand(Long operatorId, String action, String target,
+                           Object beforeValue, Object afterValue, boolean success) {
 }

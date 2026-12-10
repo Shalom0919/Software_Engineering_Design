@@ -10,8 +10,8 @@ import cn.freshchef.common.api.Page;
  */
 public interface ProfileService {
 
-    /** 注册事务内建立唯一偏好记录，默认提醒 09:00。 */
-    void initialize(Long userId);
+    /** 注册或微信首次建号事务内建立唯一偏好记录，默认 2 人、提醒 09:00。 */
+    void initialize(Long userId, String nickname);
 
     /** 返回偏好快照，不返回账号凭据。 */
     ProfileView getOwned(Long userId);
@@ -22,6 +22,9 @@ public interface ProfileService {
     /** 只改居家人数，供首页与清单步进器使用（API-PROF-03）。 */
     Integer changeHousehold(Actor actor, Integer size);
 
-    /** 提供提醒候选用户和提醒时间；已通知筛选由 notify 提供查询，expiry 编排。 */
+    /**
+     * 提供提醒候选用户和提醒时间；已通知筛选由 notify 提供查询，expiry 编排。
+     * 返回提醒时间不晚于 time、userId 大于 cursor 的用户，按 userId 升序每页 500 个；cursor 首次传 null。
+     */
     Page<ReminderTarget> findDue(LocalDate day, LocalTime time, Long cursor);
 }

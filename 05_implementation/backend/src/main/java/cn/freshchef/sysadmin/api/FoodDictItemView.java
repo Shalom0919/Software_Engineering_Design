@@ -1,14 +1,5 @@
 package cn.freshchef.sysadmin.api;
 
-import lombok.Getter;
-import lombok.Setter;
-
-/**
- * 输出/内部对象。
- *
- * <p>TODO（sysadmin 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
- */
-@Getter
-@Setter
-public class FoodDictItemView {
+/** 新增或修改字典项的结果（API-SYS-07、08）。 */
+public record FoodDictItemView(Long dictId) {
 }

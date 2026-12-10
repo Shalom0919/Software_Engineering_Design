@@ -1,6 +1,8 @@
 package cn.freshchef.sysadmin.api;
 
 import java.util.List;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import lombok.Getter;
 import lombok.Setter;
@@ -14,12 +16,14 @@ public class ConfigCommand {
 
     /** 整批校验后提交，每项 configKey、configValue。 */
     @NotEmpty
-    private List<ConfigItem> items;
+    private List<@Valid ConfigItem> items;
 
     @Getter
     @Setter
     public static class ConfigItem {
+        @NotBlank
         private String configKey;
+        @NotBlank
         private String configValue;
     }
 }

@@ -1,14 +1,11 @@
 package cn.freshchef.common.api;
 
-import lombok.Getter;
-import lombok.Setter;
-
 /**
- * 输出/内部对象。
+ * 已通过魔数与大小校验的上传内容。对象键由 common 生成：{@code <用途小写>/<userId>/<随机串>.<扩展名>}。
  *
- * <p>TODO（common 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
+ * @param objectKey   写入的对象键
+ * @param contentType image/jpeg 或 image/png
+ * @param content     文件内容（不超过 5 MB）
  */
-@Getter
-@Setter
-public class UploadSource {
+public record UploadSource(String objectKey, String contentType, byte[] content) {
 }

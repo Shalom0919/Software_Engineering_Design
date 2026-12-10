@@ -5,6 +5,9 @@ package cn.freshchef.common.api;
  */
 public interface FileStore {
 
-    /** 实现 common.FileStore；只处理已通过校验的上传流。 */
+    /** 只处理已通过校验的上传流；按 source 给定的对象键写入，返回对象键与临时访问地址。 */
     ObjectKey put(UploadSource source);
+
+    /** 删除对象，不存在视为成功（J4 使用）。 */
+    void delete(String objectKey);
 }

@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
 public class ProfileServiceImpl implements ProfileService {
 
     @Override
-    public void initialize(Long userId) {
+    public void initialize(Long userId, String nickname) {
         throw new NotImplementedYetException("ProfileService.initialize");
     }
 

@@ -1,14 +1,12 @@
 package cn.freshchef.common.api;
 
-import lombok.Getter;
-import lombok.Setter;
+import java.time.LocalDate;
 
 /**
- * 输入命令。
+ * 开始一次定时任务运行。
  *
- * <p>TODO（common 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
+ * @param jobKey       任务编码 J1～J4
+ * @param businessDate 逻辑业务日（J3 记每月 1 日）
  */
-@Getter
-@Setter
-public class JobCommand {
+public record JobCommand(String jobKey, LocalDate businessDate) {
 }

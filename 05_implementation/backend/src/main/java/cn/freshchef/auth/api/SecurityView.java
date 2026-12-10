@@ -1,14 +1,5 @@
 package cn.freshchef.auth.api;
 
-import lombok.Getter;
-import lombok.Setter;
-
-/**
- * 输出/内部对象。
- *
- * <p>TODO（auth 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
- */
-@Getter
-@Setter
-public class SecurityView {
+/** 账号安全状态（API-AUTH-05）；不含密码哈希与 OpenID。 */
+public record SecurityView(String username, boolean passwordSet, boolean wechatBound) {
 }

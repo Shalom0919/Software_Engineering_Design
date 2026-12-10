@@ -1,14 +1,25 @@
 package cn.freshchef.auth.api;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
-/**
- * 输入命令。
- *
- * <p>TODO（auth 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
- */
+/** 封禁或解封账号（API-SYS-02）；userId 取自路径。 */
 @Getter
 @Setter
 public class AccountStateCommand {
+
+    private Long userId;
+
+    /** BAN 封禁 / UNBAN 解封。 */
+    @NotBlank
+    @Pattern(regexp = "BAN|UNBAN")
+    private String action;
+
+    /** 处理原因，不少于 5 字。 */
+    @NotBlank
+    @Size(min = 5, max = 200)
+    private String reason;
 }

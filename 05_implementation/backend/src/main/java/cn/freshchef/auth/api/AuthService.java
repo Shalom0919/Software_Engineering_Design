@@ -1,6 +1,10 @@
 package cn.freshchef.auth.api;
 
 import cn.freshchef.common.api.Actor;
+import cn.freshchef.common.api.Page;
+import cn.freshchef.common.api.PageQuery;
+import cn.freshchef.common.domain.AccountStatus;
+import cn.freshchef.common.domain.Role;
 
 /**
  * auth 模块对外服务（详细设计第 4 章）。其他模块只能依赖本接口与 api 包内的 DTO。
@@ -33,4 +37,7 @@ public interface AuthService {
 
     /** 未设密码时拒绝（20007）；清空 open_id 并通知 notify 清零订阅次数，写审计（API-AUTH-08）。 */
     void unbindWechat(Actor actor);
+
+    /** 供 sysadmin 只读分页查询账号凭证与风控字段，不含哈希与 OpenID（API-SYS-01）；条件为空表示不限。 */
+    Page<AccountSummary> listAccounts(String keyword, Role role, AccountStatus status, PageQuery page);
 }

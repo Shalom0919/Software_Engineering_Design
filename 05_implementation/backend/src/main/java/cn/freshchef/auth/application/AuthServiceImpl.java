@@ -7,7 +7,12 @@ import cn.freshchef.auth.api.LoginCommand;
 import cn.freshchef.auth.api.RegisterCommand;
 import cn.freshchef.auth.api.SecurityView;
 import cn.freshchef.auth.api.SessionView;
+import cn.freshchef.auth.api.AccountSummary;
 import cn.freshchef.common.api.Actor;
+import cn.freshchef.common.api.Page;
+import cn.freshchef.common.api.PageQuery;
+import cn.freshchef.common.domain.AccountStatus;
+import cn.freshchef.common.domain.Role;
 import cn.freshchef.common.api.NotImplementedYetException;
 import org.springframework.stereotype.Service;
 
@@ -58,5 +63,10 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public void unbindWechat(Actor actor) {
         throw new NotImplementedYetException("AuthService.unbindWechat");
+    }
+
+    @Override
+    public Page<AccountSummary> listAccounts(String keyword, Role role, AccountStatus status, PageQuery page) {
+        throw new NotImplementedYetException("AuthService.listAccounts");
     }
 }

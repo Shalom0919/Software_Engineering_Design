@@ -1,14 +1,8 @@
 package cn.freshchef.sysadmin.api;
 
-import lombok.Getter;
-import lombok.Setter;
+import cn.freshchef.auth.api.AccountSummary;
+import java.util.List;
 
-/**
- * 输出/内部对象。
- *
- * <p>TODO（sysadmin 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
- */
-@Getter
-@Setter
-public class AccountPage {
+/** 账号列表（API-SYS-01）：分页结果，附当前临时锁定数与封禁数。 */
+public record AccountPage(List<AccountSummary> list, long total, long lockedCount, long bannedCount) {
 }

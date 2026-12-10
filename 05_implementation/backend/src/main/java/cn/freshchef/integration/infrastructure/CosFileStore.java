@@ -14,4 +14,9 @@ public class CosFileStore implements FileStore {
     public ObjectKey put(UploadSource source) {
         throw new NotImplementedYetException("FileStore.put");
     }
+
+    @Override
+    public void delete(String objectKey) {
+        throw new NotImplementedYetException("FileStore.delete");
+    }
 }

@@ -1,5 +1,6 @@
 package cn.freshchef.auth.api;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -22,4 +23,8 @@ public class LoginCommand {
     @NotBlank
     @Size(min = 8, max = 20)
     private String password;
+
+    /** 由控制器按入口设置（API-AUTH-09 为 true），不从请求体读取：小程序入口只签发 USER，工作台入口只签发管理员。 */
+    @JsonIgnore
+    private boolean adminEntry;
 }

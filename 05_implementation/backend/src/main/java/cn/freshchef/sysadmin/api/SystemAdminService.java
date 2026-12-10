@@ -3,6 +3,8 @@ package cn.freshchef.sysadmin.api;
 import java.util.Optional;
 import cn.freshchef.auth.api.AccountStateCommand;
 import cn.freshchef.common.api.Actor;
+import cn.freshchef.common.api.AuditQuery;
+import cn.freshchef.common.api.AuditView;
 import cn.freshchef.common.api.ConfigSnapshot;
 import cn.freshchef.common.api.Page;
 
