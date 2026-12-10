@@ -11,3 +11,77 @@ Authorization: Bearer {{userToken}}
 ### API-LEDG-02 账单明细（按月份、支出大类、品类筛选与分页）
 GET {{base}}/api/v1/ledger/expenses?month=2026-12&expenseType=FOOD&category=VEGETABLE&page=1&size=20
 Authorization: Bearer {{userToken}}
+
+### ==================== inventory（需 USER） ====================
+
+### API-INV-01 库存列表（缺省返回四种非终态，按紧急度与过期日排序）
+GET {{base}}/api/v1/inventory/foods?storageZone=FRIDGE&status=OVERDUE,URGENT,NEAR,NORMAL&page=1&size=20
+Authorization: Bearer {{userToken}}
+
+### API-INV-02 库存概览
+GET {{base}}/api/v1/inventory/overview
+Authorization: Bearer {{userToken}}
+
+### API-INV-03 入库预估
+GET {{base}}/api/v1/inventory/foods/estimate?name=番茄&quantity=500&unit=g
+Authorization: Bearer {{userToken}}
+
+### API-INV-04 手动入库
+POST {{base}}/api/v1/inventory/foods
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "name": "番茄",
+  "category": "VEGETABLE",
+  "quantity": "1",
+  "unit": "斤",
+  "price": "12.50",
+  "storageZone": "FRIDGE",
+  "purchaseDate": "2026-12-10",
+  "expireDate": "2026-12-15"
+}
+
+### API-INV-05 修改食材信息（补录金额、改分区或改过期日）
+PUT {{base}}/api/v1/inventory/foods/1
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "price": "15.00",
+  "expireDate": "2026-12-16"
+}
+
+### API-INV-06 消耗扣减
+POST {{base}}/api/v1/inventory/foods/1/consume
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "operationId": "consume-20261210-001",
+  "quantity": "200",
+  "unit": "g"
+}
+
+### API-INV-07 过期丢弃（不传 quantity 时丢弃全部余量）
+POST {{base}}/api/v1/inventory/foods/1/discard
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "operationId": "discard-20261210-001"
+}
+
+### API-INV-08 更新调料余量（仅 SEASONING：FULL / HALF / LOW / EMPTY）
+PUT {{base}}/api/v1/inventory/foods/2/remaining-level
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "operationId": "level-20261210-001",
+  "level": "HALF"
+}
+
+### API-INV-09 撤销最近一次核销（仅当日该批最近一条流水）
+POST {{base}}/api/v1/inventory/logs/1/revoke
+Authorization: Bearer {{userToken}}

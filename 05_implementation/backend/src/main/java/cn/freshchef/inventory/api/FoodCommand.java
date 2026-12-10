@@ -1,14 +1,45 @@
 package cn.freshchef.inventory.api;
 
+import cn.freshchef.common.domain.Category;
+import cn.freshchef.common.domain.StorageZone;
+import cn.freshchef.common.domain.Unit;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import lombok.Getter;
 import lombok.Setter;
 
-/**
- * 输入命令。
- *
- * <p>TODO（inventory 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
- */
+/** 手动入库命令（API-INV-04，详细设计 5.3）。 */
 @Getter
 @Setter
 public class FoodCommand {
+
+    @NotBlank
+    @Size(min = 1, max = 20)
+    private String name;
+
+    @NotNull
+    private Category category;
+
+    @NotNull
+    @DecimalMin(value = "0", inclusive = false)
+    private BigDecimal quantity;
+
+    @NotNull
+    private Unit unit;
+
+    @DecimalMin(value = "0")
+    private BigDecimal price;
+
+    @NotNull
+    private StorageZone storageZone;
+
+    @NotNull
+    private LocalDate purchaseDate;
+
+    @NotNull
+    private LocalDate expireDate;
 }

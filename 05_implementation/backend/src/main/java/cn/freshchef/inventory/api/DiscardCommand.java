@@ -1,14 +1,26 @@
 package cn.freshchef.inventory.api;
 
+import cn.freshchef.common.domain.Unit;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import lombok.Getter;
 import lombok.Setter;
 
-/**
- * 输入命令。
- *
- * <p>TODO（inventory 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
- */
+/** 过期丢弃命令（API-INV-07）。 */
 @Getter
 @Setter
 public class DiscardCommand {
+
+    private Long foodId;
+
+    @NotBlank
+    @Size(max = 64)
+    private String operationId;
+
+    @DecimalMin(value = "0", inclusive = false)
+    private BigDecimal quantity;
+
+    private Unit unit;
 }

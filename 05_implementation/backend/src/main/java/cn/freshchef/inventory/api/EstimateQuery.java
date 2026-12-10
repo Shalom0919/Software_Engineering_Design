@@ -1,14 +1,30 @@
 package cn.freshchef.inventory.api;
 
+import cn.freshchef.common.domain.StorageZone;
+import cn.freshchef.common.domain.Unit;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import lombok.Getter;
 import lombok.Setter;
 
-/**
- * 查询条件。
- *
- * <p>TODO（inventory 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
- */
+/** 入库预估查询条件（API-INV-03）。 */
 @Getter
 @Setter
 public class EstimateQuery {
+
+    @NotBlank
+    @Size(max = 64)
+    private String name;
+
+    private StorageZone storageZone;
+
+    @DecimalMin(value = "0", inclusive = false)
+    private BigDecimal quantity;
+
+    private Unit unit;
+
+    private LocalDate purchaseDate;
 }

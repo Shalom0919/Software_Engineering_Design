@@ -1,27 +1,28 @@
 package cn.freshchef.inventory.api;
 
-import java.math.BigDecimal;
 import cn.freshchef.common.domain.Unit;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import lombok.Getter;
 import lombok.Setter;
 
-/**
- * 输入命令（字段与校验见详细设计 5.3 关键命令与返回对象；完整字段见概要设计 3.1 节对应接口）。
- */
+/** 消耗扣减命令（API-INV-06，详细设计 5.3）。 */
 @Getter
 @Setter
 public class ConsumeCommand {
 
-    /** 操作幂等键，绑定请求摘要，禁止换载荷重放。 */
+    private Long foodId;
+
     @NotBlank
     @Size(max = 64)
     private String operationId;
 
+    @DecimalMin(value = "0", inclusive = false)
     private BigDecimal quantity;
+
     private Unit unit;
 
-    /** true 表示全部用完。 */
     private Boolean useAll;
 }
