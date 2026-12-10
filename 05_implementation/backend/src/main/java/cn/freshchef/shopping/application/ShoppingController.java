@@ -3,13 +3,23 @@ package cn.freshchef.shopping.application;
 import cn.freshchef.common.api.ApiResponse;
 import cn.freshchef.common.api.NotImplementedYetException;
 import cn.freshchef.common.domain.Role;
+import cn.freshchef.common.web.ActorContext;
 import cn.freshchef.common.web.RequireRoles;
+import cn.freshchef.shopping.api.CheckedSyncCommand;
+import cn.freshchef.shopping.api.ShoppingCommand;
 import cn.freshchef.shopping.api.ShoppingService;
+import cn.freshchef.shopping.api.ShoppingUpdateCommand;
+import cn.freshchef.shopping.api.ShoppingView;
+import cn.freshchef.shopping.api.SyncResult;
+import jakarta.validation.Valid;
+import java.util.List;
+import java.util.Map;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -17,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
  * 只做身份提取、参数校验与响应包装，业务在 ShoppingService 中完成（详细设计 5.1、5.2）。
  */
 @RestController
+@RequireRoles({Role.USER})
 public class ShoppingController {
 
     private final ShoppingService service;
@@ -27,100 +38,71 @@ public class ShoppingController {
 
     /**
      * API-SHOP-01 查询采购清单（用户 · I1 · UC-08）。
-     * 请求/返回字段、业务规则与错误码见概要设计 3.1.5 节对应接口。
+     * 依赖 inventory/report 跨模块 DTO，待成员 B、D 补全后实现。
      */
     @GetMapping("/api/v1/shopping/items")
-    @RequireRoles({Role.USER})
     public ApiResponse<Object> listItems() {
-        // TODO：查询参数，调用服务并包装 ApiResponse.ok(...)；Actor 用 ActorContext.require() 获取。
         throw new NotImplementedYetException("API-SHOP-01 查询采购清单");
     }
 
-    /**
-     * API-SHOP-02 手动添加清单项（用户 · I1 · UC-08）。
-     * 请求/返回字段、业务规则与错误码见概要设计 3.1.5 节对应接口。
-     */
+    /** API-SHOP-02 手动添加清单项。 */
     @PostMapping("/api/v1/shopping/items")
-    @RequireRoles({Role.USER})
-    public ApiResponse<Object> addManual() {
-        // TODO：请求体 @Valid @RequestBody，调用服务并包装 ApiResponse.ok(...)；Actor 用 ActorContext.require() 获取。
-        throw new NotImplementedYetException("API-SHOP-02 手动添加清单项");
+    public ApiResponse<ShoppingView> addManual(@Valid @RequestBody ShoppingCommand cmd) {
+        return ApiResponse.ok(service.saveManual(ActorContext.require(), cmd));
     }
 
     /**
      * API-SHOP-03 按菜谱加入清单（用户 · I1 · UC-07、UC-08）。
-     * 请求/返回字段、业务规则与错误码见概要设计 3.1.5 节对应接口。
+     * 依赖 inventory 的 FoodSnapshot 字段，待成员 B 补全后实现。
      */
     @PostMapping("/api/v1/shopping/items/from-recipes")
-    @RequireRoles({Role.USER})
     public ApiResponse<Object> addFromRecipes() {
-        // TODO：请求体 @Valid @RequestBody，调用服务并包装 ApiResponse.ok(...)；Actor 用 ActorContext.require() 获取。
         throw new NotImplementedYetException("API-SHOP-03 按菜谱加入清单");
     }
 
-    /**
-     * API-SHOP-04 从 AI 方案导入缺料（用户 · I2 · UC-08、UC-09）。
-     * 请求/返回字段、业务规则与错误码见概要设计 3.1.5 节对应接口。
-     */
+    /** API-SHOP-04 从 AI 方案导入缺料（Iteration 2，本阶段保持 501 占位）。 */
     @PostMapping("/api/v1/shopping/items/from-ai")
-    @RequireRoles({Role.USER})
     public ApiResponse<Object> addFromAi() {
-        // TODO：请求体 @Valid @RequestBody，调用服务并包装 ApiResponse.ok(...)；Actor 用 ActorContext.require() 获取。
         throw new NotImplementedYetException("API-SHOP-04 从 AI 方案导入缺料");
     }
 
-    /**
-     * API-SHOP-05 修改清单项（用户 · I1 · UC-08）。
-     * 请求/返回字段、业务规则与错误码见概要设计 3.1.5 节对应接口。
-     */
+    /** API-SHOP-05 修改清单项。 */
     @PutMapping("/api/v1/shopping/items/{itemId}")
-    @RequireRoles({Role.USER})
-    public ApiResponse<Object> updateItem(@PathVariable Long itemId) {
-        // TODO：请求体 @Valid @RequestBody，调用服务并包装 ApiResponse.ok(...)；Actor 用 ActorContext.require() 获取。
-        throw new NotImplementedYetException("API-SHOP-05 修改清单项");
+    public ApiResponse<ShoppingView> updateItem(@PathVariable Long itemId,
+                                                @Valid @RequestBody ShoppingUpdateCommand cmd) {
+        cmd.setItemId(itemId);
+        cmd.setRemove(false);
+        return ApiResponse.ok(service.updateItem(ActorContext.require(), cmd));
     }
 
     /**
      * API-SHOP-06 一键转入冰箱（用户 · I1 · UC-08、UC-05）。
-     * 请求/返回字段、业务规则与错误码见概要设计 3.1.5 节对应接口。
+     * 依赖 preentry 的 ShoppingBatchCommand / BatchView 字段，待成员 D 补全后实现。
      */
     @PostMapping("/api/v1/shopping/transfer")
-    @RequireRoles({Role.USER})
     public ApiResponse<Object> transfer() {
-        // TODO：请求体 @Valid @RequestBody，调用服务并包装 ApiResponse.ok(...)；Actor 用 ActorContext.require() 获取。
         throw new NotImplementedYetException("API-SHOP-06 一键转入冰箱");
     }
 
-    /**
-     * API-SHOP-07 删除清单项（用户 · I1 · UC-08）。
-     * 请求/返回字段、业务规则与错误码见概要设计 3.1.5 节对应接口。
-     */
+    /** API-SHOP-07 删除清单项（置 REMOVED 并清理菜谱贡献）。 */
     @DeleteMapping("/api/v1/shopping/items/{itemId}")
-    @RequireRoles({Role.USER})
-    public ApiResponse<Object> deleteItem(@PathVariable Long itemId) {
-        // TODO：查询参数，调用服务并包装 ApiResponse.ok(...)；Actor 用 ActorContext.require() 获取。
-        throw new NotImplementedYetException("API-SHOP-07 删除清单项");
+    public ApiResponse<Void> deleteItem(@PathVariable Long itemId) {
+        ShoppingUpdateCommand cmd = new ShoppingUpdateCommand();
+        cmd.setItemId(itemId);
+        cmd.setRemove(true);
+        service.updateItem(ActorContext.require(), cmd);
+        return ApiResponse.ok();
     }
 
-    /**
-     * API-SHOP-08 弱网勾选同步（用户 · I1 · UC-08）。
-     * 请求/返回字段、业务规则与错误码见概要设计 3.1.5 节对应接口。
-     */
+    /** API-SHOP-08 弱网勾选同步。 */
     @PostMapping("/api/v1/shopping/items/sync-checked")
-    @RequireRoles({Role.USER})
-    public ApiResponse<Object> syncChecked() {
-        // TODO：请求体 @Valid @RequestBody，调用服务并包装 ApiResponse.ok(...)；Actor 用 ActorContext.require() 获取。
-        throw new NotImplementedYetException("API-SHOP-08 弱网勾选同步");
+    public ApiResponse<SyncResult> syncChecked(@Valid @RequestBody CheckedSyncCommand cmd) {
+        return ApiResponse.ok(service.syncChecked(ActorContext.require(), cmd));
     }
 
-    /**
-     * API-SHOP-09 取消计划菜谱（用户 · I1 · UC-08）。
-     * 请求/返回字段、业务规则与错误码见概要设计 3.1.5 节对应接口。
-     */
+    /** API-SHOP-09 取消计划菜谱。 */
     @DeleteMapping("/api/v1/shopping/recipes/{recipeId}")
-    @RequireRoles({Role.USER})
-    public ApiResponse<Object> cancelRecipe(@PathVariable Long recipeId) {
-        // TODO：查询参数，调用服务并包装 ApiResponse.ok(...)；Actor 用 ActorContext.require() 获取。
-        throw new NotImplementedYetException("API-SHOP-09 取消计划菜谱");
+    public ApiResponse<Map<String, List<ShoppingView>>> cancelRecipe(@PathVariable Long recipeId) {
+        return ApiResponse.ok(Map.of("items", service.removeRecipe(ActorContext.require(), recipeId)));
     }
 }

@@ -1,14 +1,25 @@
 package cn.freshchef.shopping.api;
 
+import cn.freshchef.common.domain.ShoppingSource;
+import cn.freshchef.common.domain.ShoppingStatus;
+import cn.freshchef.common.domain.Unit;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import java.math.BigDecimal;
 import lombok.Getter;
 import lombok.Setter;
 
-/**
- * 输出/内部对象。
- *
- * <p>TODO（shopping 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
- */
+/** 采购清单项展示视图（API-SHOP-01、02、03、05、09）。 */
 @Getter
 @Setter
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class ShoppingView {
+
+    private Long itemId;
+    private String ingredientName;
+    private BigDecimal quantity;
+    private Unit unit;
+    private ShoppingStatus buyStatus;
+    private ShoppingSource source;
+    private Boolean merged;
+    private Boolean zero;
 }

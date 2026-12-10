@@ -1,14 +1,11 @@
 package cn.freshchef.shopping.api;
 
-import lombok.Getter;
-import lombok.Setter;
+import cn.freshchef.common.domain.ShoppingStatus;
+import java.util.List;
 
-/**
- * 输出/内部对象。
- *
- * <p>TODO（shopping 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
- */
-@Getter
-@Setter
-public class SyncResult {
+/** 弱网勾选同步结果（API-SHOP-08）。 */
+public record SyncResult(List<ItemResult> results) {
+
+    public record ItemResult(Long itemId, boolean accepted, ShoppingStatus buyStatus) {
+    }
 }

@@ -1,14 +1,24 @@
 package cn.freshchef.shopping.api;
 
+import cn.freshchef.common.domain.Unit;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import lombok.Getter;
 import lombok.Setter;
 
-/**
- * 输入命令。
- *
- * <p>TODO（shopping 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
- */
+/** 手动添加采购清单项命令（API-SHOP-02）。 */
 @Getter
 @Setter
 public class ShoppingCommand {
+
+    @NotBlank
+    @Size(min = 1, max = 20)
+    private String ingredientName;
+
+    @DecimalMin("0.01")
+    private BigDecimal quantity;
+
+    private Unit unit;
 }

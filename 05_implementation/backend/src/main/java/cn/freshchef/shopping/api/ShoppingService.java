@@ -36,6 +36,6 @@ public interface ShoppingService {
     /** 同步事务监听；仅对事件中已确认来源项更新 STOCKED，验证用户与批次一致，重复事件无副作用。 */
     void onBatchConfirmed(BatchConfirmed event);
 
-    /** 按 shopping_item_recipe 贡献量回减，归零先提示用户是否移除；锁定相关清单项。 */
-    void removeRecipe(Actor actor, Long recipeId);
+    /** 按 shopping_item_recipe 贡献量回减，归零先提示用户是否移除；返回受影响的清单项。 */
+    List<ShoppingView> removeRecipe(Actor actor, Long recipeId);
 }
