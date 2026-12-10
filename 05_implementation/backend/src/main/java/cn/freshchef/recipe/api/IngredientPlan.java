@@ -1,14 +1,13 @@
 package cn.freshchef.recipe.api;
 
-import lombok.Getter;
-import lombok.Setter;
+import cn.freshchef.common.domain.Unit;
+import java.math.BigDecimal;
+import java.util.List;
 
-/**
- * 输出/内部对象。
- *
- * <p>TODO（recipe 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
- */
-@Getter
-@Setter
-public class IngredientPlan {
+/** 按目标份数缩放后的菜谱用料计划（供 shopping 与扣减预览使用）。 */
+public record IngredientPlan(Long recipeId, String title, Integer baseServings, Integer targetServings,
+                             List<Item> items) {
+
+    public record Item(Long dictId, String name, BigDecimal quantity, Unit unit, boolean mainIngredient) {
+    }
 }

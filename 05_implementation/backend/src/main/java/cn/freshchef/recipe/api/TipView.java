@@ -1,14 +1,22 @@
 package cn.freshchef.recipe.api;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.Setter;
 
-/**
- * 输出/内部对象。
- *
- * <p>TODO（recipe 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
- */
+/** 保鲜常识展示视图（API-RCP-03、04、12）。 */
 @Getter
 @Setter
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class TipView {
+
+    private Long tipId;
+    private String title;
+    private Long dictId;
+    private String dictName;
+    private String summary;
+    private String content;
+    private Boolean published;
+    private LocalDateTime updatedAt;
 }

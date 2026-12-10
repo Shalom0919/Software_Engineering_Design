@@ -1,14 +1,21 @@
 package cn.freshchef.recipe.api;
 
+import cn.freshchef.common.api.PageQuery;
 import lombok.Getter;
 import lombok.Setter;
 
-/**
- * 查询条件。
- *
- * <p>TODO（recipe 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
- */
+/** 保鲜常识查询条件（API-RCP-03、04、12）。 */
 @Getter
 @Setter
-public class TipQuery {
+public class TipQuery extends PageQuery {
+
+    /** 单条详情查询用（API-RCP-04）。 */
+    private Long tipId;
+
+    private String keyword;
+
+    private Boolean published;
+
+    /** false 为游客/用户端（只看 published=true），true 为内容管理端（API-RCP-12）。 */
+    private boolean adminView;
 }

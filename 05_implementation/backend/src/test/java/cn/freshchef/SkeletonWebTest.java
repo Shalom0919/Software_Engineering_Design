@@ -5,27 +5,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import cn.freshchef.support.WebTestBase;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * 骨架阶段的请求链路：统一响应、traceId、未登录 401、无效令牌 401、匿名接口放行、未实现接口 501。
- * 各模块实现后，这里的 501 断言会被各自的接口测试取代。
+ * 基础请求链路：统一响应、traceId、未登录 401、无效令牌 401、匿名接口放行、未知路径 404。
  */
-@SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:freshchef_web;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1",
-        "spring.datasource.username=sa",
-        "spring.datasource.password=",
-        "spring.datasource.driver-class-name=org.h2.Driver"
-})
-@AutoConfigureMockMvc
-class SkeletonWebTest {
-
-    @Autowired
-    private MockMvc mvc;
+class SkeletonWebTest extends WebTestBase {
 
     @Test
     void protectedEndpointWithoutTokenReturns401() throws Exception {
@@ -44,9 +30,10 @@ class SkeletonWebTest {
     }
 
     @Test
-    void anonymousEndpointIsReachableAndReportsNotImplemented() throws Exception {
+    void anonymousEndpointIsReachable() throws Exception {
         mvc.perform(get("/api/v1/recipe/recipes"))
-                .andExpect(status().isNotImplemented());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0));
     }
 
     @Test
