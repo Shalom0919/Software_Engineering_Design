@@ -1,0 +1,136 @@
+### 鲜厨管家 · 成员 C 已实现的 17 个接口请求示例（VS Code REST Client / IntelliJ HTTP Client 均可直接运行）
+### 管理员登录使用内容管理员种子账号 contentadmin / Admin2026（见 ../seed.sql）。
+@base = http://localhost:8080
+@userToken = 把 API-AUTH-01 或 03 返回的 token 粘到这里
+@contentAdminToken = 把 API-AUTH-09（contentadmin）返回的 token 粘到这里
+
+### ==================== recipe 公开浏览（匿名可访问） ====================
+
+### API-RCP-01 公开菜谱列表与搜索
+GET {{base}}/api/v1/recipe/recipes?keyword=番茄&tag=快手菜&featured=true&page=1&size=20
+
+### API-RCP-02 菜谱详情（游客传 servings，登录用户缺省按居家人数缩放）
+GET {{base}}/api/v1/recipe/recipes/1?servings=3
+
+### API-RCP-03 保鲜常识列表
+GET {{base}}/api/v1/recipe/tips?keyword=绿叶菜&page=1&size=20
+
+### API-RCP-04 保鲜常识详情
+GET {{base}}/api/v1/recipe/tips/1
+
+### ==================== recipe 管理端（需 CONTENT_ADMIN） ====================
+
+### API-RCP-08 管理端菜谱列表
+GET {{base}}/api/v1/admin/recipe/recipes?source=OFFICIAL&auditStatus=PUBLISHED&page=1&size=20
+Authorization: Bearer {{contentAdminToken}}
+
+### API-RCP-09 新增官方菜谱
+POST {{base}}/api/v1/admin/recipe/recipes
+Authorization: Bearer {{contentAdminToken}}
+Content-Type: application/json
+
+{
+  "title": "番茄炒蛋",
+  "tags": ["快手菜", "家常"],
+  "servings": 2,
+  "cookTimeMinutes": 15,
+  "ingredients": [
+    {"name": "番茄", "quantity": "200.00", "unit": "g", "mainIngredient": true},
+    {"name": "鸡蛋", "quantity": "3.00", "unit": "个", "mainIngredient": true},
+    {"name": "盐", "mainIngredient": false}
+  ],
+  "steps": ["番茄切块，鸡蛋打散", "先炒蛋盛出，再炒番茄出汁混合翻炒"],
+  "imageKeys": ["recipe/1/tomato_egg.jpg"],
+  "publish": true
+}
+
+### API-RCP-10 修改官方菜谱（须携带读取时的 version，冲突返回 40003）
+PUT {{base}}/api/v1/admin/recipe/recipes/1
+Authorization: Bearer {{contentAdminToken}}
+Content-Type: application/json
+
+{
+  "version": 0,
+  "title": "家常番茄炒蛋",
+  "tags": ["快手菜", "家常"],
+  "servings": 2,
+  "cookTimeMinutes": 12,
+  "ingredients": [
+    {"name": "番茄", "quantity": "250.00", "unit": "g", "mainIngredient": true},
+    {"name": "鸡蛋", "quantity": "3.00", "unit": "个", "mainIngredient": true},
+    {"name": "盐", "mainIngredient": false}
+  ],
+  "steps": ["番茄去皮切块，鸡蛋加少许盐打散", "炒蛋后与番茄翻炒均匀"],
+  "imageKeys": ["recipe/1/tomato_egg.jpg"],
+  "publish": true
+}
+
+### API-RCP-11 上下架与精选（下架时 reason 必填且不少于 5 字）
+PATCH {{base}}/api/v1/admin/recipe/recipes/1/status
+Authorization: Bearer {{contentAdminToken}}
+Content-Type: application/json
+
+{"version": 1, "auditStatus": "PUBLISHED", "featured": true}
+
+### API-RCP-12 管理端保鲜常识列表
+GET {{base}}/api/v1/admin/recipe/tips?published=true&page=1&size=20
+Authorization: Bearer {{contentAdminToken}}
+
+### API-RCP-13 新增保鲜常识
+POST {{base}}/api/v1/admin/recipe/tips
+Authorization: Bearer {{contentAdminToken}}
+Content-Type: application/json
+
+{
+  "title": "绿叶菜冷藏保鲜技巧",
+  "content": "洗净后彻底沥干水分，用厨房纸包裹装入保鲜袋放入冷藏蔬果抽屉。",
+  "dictId": 1,
+  "published": true
+}
+
+### API-RCP-14 修改保鲜常识
+PUT {{base}}/api/v1/admin/recipe/tips/1
+Authorization: Bearer {{contentAdminToken}}
+Content-Type: application/json
+
+{
+  "title": "绿叶菜冷藏保鲜技巧",
+  "content": "洗净沥干水分，厨房纸包裹后装袋冷藏，3-5 天内食用最佳。",
+  "dictId": 1,
+  "published": false
+}
+
+### API-RCP-15 删除保鲜常识（逻辑删除）
+DELETE {{base}}/api/v1/admin/recipe/tips/1
+Authorization: Bearer {{contentAdminToken}}
+
+### ==================== shopping 独立接口（需 USER） ====================
+
+### API-SHOP-02 手动添加清单项（同名且单位可换算自动合并）
+POST {{base}}/api/v1/shopping/items
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{"ingredientName": "番茄", "quantity": "500", "unit": "g"}
+
+### API-SHOP-05 修改清单项（仅允许 TO_BUY / BOUGHT 状态）
+PUT {{base}}/api/v1/shopping/items/1
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{"quantity": "800", "unit": "g"}
+
+### API-SHOP-07 删除清单项（置 REMOVED 并清理菜谱贡献）
+DELETE {{base}}/api/v1/shopping/items/1
+Authorization: Bearer {{userToken}}
+
+### API-SHOP-08 弱网勾选同步（已入库或已移除项不复活）
+POST {{base}}/api/v1/shopping/items/sync-checked
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{"changes": [{"itemId": 1, "checked": true}]}
+
+### API-SHOP-09 取消计划菜谱（按贡献量回减，归零不自动删除）
+DELETE {{base}}/api/v1/shopping/recipes/1
+Authorization: Bearer {{userToken}}
