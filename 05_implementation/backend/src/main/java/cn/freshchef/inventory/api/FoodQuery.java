@@ -1,14 +1,20 @@
 package cn.freshchef.inventory.api;
 
+import cn.freshchef.common.api.PageQuery;
+import cn.freshchef.common.domain.Category;
+import cn.freshchef.common.domain.FoodStatus;
+import cn.freshchef.common.domain.StorageZone;
+import java.util.List;
 import lombok.Getter;
 import lombok.Setter;
 
-/**
- * 查询条件。
- *
- * <p>TODO（inventory 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
- */
+/** 库存列表查询条件（API-INV-01）。 */
 @Getter
 @Setter
-public class FoodQuery {
+public class FoodQuery extends PageQuery {
+
+    private StorageZone storageZone;
+    private Category category;
+    private List<FoodStatus> statuses;
+    private String keyword;
 }

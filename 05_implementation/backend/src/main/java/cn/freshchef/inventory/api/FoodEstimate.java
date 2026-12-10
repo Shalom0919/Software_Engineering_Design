@@ -1,14 +1,16 @@
 package cn.freshchef.inventory.api;
 
-import lombok.Getter;
-import lombok.Setter;
+import cn.freshchef.common.domain.Category;
+import cn.freshchef.common.domain.StorageZone;
+import java.time.LocalDate;
 
-/**
- * 输出/内部对象。
- *
- * <p>TODO（inventory 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
- */
-@Getter
-@Setter
-public class FoodEstimate {
+/** 入库预估结果（API-INV-03）。 */
+public record FoodEstimate(
+        Long dictId,
+        Category category,
+        StorageZone storageZone,
+        LocalDate suggestedExpireDate,
+        Integer estimatedDays,
+        boolean overstock,
+        String hint) {
 }
