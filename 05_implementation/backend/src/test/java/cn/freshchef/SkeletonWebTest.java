@@ -1,7 +1,6 @@
 package cn.freshchef;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -46,9 +45,6 @@ class SkeletonWebTest {
 
     @Test
     void anonymousEndpointIsReachableAndReportsNotImplemented() throws Exception {
-        mvc.perform(post("/api/v1/auth/login"))
-                .andExpect(status().isNotImplemented())
-                .andExpect(jsonPath("$.code").value(50100));
         mvc.perform(get("/api/v1/recipe/recipes"))
                 .andExpect(status().isNotImplemented());
     }

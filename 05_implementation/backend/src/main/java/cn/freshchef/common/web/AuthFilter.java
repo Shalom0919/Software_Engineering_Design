@@ -25,6 +25,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public class AuthFilter extends OncePerRequestFilter {
 
+    /** 退出登录：令牌失效时也要返回成功，本过滤器不解析它的令牌（API-AUTH-04）。 */
+    public static final String LOGOUT_PATH = "/api/v1/auth/logout";
+
     private static final String PREFIX = "Bearer ";
 
     private final ActorResolver actorResolver;
@@ -37,7 +40,7 @@ public class AuthFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !request.getRequestURI().startsWith("/api/");
+        return !request.getRequestURI().startsWith("/api/") || request.getRequestURI().equals(LOGOUT_PATH);
     }
 
     @Override

@@ -35,6 +35,8 @@ mybatis-plus:
       logic-not-delete-value: 0
 
 freshchef:
+  # 会话令牌有效期，不滑动续期（详细设计 6.1）
+  session-ttl: 7d
   # 定时任务总开关：J1 临期迁移、J2 每分钟提醒、J3 月报归档、J4 数据清理。
   # 业务实现完成前保持关闭；部署环境通过 FRESHCHEF_JOBS_ENABLED=true 打开。
   jobs:
