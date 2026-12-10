@@ -1,0 +1,13 @@
+### 鲜厨管家 · 成员 B 已实现接口请求示例（VS Code REST Client / IntelliJ HTTP Client 均可直接运行）
+@base = http://localhost:8080
+@userToken = 把 API-AUTH-01 或 03 返回的 token 粘到这里
+
+### ==================== ledger（需 USER） ====================
+
+### API-LEDG-01 按日消费汇总
+GET {{base}}/api/v1/ledger/daily?month=2026-12
+Authorization: Bearer {{userToken}}
+
+### API-LEDG-02 账单明细（按月份、支出大类、品类筛选与分页）
+GET {{base}}/api/v1/ledger/expenses?month=2026-12&expenseType=FOOD&category=VEGETABLE&page=1&size=20
+Authorization: Bearer {{userToken}}

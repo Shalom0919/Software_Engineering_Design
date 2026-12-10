@@ -1,14 +1,24 @@
 package cn.freshchef.ledger.api;
 
+import cn.freshchef.common.api.PageQuery;
+import cn.freshchef.common.domain.Category;
+import cn.freshchef.common.domain.ItemType;
+import jakarta.validation.constraints.NotNull;
+import java.time.YearMonth;
 import lombok.Getter;
 import lombok.Setter;
 
 /**
- * 查询条件。
- *
- * <p>TODO（ledger 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
+ * 账单明细查询条件（API-LEDG-02）。
  */
 @Getter
 @Setter
-public class ExpenseQuery {
+public class ExpenseQuery extends PageQuery {
+
+    @NotNull
+    private YearMonth month;
+
+    private ItemType expenseType;
+
+    private Category category;
 }
