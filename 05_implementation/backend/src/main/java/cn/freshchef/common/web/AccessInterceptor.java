@@ -15,8 +15,8 @@ import org.springframework.web.servlet.HandlerInterceptor;
 /**
  * 接口访问控制：{@link PermitAnonymous} 直接放行；否则要求已登录且角色在 {@link RequireRoles} 允许范围内。
  *
- * <p>TODO（A）：按路径前缀补充入口校验——{@code /api/v1/admin/**} 只接受两类管理员，其余只接受 USER，
- * 不符返回 20009；敏感动作需重新读取账号状态（详细设计 5.1）。
+ * <p>入口校验由注解完成：管理端控制器都标了管理员角色，其余接口默认只接受 USER，角色不符返回 22001；
+ * 20009 只用于两个登录接口的入口与角色不符（概要设计 7.1），这里不按路径前缀另判。
  */
 @Component
 public class AccessInterceptor implements HandlerInterceptor {

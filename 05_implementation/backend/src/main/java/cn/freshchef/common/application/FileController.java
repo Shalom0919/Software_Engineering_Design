@@ -2,11 +2,17 @@ package cn.freshchef.common.application;
 
 import cn.freshchef.common.api.ApiResponse;
 import cn.freshchef.common.api.CommonServices;
-import cn.freshchef.common.api.NotImplementedYetException;
+import cn.freshchef.common.api.FileView;
+import cn.freshchef.common.api.UploadCommand;
 import cn.freshchef.common.domain.Role;
+import cn.freshchef.common.web.ActorContext;
 import cn.freshchef.common.web.RequireRoles;
+import java.io.IOException;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * FileController：承接 API-FILE-01（multipart 上传）。
@@ -25,10 +31,10 @@ public class FileController {
      * API-FILE-01 上传图片（用户/内容管理员 · I1 · UC-05、UC-11b、UC-12）。
      * 请求/返回字段、业务规则与错误码见概要设计 3.1.7 节对应接口。
      */
-    @PostMapping("/api/v1/common/files")
+    @PostMapping(value = "/api/v1/common/files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @RequireRoles({Role.USER, Role.CONTENT_ADMIN})
-    public ApiResponse<Object> upload() {
-        // TODO：请求体 @Valid @RequestBody，调用服务并包装 ApiResponse.ok(...)；Actor 用 ActorContext.require() 获取。
-        throw new NotImplementedYetException("API-FILE-01 上传图片");
+    public ApiResponse<FileView> upload(@RequestParam("file") MultipartFile file,
+                                        @RequestParam("purpose") String purpose) throws IOException {
+        return ApiResponse.ok(service.upload(ActorContext.require(), new UploadCommand(purpose, file.getBytes())));
     }
 }
