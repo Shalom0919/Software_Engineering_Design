@@ -1,14 +1,22 @@
 package cn.freshchef.ledger.api;
 
-import lombok.Getter;
-import lombok.Setter;
+import cn.freshchef.common.domain.Category;
+import cn.freshchef.common.domain.ItemType;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 
 /**
- * 输出/内部对象。
- *
- * <p>TODO（ledger 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
+ * 账单视图（LedgerService.record 返回，以及 API-LEDG-02 列表元素）。
+ * origin 取值：MANUAL（手动入库）或 PRE_ENTRY（预录入确认）。
  */
-@Getter
-@Setter
-public class ExpenseView {
+public record ExpenseView(
+        Long expenseId,
+        ItemType expenseType,
+        Category category,
+        BigDecimal amount,
+        LocalDate purchaseDate,
+        String origin) {
+
+    public static final String ORIGIN_MANUAL = "MANUAL";
+    public static final String ORIGIN_PRE_ENTRY = "PRE_ENTRY";
 }

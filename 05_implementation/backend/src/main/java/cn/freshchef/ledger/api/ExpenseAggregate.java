@@ -1,14 +1,16 @@
 package cn.freshchef.ledger.api;
 
-import lombok.Getter;
-import lombok.Setter;
+import cn.freshchef.common.domain.Category;
+import java.math.BigDecimal;
+import java.util.Map;
 
 /**
- * 输出/内部对象。
- *
- * <p>TODO（ledger 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
+ * 月度消费汇总（跨模块内部契约：供 report 实时计算月报与 J3 归档使用）。
+ * categoryAmounts 按购买日期归月汇总各品类支出（含 HOUSEHOLD）。
  */
-@Getter
-@Setter
-public class ExpenseAggregate {
+public record ExpenseAggregate(
+        BigDecimal foodCost,
+        BigDecimal nonFoodCost,
+        BigDecimal totalCost,
+        Map<Category, BigDecimal> categoryAmounts) {
 }

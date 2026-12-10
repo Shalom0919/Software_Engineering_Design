@@ -1,14 +1,25 @@
 package cn.freshchef.inventory.api;
 
-import lombok.Getter;
-import lombok.Setter;
+import cn.freshchef.common.domain.Category;
+import cn.freshchef.common.domain.StorageZone;
+import cn.freshchef.common.domain.Unit;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 
 /**
- * 输出/内部对象。
- *
- * <p>TODO（inventory 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
+ * 预录入已复核食材入库命令（跨模块内部契约：preentry 确认批次同事务调用 acceptConfirmed）。
+ * preEntryItemId 作为 food_item 唯一来源键防重复入库，并透传给 ledger 记食品账。
  */
-@Getter
-@Setter
-public class ConfirmedFood {
+public record ConfirmedFood(
+        Long userId,
+        Long preEntryItemId,
+        Long dictId,
+        String name,
+        Category category,
+        StorageZone storageZone,
+        BigDecimal quantity,
+        Unit unit,
+        BigDecimal price,
+        LocalDate purchaseDate,
+        LocalDate expireDate) {
 }
