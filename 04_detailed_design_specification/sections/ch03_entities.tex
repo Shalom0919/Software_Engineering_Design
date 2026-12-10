@@ -2,7 +2,7 @@
 
 \subsection{公共属性与类型}
 
-24 张表的持久化对象均包含 createdAt、updatedAt（LocalDateTime）；可由用户删除的数据对象按基线带 deleted（Boolean）。下表属性与概要设计 6.3 节 24 张表的字段一一对应（列名 snake\_case 映射为 camelCase），物理长度、可空、唯一约束与索引以概要设计为准，本章只补充 Java 类型与实现说明。第一版评审稿中以“建议”标记的会话版本、初始数量、幂等键、修订号与统计快照等字段已全部收编进概要设计 6.3 节。枚举代码沿用基线，不使用序号持久化；集合和快照由显式 JSON 类型处理器序列化。
+24 张表的持久化对象均包含 createdAt、updatedAt（LocalDateTime）；可由用户删除的数据对象按基线带 deleted（Boolean）。下表属性与概要设计 6.3 节 24 张表的字段一一对应（列名 snake\_case 映射为 camelCase），物理长度、可空、唯一约束与索引以概要设计为准，本章只补充 Java 类型与实现说明。第一版评审稿中以“建议”标记的初始数量、幂等键与统计快照等字段已收编进概要设计 6.3 节，会话版本与修订号等字段已按课程规模删去。枚举代码沿用基线，不使用序号持久化；集合和快照由显式 JSON 类型处理器序列化。
 
 金额入库保留两位小数；计算中使用高精度中间量，最终 HALF\_UP。数量持久化两位、人均日耗速四位；涉及份数分摊时保留更高精度并在末次扣减归集尾差。自增主键在 Java 中为 Long，按概要设计 3.1.1 节以 JSON 数字输出（取值远小于 $2^{53}-1$）。
 
@@ -19,7 +19,6 @@ userId & Long & 主键；领域三种用户共享\\
 username / passwordHash / openId & String & 账密或微信凭据可空，username/openId 至少一个存在\\
 role / accountStatus & Role / AccountStatus & 基线三角色、三账号状态\\
 failedCount / lockUntil & Integer / LocalDateTime & 连续密码错误与锁定到期\\
-sessionVersion & Long & 会话版本栅栏：封禁、改密时递增以吊销旧令牌，详见第 6 章\\
 \bottomrule\end{tabular}}
 \end{minipage}\par\vspace{5pt}
 
@@ -86,7 +85,6 @@ name / category / storageZone & String / Category / StorageZone & 用户校对�
 quantity / initialQuantity / price & BigDecimal & 当前余量、入库数量、批次总购买金额\\
 unit / expireDate / purchaseDate & Unit / LocalDate / LocalDate & 统一基本单位；购买日确定记账月份\\
 status / overdueDays & FoodStatus / Integer & 终态不再迁移；超期天数由日期差计算\\
-firstWarnedAt / firstWarnedRatio & LocalDateTime / BigDecimal & 首次进入黄/红的时点与当时剩余份数占比，写入后不改（U28）\\
 preEntryItemId & Long & 可空；唯一关联来源条目，防止重复入库\\
 \bottomrule\end{tabular}}
 \end{minipage}\par\vspace{5pt}
@@ -105,9 +103,9 @@ dictId / category & Long / Category & 冗余词条与品类快照，加速耗速
 actionType & FlowType & CONSUME / WASTE\\
 quantity / portionRatio / wasteAmount & BigDecimal & 本次基本单位数量、标准份数、冻结浪费金额\\
 usedDays / householdSize & Integer & 本次消耗区间天数与当时人数\\
-operationId / requestDigest & String & 操作幂等键与规范化请求摘要；同键异参返回 409（10003）\\
+operationId & String & 操作幂等键；同键重复提交返回原结果\\
 occurredAt & LocalDateTime & 流转发生时间，月报归属依据\\
-priceSnapshot / warnedSnapshot / expireDateSnapshot & BigDecimal / Boolean / LocalDate & 统计快照，避免后续修改污染旧流水\\
+warnedSnapshot / expireDateSnapshot & Boolean / LocalDate & 动作时是否已处于预警状态及过期日期快照，用于临期挽救率\\
 \bottomrule\end{tabular}}
 \end{minipage}\par\vspace{5pt}
 
@@ -125,7 +123,6 @@ source / sourceRef & PreEntrySource / String & 外部批次或用户导入请求
 totalAmount / filteredCount & BigDecimal / Integer & 原始总额可空；过滤行数\\
 totalWarning / totalReviewed & Boolean & 总额偏差告警与人工核对确认\\
 confirmedAt / receiptObjectKey & LocalDateTime / String & 确认时间与小票对象键均可空\\
-contentRevision & Long & 编辑修订号，修改与确认时校验（API-PRE-04～06）\\
 \bottomrule\end{tabular}}
 \end{minipage}\par\vspace{5pt}
 
@@ -205,8 +202,7 @@ title / content / published & String / String / Boolean & 内容管理员维护�
 itemId / userId / dictId & Long & 用户与标准词条\\
 ingredientName / quantity / unit & String / BigDecimal / Unit & 无法换算的单位不合并\\
 buyStatus / source & ShoppingStatus / ShoppingSource & 采购状态与来源\\
-aiRecordId / preEntryBatchId & Long & 可空；来源 AI 记录与当前转入批次\\
-syncRevision & Long & 离线勾选冲突检测；estimatedDays 只在视图计算\\
+aiRecordId / preEntryBatchId & Long & 可空；来源 AI 记录与当前转入批次；estimatedDays 只在视图计算\\
 \bottomrule\end{tabular}}
 \end{minipage}\par\vspace{5pt}
 
@@ -252,7 +248,6 @@ requestId & String & 用户内唯一的请求编号，用于保存和响应重�
 expenseId / userId / foodId / preEntryItemId & Long & foodId、preEntryItemId 可空，关联来源应唯一\\
 expenseType / category & ItemType / Category & 食品与日用双轨\\
 amount / purchaseDate & BigDecimal / LocalDate & 金额和固定记账月份\\
-sourceKey & String & 用户内唯一的业务来源键，用于幂等补建\\
 \bottomrule\end{tabular}}
 \end{minipage}\par\vspace{5pt}
 
@@ -340,7 +335,7 @@ title / content / readAt & String / String / LocalDateTime & 显示文本与可�
 \toprule
 属性 & Java 类型 & 说明\\\midrule
 id / userId / templateId / openId & Long / Long / String / String & 由可信登录绑定事件同步收件人；不得接收任意客户端 OpenID\\
-remainingCount / reservedCount & Integer & 剩余授权与预留计数，防止并发超发\\
+remainingCount & Integer & 剩余授权次数，推送成功后减 1\\
 \bottomrule\end{tabular}}
 \end{minipage}\par\vspace{5pt}
 
@@ -354,7 +349,7 @@ remainingCount / reservedCount & Integer & 剩余授权与预留计数，防止�
 \toprule
 属性 & Java 类型 & 说明\\\midrule
 id / userId / businessDate & Long / Long / LocalDate & 每日合并通知的用户与日期\\
-requestKey / result / attempts & String / PushResult / Integer & 投递标识、SUCCESS/FAILED/NO\_QUOTA、尝试数\\
+result / attempts & PushResult / Integer & SUCCESS/FAILED/NO\_QUOTA、尝试数\\
 providerCode / completedAt & String / LocalDateTime & 上游错误码与处理时间\\
 \bottomrule\end{tabular}}
 \end{minipage}\par\vspace{5pt}
@@ -384,7 +379,7 @@ result / occurredAt & String / LocalDateTime & 结果与时间；只允许追加
 \toprule
 属性 & Java 类型 & 说明\\\midrule
 id / jobKey / businessDate & Long / String / LocalDate & 任务和逻辑业务日唯一\\
-status / cursor / attempt & JobStatus / String / Integer & 任务运行状态、分页进度、重试次数\\
+status / attempt & JobStatus / Integer & 任务运行状态、执行次数\\
 startedAt / completedAt / summary & LocalDateTime / LocalDateTime / String & 执行时间与脱敏结果摘要\\
 \bottomrule\end{tabular}}
 \end{minipage}\par\vspace{5pt}
@@ -401,10 +396,10 @@ startedAt / completedAt / summary & LocalDateTime / LocalDateTime / String & 执
 \toprule
 专用查询/更新 & 用途与并发条件\\\midrule
 \endhead
-AccountMapper.lockById / lockByUsername & 登录风控和封禁对账号行加锁；用户名不存在时审计后返回统一凭据错误\\
+AccountRowMapper.\allowbreak selectByUsername & 按登录名读取账号；用户名不存在时审计后返回统一凭据错误\\
 FoodItemMapper.lockOwned / decreaseIfEnough & 按 userId 和 id 查询；扣减条件含非终态和 quantity >= 请求数量\\
-PreEntryBatchMapper.lockOwned & 确认、编辑、删除条目均先锁所属批次；使用同一锁序\\
-ShoppingItemMapper.\allowbreak updateChecked & WHERE user\_id、id、sync\_revision、可勾选状态；成功递增修订号\\
+PreEntryBatchMapper.lockOwned & 确认时锁定本人的批次行，防止同一批次被重复确认\\
+ShoppingItemMapper.\allowbreak updateChecked & WHERE user\_id、id 且状态为 TO\_BUY/BOUGHT；影响行数为 0 时返回当前状态\\
 RecipeMapper.updateAudit / ReportTicketMapper.updateHandle & WHERE id、version、原状态；影响行数为 0 代表冲突\\
 MonthlyReportMapper.\allowbreak insertArchived & UNIQUE(user\_id, report\_month)；重复归档返回既有快照\\
 AuditLogWriter.append & 写入与被审计变更共用事务；不继承可修改/删除的业务 Repository 接口\\

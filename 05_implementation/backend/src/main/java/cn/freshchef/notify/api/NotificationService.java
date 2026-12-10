@@ -11,7 +11,7 @@ public interface NotificationService {
     /** 校验授权请求关联当前用户和模板；按请求标识去重增加授权次数，真实上游仍可能拒收。 */
     void registerGrant(Actor actor, GrantCommand cmd);
 
-    /** 按用户/日期去重；预留可用授权，发微信或转站内，记录 push_log。 */
+    /** 按用户/日期去重；有授权次数则发微信，成功后次数减 1，失败或无次数转站内，记录 push_log。 */
     void notifyExpiry(ExpiryMessage cmd);
 
     /** 业务事务内写站内通知；按业务键去重，避免审核重复通知。 */

@@ -22,7 +22,7 @@ public interface AuthService {
     /** 重新验证当前会话与凭据，微信无密码账号可首次补设账密。 */
     void setCredentials(Actor actor, CredentialsCommand cmd);
 
-    /** 供 sysadmin 调用；禁止自封禁，更新状态和 sessionVersion、写审计，提交后删除 Redis 会话。 */
+    /** 供 sysadmin 调用；禁止自封禁，更新状态、写审计，提交后删除该用户全部 Redis 令牌。 */
     void changeAccountState(Actor admin, AccountStateCommand cmd);
 
     /** 删除当前会话映射与用户令牌索引；幂等返回。 */

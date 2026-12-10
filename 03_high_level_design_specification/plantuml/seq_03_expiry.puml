@@ -13,14 +13,11 @@ participant "integration\n(WechatGateway)" as Wechat
 == 定时任务 J1：每日 00:05 全分区批量状态迁移（U1） ==
 Exp -> Common : nowDate() 与 queryJobLog(J1, today)
 opt 服务重启 5 分钟内补偿检查：当日无 SUCCESS 记录
-  Exp -> Common : startOrResumeJob(J1, today)
+  Exp -> Common : beginJob(J1, today)
 end
-loop 按主键游标分页批处理非终态食材（每页独立事务）
-  Exp -> Inv : batchTransitStatus(today, cursor, pageSize)
-  Inv -> Inv : 按分区阈值重算 D 与 N_over，首入 NEAR/URGENT 写 first_warned_at
-  Inv --> Exp : 返回下一页游标与更新条数
-  Exp -> Common : updateCursor(J1, today, cursor)
-end
+Exp -> Inv : transitBatch(today)
+Inv -> Inv : 按分区批量 CASE 更新非终态食材：重算 D、状态位与 N_over
+Inv --> Exp : 返回更新条数
 Exp -> Common : finishJob(J1, today, SUCCESS)
 
 == 定时任务 J2：每分钟扫描到点用户并合并提醒（U1 / U2） ==
@@ -32,15 +29,14 @@ loop 遍历当日未提醒的到点用户
     Exp -> Ntf : dispatchDailyUrgent(userId, today, urgentList)
     Ntf -> Ntf : 查询 msg_subscription 剩余授权次数（U2）
     alt remaining_count > 0
-      Ntf -> Ntf : 原子预留 1 次授权
       loop 最多尝试 3 次（首次 3s 超时 + 5s 内重试 2 次）
         Ntf -> Wechat : sendSubscribeMessage(openId, templateId, summary)
         Wechat --> Ntf : 成功 / 拒收 / 超时失败
       end
       alt 推送成功
-        Ntf -> Ntf : 扣减 remaining_count 并写 push_log(SUCCESS)
+        Ntf -> Ntf : 扣减 1 次 remaining_count 并写 push_log(SUCCESS)
       else 拒收或重试仍失败
-        Ntf -> Ntf : 释放预留、写 push_log(FAILED) 并写站内 notification 兜底
+        Ntf -> Ntf : 不扣次数，写 push_log(FAILED) 并写站内 notification 兜底
       end
     else remaining_count == 0
       Ntf -> Ntf : 写 push_log(NO_QUOTA) 并写站内 notification（点亮首页红点）

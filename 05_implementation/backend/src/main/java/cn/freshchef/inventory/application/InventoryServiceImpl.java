@@ -85,7 +85,7 @@ public class InventoryServiceImpl implements InventoryService {
     }
 
     @Override
-    public BatchProgress transitBatch(LocalDate today, Long cursor, int size) {
+    public BatchProgress transitBatch(LocalDate today) {
         throw new NotImplementedYetException("InventoryService.transitBatch");
     }
 

@@ -139,7 +139,7 @@ Iteration 2 用多模态大模型完成两项能力：小票识别（UC-05，API
 协议与地址 & HTTPS，\codename{POST {baseUrl}/v1/chat/completions}，请求头 \codename{Authorization: Bearer {API Key}}；要求模型以 JSON 对象输出（\codename{response_format} 为 JSON），温度取低值以减少随意输出。\\
 数据格式 & 请求的 \codename{messages} 由系统提示词与用户内容组成：小票识别的用户内容为 Base64 内联图像加标准品类词表；配菜的用户内容为下表所列上下文。响应取 \codename{choices[0].message.content} 解析为 JSON，再按表 \ref{tab:llm_fields} 的结构逐字段校验。\\
 脱敏 & 只传递小票图像本身或食材名称、剩余天数、居家人数、忌口与最长时长；不传用户编号、登录名、昵称、手机号与 OpenID（2.4 节）。图像以 Base64 内联传输，不向外部暴露 COS 地址。\\
-额度 & 小票识别、AI 配菜与“换一批”共用 \codename{llmDailyLimit}（默认每人每天 10 次）：调用前在 Redis 原子预占 1 次；成功后确认消耗；超时、输出非法或方案留存失败时退还；按东八区自然日清零（U4）。\\
+额度 & 小票识别、AI 配菜与“换一批”共用 \codename{llmDailyLimit}（默认每人每天 10 次）：调用前在 Redis 计数加 1，超过上限立即退回并拒绝；超时、输出非法或方案留存失败时退还 1 次；按东八区自然日清零（U4）。\\
 超时与非法输出 & 端到端 8 秒硬超时、不重试。以下情况视为失败：HTTP 错误或超时；内容不是合法 JSON；缺少必填字段；数量、金额、置信度越界；配菜道数不在 1--3。失败时退还额度：小票识别返回 92001 并提示改用手动或账单导入；AI 配菜降级为 API-RCP-05 本地匹配，HTTP 200 并标注 \codename{source=LOCAL}（时序 4）。\\
 结果去向 & 小票识别结果只进入预录入批次，经三层防幻觉校验和人工确认（U5）；配菜结果先写 \codename{ai_recipe_record} 再返回（U14）。\\
 \bottomrule\end{longtable}}
@@ -181,7 +181,7 @@ Iteration 2 用多模态大模型完成两项能力：小票识别（UC-05，API
 协议与方式 & HTTPS，使用 COS 官方 Java SDK：上传对象（PutObject）、生成预签名下载地址、删除对象（DeleteObject）；存储桶为私有读写，地域与桶名写入配置。\\
 对象键 & \codename{{用途}/{年}/{月}/{随机 UUID}.{jpg|png}}，用途目录为 \codename{receipt}、\codename{recipe}、\codename{audit-archive}；不含用户编号与原始文件名。\\
 接入要求 & SecretId 与 SecretKey 只放环境变量，使用仅授权本桶上传、读取与删除的子账号密钥；上传前由 \codename{common} 校验文件魔数（JPG/PNG）与单张大小（不超过 5 MB），菜谱配图总数在 API-RCP-09、API-COMM-04 保存菜谱时校验（不超过 3 张）。预签名地址有效期 10 分钟，前端过期后重新获取。\\
-超时与降级 & 上传单次 10 秒，失败返回 93001，前端保留已填内容供重试；删除时对象不存在视为成功，J4 先删对象再更新数据库，中断后按游标续跑（2.3 节）。\\
+超时与降级 & 上传单次 10 秒，失败返回 93001，前端保留已填内容供重试；删除时对象不存在视为成功，J4 先删对象再更新数据库，中断后整体重跑（2.3 节）。\\
 \bottomrule\end{longtable}}
 
 \exttable{对象存储端口字段}{tab:cos_fields}{%

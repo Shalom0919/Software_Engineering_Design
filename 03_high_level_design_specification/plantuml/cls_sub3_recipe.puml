@@ -37,7 +37,7 @@ package "shopping 模块" as p_shop {
     清单合并、双防浪费提示与批次转入
   }
   class ShoppingItem {
-    待采购条目、来源与离线修订号实体
+    待采购条目、来源与勾选状态实体
   }
   class ShoppingItemRecipe {
     采购清单项与来源菜谱贡献量关联表

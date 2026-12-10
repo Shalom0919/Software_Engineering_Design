@@ -9,10 +9,10 @@ import org.junit.jupiter.api.Test;
 class ErrorCodeTest {
 
     @Test
-    void has40BusinessCodesWithUniqueNumbers() {
-        assertThat(ErrorCode.values()).hasSize(40);
+    void has37BusinessCodesWithUniqueNumbers() {
+        assertThat(ErrorCode.values()).hasSize(37);
         assertThat(Arrays.stream(ErrorCode.values()).map(ErrorCode::getCode).collect(Collectors.toSet()))
-                .hasSize(40);
+                .hasSize(37);
     }
 
     @Test

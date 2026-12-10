@@ -22,11 +22,11 @@ public interface PreEntryService {
     /** shopping 传入来源项快照；同一确认请求幂等建立 SHOPPING_LIST 批次。 */
     BatchView fromShopping(ShoppingBatchCommand cmd);
 
-    /** 先锁批次；已确认批次不可修改，校对 REVIEW 条目后置 PENDING，递增修订号。 */
+    /** 已确认批次不可修改；校对 REVIEW 条目后置 PENDING。 */
     BatchView reviseItem(Actor actor, ReviseItemCommand cmd);
 
-    /** 条目置 DELETED 并递增修订号（API-PRE-06）。 */
-    BatchView deleteItem(Actor actor, Long batchId, Long preId, Long revision);
+    /** 条目置 DELETED，不入库也不记账（API-PRE-06）。 */
+    BatchView deleteItem(Actor actor, Long batchId, Long preId);
 
     /** 返回批次、条目与重新计算的合计告警（API-PRE-03）。 */
     BatchView getBatch(Actor actor, Long batchId);
@@ -40,7 +40,7 @@ public interface PreEntryService {
     /** 按批次确认月份列出已确认日用品（API-PRE-09）。 */
     Page<NonFoodItemView> listNonFood(Actor actor, YearMonth month, PageQuery page);
 
-    /** 锁批次、校验修订/总额/条目；食品经 inventory 入库记账、日用品经 ledger 记账；同步发布确认事件。 */
+    /** 锁批次、校验总额与条目；食品经 inventory 入库记账、日用品经 ledger 记账；同步发布确认事件。 */
     ConfirmationView confirm(Actor actor, ConfirmBatchCommand cmd);
 
     /** J4 按保留期归档已确认记录并调用 FileStore 清理原图；幂等记录每项处理结果。 */

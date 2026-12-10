@@ -24,7 +24,7 @@
   <rect x="342" y="179" width="26" height="14" rx="2" fill="#1E3A8A"/>  <text x="355" y="189" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">PK</text>
   <text x="66" y="210" font-size="11.5" fill="#475569">username / open_id</text>
   <text x="66" y="230" font-size="11.5" fill="#475569">role / account_status</text>
-  <text x="66" y="250" font-size="11.5" fill="#475569">session_version</text>
+  <text x="66" y="250" font-size="11.5" fill="#475569">failed_count / lock_until</text>
 </g>
 <g class="entity" id="tbl_user_profile">
   <rect x="56" y="286" width="320" height="110" rx="4" ry="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
@@ -94,7 +94,7 @@
   <text x="466" y="450" font-size="11.5" fill="#1E293B">pre_entry_item_id</text>
   <rect x="666" y="439" width="26" height="14" rx="2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="0.8"/>  <text x="679" y="449" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">FK</text>
   <text x="466" y="470" font-size="11.5" fill="#475569">storage_zone / status</text>
-  <text x="466" y="490" font-size="11.5" fill="#475569">first_warned_at</text>
+  <text x="466" y="490" font-size="11.5" fill="#475569">expire_date / overdue_days</text>
 </g>
 <g class="entity" id="tbl_consumption_log">
   <rect x="732" y="354" width="244" height="130" rx="4" ry="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
@@ -163,7 +163,7 @@
   <rect x="1274" y="473" width="26" height="14" rx="2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="0.8"/>  <text x="1287" y="483" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">FK</text>
   <text x="1066" y="504" font-size="11.5" fill="#1E293B">ai_record_id / pre_entry_batch_id</text>
   <rect x="1274" y="493" width="26" height="14" rx="2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="0.8"/>  <text x="1287" y="503" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">FK</text>
-  <text x="1066" y="524" font-size="11.5" fill="#475569">buy_status / sync_revision</text>
+  <text x="1066" y="524" font-size="11.5" fill="#475569">buy_status / source</text>
 </g>
 <g class="entity" id="tbl_shopping_item_recipe">
   <rect x="1356" y="408" width="268" height="110" rx="4" ry="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
@@ -186,7 +186,7 @@
   <text x="66" y="744" font-size="11.5" fill="#1E293B">user_id / food_id / pre_entry_item_id</text>
   <rect x="298" y="733" width="26" height="14" rx="2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="0.8"/>  <text x="311" y="743" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">FK</text>
   <text x="66" y="764" font-size="11.5" fill="#475569">expense_type / amount / purchase_date</text>
-  <text x="66" y="784" font-size="11.5" fill="#475569">source_key</text>
+  <text x="66" y="784" font-size="11.5" fill="#475569">category / deleted</text>
 </g>
 <g class="entity" id="tbl_monthly_report">
   <rect x="374" y="668" width="276" height="130" rx="4" ry="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
@@ -285,7 +285,7 @@
   <text x="1340.0" y="965" text-anchor="middle" font-size="11.5" font-family="Consolas,monospace" fill="#0F172A" opacity="0.88">job_run_log</text>
   <text x="1066" y="988" font-size="11.5" font-weight="700" text-decoration="underline" fill="#0F172A">id</text>
   <rect x="1590" y="977" width="26" height="14" rx="2" fill="#1E3A8A"/>  <text x="1603" y="987" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">PK</text>
-  <text x="1066" y="1008" font-size="11.5" fill="#475569">job_key / business_date / status / cursor / attempt</text>
+  <text x="1066" y="1008" font-size="11.5" fill="#475569">job_key / business_date / status / attempt</text>
 </g>
 <path d="M 216 264 L 216 286" fill="none" stroke="#334155" stroke-width="1.4" stroke-linejoin="round"/>
 <text x="200" y="277" font-size="11" font-weight="700" font-family="Consolas,monospace" fill="#0F172A">1</text>

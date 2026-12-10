@@ -14,14 +14,14 @@
 \endfirsthead
 \toprule 任务编号 & 执行周期 & 归属模块 & 核心处理内容 & 幂等与重启补偿策略（续）\\\midrule
 \endhead
-J1 临期迁移 & 每日 00:05 & \codename{expiry}（经 \codename{inventory} 写库） & 按分区阈值重算全库非终态食材的剩余天数 $D$、状态位与超期天数 $N_{\text{over}}$，首次入黄/红写 \codename{first_warned_at}。 & 按自然日差幂等计算，主键游标分页批处理；启动后 5 分钟内查 \codename{job_run_log}，当日无 \codename{SUCCESS} 则自动补跑。\\
+J1 临期迁移 & 每日 00:05 & \codename{expiry}（经 \codename{inventory} 写库） & 按分区阈值重算全库非终态食材的剩余天数 $D$、状态位与超期天数 $N_{\text{over}}$。 & 按自然日差幂等计算，按分区批量更新；启动后 5 分钟内查 \codename{job_run_log}，当日无 \codename{SUCCESS} 则自动补跑。\\
 J2 每日提醒 & 每分钟 & \codename{expiry}、\codename{notify} & 筛选 \codename{reminder_time} 已到且当日未提醒用户，重算其状态后对红色临期食材合并推送微信订阅消息或转站内。 & 以 \codename{push_log}（\codename{user_id}、\codename{business_date}）去重；筛选条件本身天然覆盖重启漏跑用户，5 分钟内补齐。\\
 J3 月报归档 & 每月 1 日 02:00 & \codename{report} & 逐用户固化上月双轨支出与双口径损耗快照至 \codename{monthly_report}，并对超标品类生成次月 0.8 减量建议。 & 按（\codename{user_id}、\codename{report_month}）唯一约束防重；启动补偿查当月 1 日记录，对未归档用户补跑。\\
-J4 数据清理 & 每日 04:00 & \codename{preentry} & 清理超出 \codename{receiptImageRetentionDays}（默认 30 天）的 COS 小票原图，并归档超出 \codename{preEntryArchiveDays} 的已确认预录入记录。 & 先删 COS 对象（对象不存在视为成功）再更新数据库记录，支持中断后按游标续跑。\\
+J4 数据清理 & 每日 04:00 & \codename{preentry} & 清理超出 \codename{receiptImageRetentionDays}（默认 30 天）的 COS 小票原图，并归档超出 \codename{preEntryArchiveDays} 的已确认预录入记录。 & 先删 COS 对象（对象不存在视为成功）再更新数据库记录，中断后整体重跑即可。\\
 数据库备份 & 每日 03:00 & 运维脚本（非应用内） & 对 MySQL 8.0 执行全量逻辑备份与校验，并将超期 \codename{audit_log} 导出至 COS 后由专用运维账号清理（U11）。 & 独立于应用进程运行，备份结果写入运维监控日志。\\
 \bottomrule\end{longtable}}
 
-补充运行约束如下：（1）入库、编辑分区或过期日期时当场重算该条食材状态，所有读接口只返回数据库中的最新持久化状态，不在查询路径动态推算；（2）J1--J4 的执行状态、分页游标与摘要统一写入 \codename{job_run_log}；（3）本期部署为单应用实例，任务调度与启动补偿通过进程内互斥防止重叠，不引入分布式任务锁（U1）。
+补充运行约束如下：（1）入库、编辑分区或过期日期时当场重算该条食材状态，所有读接口只返回数据库中的最新持久化状态，不在查询路径动态推算；（2）J1--J4 的执行状态与摘要统一写入 \codename{job_run_log}；（3）本期部署为单应用实例，任务调度与启动补偿通过进程内互斥防止重叠，不引入分布式任务锁（U1）。
 
 \subsubsection{核心业务关键时序设计}
 
@@ -48,7 +48,7 @@ J4 数据清理 & 每日 04:00 & \codename{preentry} & 清理超出 \codename{re
 \end{figure}
 
 \paragraph{（3）时序 3：UC-06 全分区临期迁移与合并提醒}
-展示 J1 每日 00:05 按主键游标分页批量迁移全分区状态、服务重启后 5 分钟内查 \codename{job_run_log} 补偿（U1），以及 J2 每分钟处理到点用户、只推送红色临期食材、按一次性授权次数扣减并在 5 秒内重试 2 次失败后转站内兜底的完整流程（U2，见图 \ref{fig:seq_expiry}）。
+展示 J1 每日 00:05 按分区批量迁移全分区状态、服务重启后 5 分钟内查 \codename{job_run_log} 补偿（U1），以及 J2 每分钟处理到点用户、只推送红色临期食材、按一次性授权次数扣减并在 5 秒内重试 2 次失败后转站内兜底的完整流程（U2，见图 \ref{fig:seq_expiry}）。
 
 \begin{figure}[H]
   \centering
@@ -75,7 +75,7 @@ J4 数据清理 & 每日 04:00 & \codename{preentry} & 清理超出 \codename{re
   \item \textbf{预录入双轨落库与清单回写}：批次确认在单数据库事务内完成条目校验、\codename{inventory} 入库、\codename{ledger} 双轨记账、批次状态更新及 \codename{shopping} 同步事件回写；任一步失败全部回滚，已确认批次重复提交按 \codename{confirmed_at} 幂等返回原结果。
   \item \textbf{系统参数热配与审计一致（U9、U11）}：管理员修改 \codename{system_config} 与追加 \codename{audit_log} 在同一事务提交；仅在数据库事务提交成功后刷新 Redis 热缓存，事务回滚则不刷新，保证缓存不出现脏值。
   \item \textbf{金额补录联动账单（U23）}：入库后补录或修改食材金额时，\codename{inventory} 调用 \codename{ledger} 在同一事务内更新或补建关联食品账，保持原 \codename{purchase_date} 所属月份不变；已归档的 \codename{monthly_report} 保持不可变，前端标注“归档后的补录未计入”。
-  \item \textbf{账号封禁与会话即时吊销（U8）}：封禁事务递增 \codename{user_account.session_version}、更新状态并写审计日志，提交后删除 Redis 中该用户全部会话令牌；鉴权中间件结合账号最新状态与版本校验，确保封禁即时生效。
+  \item \textbf{账号封禁与会话即时吊销（U8）}：封禁事务更新账号状态并写审计日志，提交后删除 Redis 中该用户全部会话令牌；鉴权中间件只认 Redis 中仍存在的令牌，被删除的令牌在下一次请求即返回 401。
   \item \textbf{内容审核并发控制（UC-12）}：\codename{recipe} 审核与 \codename{report_ticket} 举报处置采用 \codename{version} 乐观锁条件更新，影响行数为 0 返回 409 冲突提示；核实下架在同一事务内联动更新菜谱状态、工单状态并写站内结果通知。
 \end{enumerate}
 
@@ -92,5 +92,5 @@ J4 数据清理 & 每日 04:00 & \codename{preentry} & 清理超出 \codename{re
 \endhead
 常规业务 200 并发压测 & JMeter 施压机独立运行；预置 200 个测试账号（账密登录，微信登录不进压测），每账号 500 条在库食材、1000 条当月账单；读写比 7:3（读：库存列表/菜谱匹配/月报与账单；写：消耗核销/手动入库/清单勾选），持续 5 分钟。 & 常规接口平均响应 $\le 1.5\text{ s}$；P95 $\le 2.5\text{ s}$；错误率 $< 1\%$；吞吐量 $\text{TPS} \ge 80$。 & 私有表以 \codename{user_id} 为联合索引前导列；\codename{consumption_log} 冗余词条与品类避免耗速/月报跨表连接；参数与会话托管 Redis 热缓存。\\
 外部接口超时与隔离验证 & 通过独立部署的 WireMock 注入延迟与异常：微信登录/订阅推送注入 $>3\text{ s}$ 超时，条码/账单注入 $>3\text{ s}$ 超时，大模型小票/AI 配菜注入 $>8\text{ s}$ 超时或非法输出。 & 微信与账单 3 秒内触发熔断降级；大模型 8 秒内触发降级并退还额度；外部异常不拖垮本地常规接口线程池。 & Resilience4j 隔离外部调用线程池与并发上限，配置独立超时与熔断策略，严禁占用数据库长事务。\\
-定时任务批处理与补偿验证 & 构造 1000 名活跃用户（平均每人约 100 条、共约 10 万条非终态食材，另含若干个 500 条的上限账号）执行 J1 全分区批量迁移；模拟 00:05 前进程停机并重启服务。 & 1000 活跃用户 J1 批处理总耗时 $\le 30\text{ s}$；服务重启后 5 分钟内自动完成漏跑补偿。 & J1 采用主键游标分页（\codename{IDX(status, food\_id)}）加批量 \codename{CASE} 更新，避免逐条回表写库。\\
+定时任务批处理与补偿验证 & 构造 1000 名活跃用户（平均每人约 100 条、共约 10 万条非终态食材，另含若干个 500 条的上限账号）执行 J1 全分区批量迁移；模拟 00:05 前进程停机并重启服务。 & 1000 活跃用户 J1 批处理总耗时 $\le 30\text{ s}$；服务重启后 5 分钟内自动完成漏跑补偿。 & J1 按分区执行批量 \codename{CASE} 更新（借助 \codename{IDX(status, food\_id)} 只扫描非终态食材），避免逐条回表写库。\\
 \bottomrule\end{longtable}}

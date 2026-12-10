@@ -27,7 +27,7 @@ cd backend
 ```text
 cn.freshchef
 ├── common/                 # 所有模块都可使用；不得依赖任何业务模块
-│   ├── api/                #   ApiResponse、ErrorCode（40 个业务码）、BizException、Actor、Page/PageQuery，
+│   ├── api/                #   ApiResponse、ErrorCode（37 个业务码）、BizException、Actor、Page/PageQuery，
 │   │                       #   以及端口：ActorResolver、ConfigReader、FileStore、AuditWriter、JobRunService、
 │   │                       #   CommonServices（上传）、DomainEventPublisher
 │   ├── domain/             #   全部枚举（Role、Category、Unit、StorageZone…）、BaseEntity、audit_log/job_run_log 实体
@@ -67,7 +67,7 @@ cn.freshchef
 ## 还没有什么（各模块负责人补）
 
 - **DTO 字段**：113 个 DTO 里只有 `LoginCommand`、`ConsumeCommand` 等 8 个带字段；其余是空类，字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
-- 所有业务逻辑；`ActorResolver` 目前一律视为未登录（`AuthActorResolver`，A 实现 Redis 会话与账号状态校验）。
+- 所有业务逻辑；`ActorResolver` 目前一律视为未登录（`AuthActorResolver`，A 实现：按令牌查 Redis 会话构造 Actor）。
 - `AccessInterceptor` 里按路径前缀的入口校验（`/api/v1/admin/**` 只接受管理员，错配返回 20009）。
 - 外部网关的真实/Mock 实现（`integration.infrastructure` 下的 `*Impl` 与 `CosFileStore`）。
 
@@ -84,6 +84,6 @@ cn.freshchef
 - **契约先行**：接口签名要改，先改 `api` 包并通知依赖方，再改实现；规约有误按“先改概要设计、再同步详细设计”处理。
 - **时间**：一律用注入的 `Clock`（Asia/Shanghai），不要直接 `LocalDate.now()`；金额、数量用 `BigDecimal`，JSON 里以字符串输出，主键 `Long` 输出为数字。
 - **枚举**：全部放在 `common.domain`，数据库按常量名存取（`Unit` 按代码值存取，如 `斤`）。
-- **错误**：业务错误抛 `BizException(ErrorCode.XXX)`，错误码以详细设计 5.5 节的 40 个为准，不要自造。
+- **错误**：业务错误抛 `BizException(ErrorCode.XXX)`，错误码以详细设计 5.5 节的 37 个为准，不要自造。
 - **事务**：外部 HTTP 调用放在事务之外；需要跨模块通知时发布 `DomainEvent`（同步，同事务）。
 - **提交**：每个模块一个分支 `feat/<模块>`，每天把能编译、测试通过的部分合入 `main`；提交信息 `feat(<模块>): …`。

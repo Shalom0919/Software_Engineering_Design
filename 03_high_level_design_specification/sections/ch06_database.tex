@@ -52,7 +52,7 @@
 \codename{SystemConfig} & \codename{system_config} & 每个可热配参数存为一行，覆盖 U10 全部 10 个参数键。\\
 \codename{FoodDictItem} & \codename{food_dict_item}、\codename{freshness_tip} & 字典管分类、默认分区、保质期与耗速；保鲜常识按 U17 独立落表。\\
 \codename{PreEntryItem} & \codename{pre_entry_batch}、\codename{pre_entry_item} & 拆分批次表承载来源、总额偏差告警、过滤计数与小票对象键（U5）。\\
-\codename{FoodItem} & \codename{food_item} & 全分区库存台账，预留 \codename{family_space_id}（U19）与首次预警时间（U28）。\\
+\codename{FoodItem} & \codename{food_item} & 全分区库存台账，预留 \codename{family_space_id}（U19）。\\
 \codename{ConsumptionLog} & \codename{consumption_log} & 聚合于 \codename{food_item}，记录单次消耗/丢弃流水与耗速、浪费样本。\\
 \codename{ShoppingItem} & \codename{shopping_item}、\codename{shopping_item_recipe} & 拆出多对多关联表记录每道菜谱贡献量（U20）；$T_{\text{est}}$ 查询现算。\\
 \codename{Recipe} & \codename{recipe}、\codename{recipe_ingredient} & 拆出配料明细表支持主料/调料区分与可空用量“适量”（U26）。\\
@@ -117,7 +117,7 @@
   \item \textbf{主键与公共列}：主键一律采用自增 \codename{BIGINT}（不用雪花 ID，避免前端精度丢失）；所有表均含 \codename{created_at} 与 \codename{updated_at}（\codename{DATETIME}，东八区）；支持用户或管理员软删除的业务表加 \codename{deleted}（\codename{TINYINT(1)}，默认 0）；\codename{recipe} 与 \codename{report_ticket} 加 \codename{version}（\codename{INT}，默认 0）实现乐观锁并发审核（UC-12）。
   \item \textbf{数值与时间精度}：金额与数量用 \codename{DECIMAL(10,2)}；人均日耗速用 \codename{DECIMAL(12,4)}；置信度与减量系数用 \codename{DECIMAL(3,2)}；月报比率与份数占比用 \codename{DECIMAL(5,4)}；综合得分用 \codename{DECIMAL(4,1)}；日期用 \codename{DATE}，时间点用 \codename{DATETIME}，提醒时刻用 \codename{TIME}。
   \item \textbf{枚举存储与品类统一}：所有枚举字段均以 \codename{VARCHAR} 存储基线规定的英文代码，不使用数字序号。11 个共用品类代码（U25）为食材 10 类（\codename{VEGETABLE}、\codename{FRUIT}、\codename{MEAT}、\codename{SEAFOOD}、\codename{EGG_DAIRY}、\codename{SOY}、\codename{STAPLE}、\codename{SEASONING}、\codename{SNACK_DRINK}、\codename{OTHER_FOOD}）与非食材 1 类（\codename{HOUSEHOLD}）；计量单位枚举为 \codename{g}、\codename{kg}、\codename{斤}、\codename{ml}、\codename{L}、\codename{个}、\codename{颗}、\codename{瓶}、\codename{盒}、\codename{袋}、\codename{包}、\codename{把}（共 12 项，其中个、颗、瓶、盒、袋、包、把为计件类）。
-  \item \textbf{幂等、并发与查询优化列收编}：本节已统一收编详细设计评审候选中的账户会话版本、初始数量、操作幂等键、离线同步修订号、统计快照与任务游标字段，并在 \codename{recipe} 补齐菜谱分类标签与烹饪时长，在 \codename{consumption_log} 冗余词条编号与品类以支撑 200 并发下的耗速预测与月报聚合，确保两份规约物理口径完全一致。
+  \item \textbf{幂等、并发与查询优化列收编}：本节已统一收编详细设计评审候选中的初始数量、操作幂等键与统计快照字段，并在 \codename{recipe} 补齐菜谱分类标签与烹饪时长，在 \codename{consumption_log} 冗余词条编号与品类以支撑 200 并发下的耗速预测与月报聚合，确保两份规约物理口径完全一致。
 \end{enumerate}
 
 表 \ref{tab:write_ownership} 列出全部 15 个模块中 13 个持表模块的唯一写入归属（\codename{expiry} 与 \codename{integration} 不直接写表），表 \ref{tab:sysconfig_keys} 列出 \codename{system_config} 的 10 个固定热配参数键及其合法范围（U10）。
@@ -184,7 +184,6 @@
 \texttt{account\_status} & 账号状态：\texttt{NORMAL} / \texttt{LOCKED} / \texttt{BANNED} & \texttt{VARCHAR(16)} & 否 & 默认 \texttt{NORMAL}；见上\\
 \texttt{failed\_count} & 连续密码错误次数（仅作用于密码登录） & \texttt{INT} & 否 & 默认 0\\
 \texttt{lock\_until} & 临时锁定到期时间（到期下次登录自动恢复） & \texttt{DATETIME} & 是 & —\\
-\texttt{session\_version} & 会话版本号（封禁或改密递增以吊销旧令牌） & \texttt{BIGINT} & 否 & 默认 1\\
 \texttt{created\_at} & 记录创建时间 & \texttt{DATETIME} & 否 & —\\
 \texttt{updated\_at} & 记录更新时间 & \texttt{DATETIME} & 否 & —\\
 \bottomrule\end{longtable}}
@@ -253,7 +252,7 @@
 \subsubsection{冰箱库存与临期预警子系统（4 张表）}
 
 \paragraph{（5）\codename{food_item}（写入模块：\codename{inventory}）}
-用户全分区（冷藏/冷冻/常温）在库食材台账，记录实时余量、初始入库量、动态临期状态及首次预警快照（U19、U28）。
+用户全分区（冷藏/冷冻/常温）在库食材台账，记录实时余量、初始入库量、动态临期状态（U19）。
 
 {\footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{4.0cm}@{}}
@@ -277,8 +276,6 @@
 \texttt{expire\_date} & 过期日期（东八区自然日） & \texttt{DATE} & 否 & —\\
 \texttt{status} & \texttt{NORMAL} / \texttt{NEAR} / \texttt{URGENT} / \texttt{OVERDUE} / \texttt{CONSUMED} / \texttt{DISCARDED} & \texttt{VARCHAR(16)} & 否 & IDX(\texttt{status}, \texttt{food\_id})（J1 分页扫描）\\
 \texttt{overdue\_days} & 已超期天数 $N_{\text{over}}$（非超期为 0） & \texttt{INT} & 否 & 默认 0\\
-\texttt{first\_warned\_at} & 首次进入 \texttt{NEAR} 或 \texttt{URGENT} 时点（U28，写入后不改） & \texttt{DATETIME} & 是 & IDX(\texttt{user\_id}, \texttt{first\_\allowbreak warned\_at})\\
-\texttt{first\_warned\_\allowbreak ratio} & 首次预警时剩余标准份数占比快照（支撑 $R_{\text{timely}}$） & \texttt{DECIMAL(5,4)} & 是 & —\\
 \texttt{deleted} & 逻辑删除标志 & \texttt{TINYINT(1)} & 否 & 默认 0\\
 \texttt{created\_at} & 记录创建时间 & \texttt{DATETIME} & 否 & —\\
 \texttt{updated\_at} & 记录更新时间 & \texttt{DATETIME} & 否 & —\\
@@ -305,9 +302,7 @@
 \texttt{used\_days} & 本次消耗区间天数（\texttt{CONSUME} 必填且 $\ge 1$） & \texttt{INT} & 是 & —\\
 \texttt{household\_size} & 发生流转时的居家用餐人数（1$\sim$10） & \texttt{TINYINT} & 否 & —\\
 \texttt{operation\_id} & 业务操作幂等编号（支持多批次扣减幂等） & \texttt{VARCHAR(64)} & 否 & UK(\texttt{user\_id}, \texttt{action\_type}, \texttt{operation\_id}, \texttt{food\_id})\\
-\texttt{request\_digest} & 规范化请求摘要（同键异参返回 409） & \texttt{VARCHAR(64)} & 是 & —\\
-\texttt{price\_snapshot} & 动作时批次价格快照 & \texttt{DECIMAL(10,2)} & 是 & —\\
-\texttt{warned\_snapshot} & 动作时是否已进入临期预警队列快照 & \texttt{TINYINT(1)} & 否 & 默认 0\\
+\texttt{warned\_snapshot} & 动作时批次是否已处于预警状态（\texttt{NEAR}/\texttt{URGENT}/\texttt{OVERDUE}），支撑 $R_{\text{timely}}$ & \texttt{TINYINT(1)} & 否 & 默认 0\\
 \texttt{expire\_date\_\allowbreak snapshot} & 动作时批次过期日期快照 & \texttt{DATE} & 是 & —\\
 \texttt{occurred\_at} & 流转发生时间（月报统计归属依据） & \texttt{DATETIME} & 否 & —\\
 \texttt{created\_at} & 记录创建时间 & \texttt{DATETIME} & 否 & —\\
@@ -333,7 +328,6 @@
 \texttt{total\_reviewed} & 用户是否已勾选“已核对总额”确认项 & \texttt{TINYINT(1)} & 否 & 默认 0\\
 \texttt{receipt\_\allowbreak object\_key} & 小票原图 COS 对象键（J4 按保留天数清理） & \texttt{VARCHAR(255)} & 是 & —\\
 \texttt{confirmed\_at} & 批次确认完成时间（未确认为空；J4 归档依据） & \texttt{DATETIME} & 是 & IDX(\texttt{confirmed\_at})\\
-\texttt{content\_\allowbreak revision} & 批次内容编辑修订号（确认时防并发覆盖） & \texttt{BIGINT} & 否 & 默认 1\\
 \texttt{deleted} & 逻辑删除标志 & \texttt{TINYINT(1)} & 否 & 默认 0\\
 \texttt{created\_at} & 记录创建时间 & \texttt{DATETIME} & 否 & —\\
 \texttt{updated\_at} & 记录更新时间 & \texttt{DATETIME} & 否 & —\\
@@ -455,7 +449,6 @@
 \texttt{source} & 来源：\texttt{MANUAL} / \texttt{RECIPE} / \texttt{MATCH\_GAP} / \texttt{AI\_PLAN} & \texttt{VARCHAR(16)} & 否 & —\\
 \texttt{ai\_record\_id} & 来源 AI 配菜记录编号（\texttt{AI\_PLAN} 时填，U20） & \texttt{BIGINT} & 是 & FK(\texttt{ai\_recipe\_record})\\
 \texttt{pre\_entry\_\allowbreak batch\_id} & 一键转入生成的预录入批次编号（U6） & \texttt{BIGINT} & 是 & IDX(\texttt{pre\_entry\_batch\_id}), FK(\texttt{pre\_entry\_batch})\\
-\texttt{sync\_revision} & 离线勾选同步修订号（每次状态变更递增） & \texttt{BIGINT} & 否 & 默认 1\\
 \texttt{deleted} & 逻辑删除标志 & \texttt{TINYINT(1)} & 否 & 默认 0\\
 \texttt{created\_at} & 记录创建时间 & \texttt{DATETIME} & 否 & —\\
 \texttt{updated\_at} & 记录更新时间 & \texttt{DATETIME} & 否 & —\\
@@ -515,7 +508,6 @@
 \texttt{user\_id} & 所属用户编号 & \texttt{BIGINT} & 否 & IDX(\texttt{user\_id}, \texttt{purchase\_\allowbreak date}, \texttt{expense\_type}), FK(\texttt{user\_account})\\
 \texttt{food\_id} & 关联入库食材编号（日用账为空） & \texttt{BIGINT} & 是 & UK(\texttt{food\_id}), FK(\texttt{food\_item})\\
 \texttt{pre\_entry\_\allowbreak item\_id} & 关联预录入条目编号（手录入库为空） & \texttt{BIGINT} & 是 & UK(\texttt{pre\_entry\_item\_id}), FK(\texttt{pre\_entry\_item})\\
-\texttt{source\_key} & 业务来源唯一幂等键（防重复记账与补建冲突） & \texttt{VARCHAR(128)} & 否 & UK(\texttt{user\_id}, \texttt{source\_key})\\
 \texttt{expense\_type} & 支出大类：\texttt{FOOD} / \texttt{NON\_FOOD} & \texttt{VARCHAR(16)} & 否 & —\\
 \texttt{category} & 细分品类枚举（11 个共用品类） & \texttt{VARCHAR(24)} & 否 & —\\
 \texttt{amount} & 消费金额（元，非负） & \texttt{DECIMAL(10,2)} & 否 & —\\
@@ -636,7 +628,7 @@
 \bottomrule\end{longtable}}
 
 \paragraph{（21）\codename{msg_subscription}（写入模块：\codename{notify}）}
-记录微信小程序一次性订阅消息的剩余授权次数与推送中预留次数（U2），收件人 OpenID 仅由可信登录绑定同步。
+记录微信小程序一次性订阅消息的剩余授权次数（U2），收件人 OpenID 仅由可信登录绑定同步。
 
 {\footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{4.0cm}@{}}
@@ -649,7 +641,6 @@
 \texttt{template\_id} & 微信订阅消息模板编号 & \texttt{VARCHAR(64)} & 否 & 见上\\
 \texttt{open\_id} & 绑定微信 OpenID（由可信认证绑定同步） & \texttt{VARCHAR(64)} & 否 & —\\
 \texttt{remaining\_count} & 剩余可推送授权次数（同意加 1、成功减 1） & \texttt{INT} & 否 & 默认 0\\
-\texttt{reserved\_count} & 推送处理中预留次数（防止并发超发） & \texttt{INT} & 否 & 默认 0\\
 \texttt{created\_at} & 记录创建时间 & \texttt{DATETIME} & 否 & —\\
 \texttt{updated\_at} & 记录更新时间 & \texttt{DATETIME} & 否 & —\\
 \bottomrule\end{longtable}}
@@ -666,7 +657,6 @@
 \texttt{id} & 推送日志主键编号 & \texttt{BIGINT} & 否 & PK, AUTO\_INCREMENT\\
 \texttt{user\_id} & 接收用户编号 & \texttt{BIGINT} & 否 & UK(\texttt{user\_id}, \texttt{business\_\allowbreak date}), FK(\texttt{user\_account})\\
 \texttt{business\_date} & 逻辑业务自然日（东八区） & \texttt{DATE} & 否 & 见上\\
-\texttt{request\_key} & 本次投递请求唯一标识 & \texttt{VARCHAR(128)} & 否 & UK(\texttt{request\_key})\\
 \texttt{result} & 推送结果：\texttt{SUCCESS} / \texttt{FAILED} / \texttt{NO\_QUOTA} & \texttt{VARCHAR(16)} & 否 & —\\
 \texttt{attempts} & 累计投递尝试次数（含重试，最多 3 次） & \texttt{TINYINT} & 否 & 默认 1\\
 \texttt{provider\_code} & 微信上游返回错误码（成功可空） & \texttt{VARCHAR(32)} & 是 & —\\
@@ -698,7 +688,7 @@
 \bottomrule\end{longtable}}
 
 \paragraph{（24）\codename{job_run_log}（写入模块：\codename{common}）}
-记录定时任务 J1--J4 的执行状态、分页进度与摘要，作为服务重启后 5 分钟内漏跑补偿的唯一判定依据（U1）。
+记录定时任务 J1--J4 的执行状态与摘要，作为服务重启后 5 分钟内漏跑补偿的唯一判定依据（U1）。
 
 {\footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{4.0cm}@{}}
@@ -710,7 +700,6 @@
 \texttt{job\_key} & 任务编码：\texttt{J1} / \texttt{J2} / \texttt{J3} / \texttt{J4} & \texttt{VARCHAR(32)} & 否 & UK(\texttt{job\_key}, \texttt{business\_date})\\
 \texttt{business\_date} & 对应逻辑业务日（J3 记每月 1 日；J2 滚动更新当日摘要） & \texttt{DATE} & 否 & 见上\\
 \texttt{status} & 任务执行状态：\texttt{RUNNING} / \texttt{SUCCESS} / \texttt{FAILED} & \texttt{VARCHAR(16)} & 否 & —\\
-\texttt{cursor} & 主键分页批处理进度游标（中断续跑用） & \texttt{VARCHAR(64)} & 是 & —\\
 \texttt{attempt} & 当日累计执行或重试次数 & \texttt{INT} & 否 & 默认 1\\
 \texttt{started\_at} & 任务启动时间 & \texttt{DATETIME} & 否 & —\\
 \texttt{completed\_at} & 任务结束时间 & \texttt{DATETIME} & 是 & —\\
@@ -730,11 +719,11 @@
 \endfirsthead
 \toprule 存储介质 & 数据项 & 业务用途 & 一致性与清理要求（续）\\\midrule
 \endhead
-Redis 7.0 & 用户会话令牌 & 承载小程序与管理工作台登录态（Bearer 令牌，不用 Cookie，D6），实现应用层无状态。 & 账号封禁或改密时递增 \codename{session_version} 并删除该用户全部令牌，实现即时吊销（U8）；Redis 不可用时拒绝签发新会话。\\
+Redis 7.0 & 用户会话令牌 & 承载小程序与管理工作台登录态（Bearer 令牌，不用 Cookie，D6），实现应用层无状态。 & 账号封禁或改密时删除该用户全部令牌，实现即时吊销（U8）；Redis 不可用时拒绝签发新会话。\\
 Redis 7.0 & 全局系统参数热缓存 & 缓存 \codename{system_config} 的 10 项参数，避免高频鉴权与阈值判断反复穿透数据库。 & MySQL 为准；管理员改参与写 \codename{audit_log} 同事务提交成功后刷新 Redis，事务回滚不刷新（U9）。\\
-Redis 7.0 & 大模型每日调用额度 & 统计单用户当日小票识别、AI 配菜及“换一批”共用调用次数，对照 \codename{llmDailyLimit} 限流。 & 调用前原子预占，8 秒超时、结构非法或留存失败时退还，按东八区自然日零点清零（U4）。\\
+Redis 7.0 & 大模型每日调用额度 & 统计单用户当日小票识别、AI 配菜及“换一批”共用调用次数，对照 \codename{llmDailyLimit} 限流。 & 调用前计数加 1，超限即退回并拒绝；8 秒超时、结构非法或留存失败时退还，按东八区自然日零点清零（U4）。\\
 腾讯云 COS & 纸质小票原图 & 存放 UC-05 小票识别上传原图；经 \codename{common} 上传接口校验文件魔数与单张 $\le 5\text{ MB}$ 后写入（U16、U30）。 & 数据库 \codename{pre_entry_batch} 仅存对象键；由 J4 每日 04:00 按 \codename{receiptImageRetentionDays}（默认 30 天）定期清理。\\
 腾讯云 COS & 菜谱配图 & 存放官方与用户投稿菜谱图片（单张 $\le 5\text{ MB}$、每道菜 $\le 3$ 张），按用途分目录存放。 & \codename{recipe.image_keys} 仅存对象键；菜谱删除或下架后按运维保留策略清理孤立对象。\\
 腾讯云 COS & 历史审计导出包 & 存放超过 \codename{auditRetentionDays}（默认 90 天）的历史 \codename{audit_log} 离线归档文件（U11）。 & 由专用运维账号先导出校验至 COS 后再清理在线旧记录，应用账号无删改权限。\\
-小程序本地缓存 & 采购清单离线快照 & 支撑超市、菜市场弱网/断网环境查看清单与勾选 \codename{TO_BUY}/\codename{BOUGHT} 状态（UC-08）。 & 仅缓存当前登录用户清单及修订号 \codename{sync_revision}；离线禁止转入库存，退出账号立即清空，联网按序同步。\\
+小程序本地缓存 & 采购清单离线快照 & 支撑超市、菜市场弱网/断网环境查看清单与勾选 \codename{TO_BUY}/\codename{BOUGHT} 状态（UC-08）。 & 仅缓存当前登录用户的清单；离线禁止转入库存，退出账号立即清空，联网后提交离线勾选。\\
 \bottomrule\end{longtable}}

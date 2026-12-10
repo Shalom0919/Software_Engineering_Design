@@ -49,8 +49,6 @@ public class ShoppingItem extends BaseEntity {
     /** 可空；来源 AI 记录与当前转入批次（与 aiRecordId、preEntryBatchId 共用说明） */
     private Long preEntryBatchId;
 
-    /** 离线勾选冲突检测；estimatedDays 只在视图计算 */
-    private Long syncRevision;
 
     /** 逻辑删除标志（0 正常 / 1 已删除）。 */
     @TableLogic

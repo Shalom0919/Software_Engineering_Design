@@ -52,21 +52,15 @@ public class ConsumptionLog extends BaseEntity {
     /** 本次消耗区间天数与当时人数（与 usedDays、householdSize 共用说明） */
     private Integer householdSize;
 
-    /** 操作幂等键与规范化请求摘要；同键异参返回 409（10003）（与 operationId、requestDigest 共用说明） */
+    /** 操作幂等键；同键重复提交返回原结果 */
     private String operationId;
-
-    /** 操作幂等键与规范化请求摘要；同键异参返回 409（10003）（与 operationId、requestDigest 共用说明） */
-    private String requestDigest;
 
     /** 流转发生时间，月报归属依据 */
     private LocalDateTime occurredAt;
 
-    /** 统计快照，避免后续修改污染旧流水（与 priceSnapshot、warnedSnapshot、expireDateSnapshot 共用说明） */
-    private BigDecimal priceSnapshot;
-
-    /** 统计快照，避免后续修改污染旧流水（与 priceSnapshot、warnedSnapshot、expireDateSnapshot 共用说明） */
+    /** 动作时是否已处于预警状态及过期日期快照，用于临期挽救率（与 warnedSnapshot、expireDateSnapshot 共用说明） */
     private Boolean warnedSnapshot;
 
-    /** 统计快照，避免后续修改污染旧流水（与 priceSnapshot、warnedSnapshot、expireDateSnapshot 共用说明） */
+    /** 动作时是否已处于预警状态及过期日期快照，用于临期挽救率（与 warnedSnapshot、expireDateSnapshot 共用说明） */
     private LocalDate expireDateSnapshot;
 }

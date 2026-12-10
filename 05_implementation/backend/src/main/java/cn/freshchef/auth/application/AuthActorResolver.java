@@ -13,7 +13,7 @@ public class AuthActorResolver implements ActorResolver {
 
     @Override
     public Actor requireActor(String bearerToken) {
-        // TODO（auth 负责人）：校验 Redis 会话与 MySQL 账号状态/sessionVersion 后构造 Actor（详细设计 6.1）。
+        // TODO（auth 负责人）：按令牌查 Redis 会话构造 Actor，查不到返回 20001（详细设计 6.1）。
         // 骨架阶段一律视为未登录。
         throw new BizException(ErrorCode.SESSION_EXPIRED);
     }

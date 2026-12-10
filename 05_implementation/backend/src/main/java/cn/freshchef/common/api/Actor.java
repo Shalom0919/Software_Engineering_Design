@@ -7,10 +7,9 @@ import cn.freshchef.common.domain.Role;
  *
  * @param userId         账号编号（管理员的 adminId 复用 userId）
  * @param role           角色
- * @param sessionVersion 会话版本栅栏，封禁、改密时递增以吊销旧令牌
  * @param traceId        本次请求的链路编号
  */
-public record Actor(Long userId, Role role, Long sessionVersion, String traceId) {
+public record Actor(Long userId, Role role, String traceId) {
 
     public boolean isAdmin() {
         return role == Role.CONTENT_ADMIN || role == Role.SYSTEM_ADMIN;

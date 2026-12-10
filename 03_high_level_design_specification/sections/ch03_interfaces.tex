@@ -28,10 +28,10 @@
   \item \textbf{统一响应体}：\codename{code}（业务码，0 为成功）、\codename{message}（中文提示，不含堆栈、SQL 与字段名）、\codename{data}（下文“返回数据”表的内容）与 \codename{traceId}。HTTP 状态码只表示大类，取值见 7.1 节。
   \item \textbf{数据格式}：金额、数量、比率和速率在 JSON 中以字符串传递十进制（如 \codename{"19.80"}），字段表中记为“十进制”；日期为 \codename{YYYY-MM-DD}，提醒时刻为 \codename{HH:mm}，时间点为带 \codename{+08:00} 的 ISO 8601；枚举传 6.3 节定义的英文代码；主键为自增整数，以 JSON 数字传递（取值远小于 $2^{53}-1$）。
   \item \textbf{分页}：列表接口统一使用查询参数 \codename{page}（从 1 开始）与 \codename{size}（1--100，缺省 20），返回 \codename{list} 与 \codename{total}。
-  \item \textbf{幂等键}：会产生扣减、计费或额度消耗的写接口由客户端为每次用户操作生成一个 \codename{operationId} 或 \codename{requestId}（UUID），网络重试时原样重发；服务端对同一键返回首次结果，同一键而请求内容不同返回 409、业务码 10003。预录入批次确认以批次编号本身作为幂等键。
-  \item \textbf{并发控制}：预录入批次使用 \codename{contentRevision}，采购清单项使用 \codename{syncRevision}，菜谱与举报工单使用 \codename{version}。客户端提交读取时的值，服务端按该值条件更新，不一致返回 409，前端提示刷新。
+  \item \textbf{幂等键}：会产生扣减、计费或额度消耗的写接口由客户端为每次用户操作生成一个 \codename{operationId} 或 \codename{requestId}（UUID），网络重试时原样重发；服务端对同一键直接返回首次结果，不比对请求内容。预录入批次确认以批次编号本身作为幂等键。
+  \item \textbf{并发控制}：只有管理员处理的菜谱与举报工单使用 \codename{version} 乐观锁（UC-12），客户端提交读取时的值，不一致返回 409，前端提示刷新。预录入批次与采购清单项只属于当前用户，不设修订号，按状态条件更新：已确认的批次不可修改，已入库或已移除的清单项不再改动。
   \item \textbf{接口条目格式}：3.1.3 至 3.1.7 节每个接口先给出一行概要（编号、名称、方法与路径，右侧为角色、是否匿名、迭代与用例），随后是一张字段表：横线以上为请求参数，列依次为名称、位置（路径、查询、请求体或表单）、类型、是否必填和说明；横线以下为返回的 \codename{data} 字段，位置列记“返回”。数组字段写作 \codename{list[]}、\codename{items[]} 等，其元素字段缩进列出；以斜线并列的名称表示类型和含义相近的一组字段。表后“规则”一栏给出业务规则要点和该接口的专有业务码。
-  \item \textbf{通用业务码}：10001 参数校验失败（400）、10002 资源不存在或不属于当前用户（404，不区分两种情况以防枚举他人数据）、10003 幂等键冲突（409）、20001 未登录或登录已失效（401）、10500 系统内部错误（500）适用于所有接口，下文只列各接口的专有业务码。
+  \item \textbf{通用业务码}：10001 参数校验失败（400）、10002 资源不存在或不属于当前用户（404，不区分两种情况以防枚举他人数据）、20001 未登录或登录已失效（401）、10500 系统内部错误（500）适用于所有接口，下文只列各接口的专有业务码。
 \end{enumerate}
 
 \subsubsection{接口总表}\label{sec:api-overview}
@@ -565,7 +565,7 @@
 \texttt{remaining\allowbreak{}Quantity} & 返回 & 十进制 & — & 扣减后余量\\
 \texttt{status} & 返回 & 枚举 & — & 余量归零时为 \codename{CONSUMED}\\
 \bottomrule\end{longtable}\addtocounter{table}{-1}}
-\apirule{质量、体积先换算为 g、ml 再扣减，计件单位支持两位小数；记 \codename{CONSUME} 流水（含人数快照）。同一 \codename{operationId} 重试返回原结果。业务码：30002 用量超过余量、30003 单位不同无法换算、10003 同一操作键的请求内容不一致。}
+\apirule{质量、体积先换算为 g、ml 再扣减，计件单位支持两位小数；记 \codename{CONSUME} 流水（含人数快照）。同一 \codename{operationId} 重试返回原结果。业务码：30002 用量超过余量、30003 单位不同无法换算。}
 
 \apihead{API-INV-07}{过期丢弃}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}inventory/\allowbreak{}foods/\allowbreak{}\{foodId\}/\allowbreak{}discard}}{用户}{需登录}{I1}{UC-04、UC-10}
 {\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
@@ -663,7 +663,6 @@
 \texttt{totalWarning} & 返回 & 布尔 & — & 明细合计与总额偏差超过 5\% 时为 true\\
 \texttt{totalReviewed} & 返回 & 布尔 & — & 是否已勾选“已核对总额”\\
 \texttt{filteredCount} & 返回 & 整数 & — & 第一层已过滤的行数\\
-\texttt{contentRevision} & 返回 & 整数 & — & 批次修订号，确认与修改时回传\\
 \texttt{confirmedAt} & 返回 & 时间点 & — & 确认时间，未确认为空\\
 \texttt{items[]} & 返回 & 数组 & — & 条目，元素字段如下\\
 \hspace*{0.9em}\texttt{preId} & 返回 & 整数 & — & 条目编号\\
@@ -682,7 +681,6 @@
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
 \toprule
 \texttt{batchId} & 路径 & 整数 & 是 & 批次编号，同时作为确认的幂等键\\
-\texttt{contentRevision} & 请求体 & 整数 & 是 & 客户端看到的修订号\\
 \texttt{totalReviewed} & 请求体 & 布尔 & 否 & 带总额告警的批次必须为 true\\
 \midrule
 \texttt{batchId} & 返回 & 整数 & — & 批次编号\\
@@ -690,14 +688,13 @@
 \texttt{foodCount}\,/\allowbreak\,\texttt{nonFoodCount} & 返回 & 整数 & — & 入冰箱条数与仅记日用账条数\\
 \texttt{foodIds}\,/\allowbreak\,\texttt{expenseIds} & 返回 & 数组 & — & 新建库存与账单编号\\
 \bottomrule\end{longtable}\addtocounter{table}{-1}}
-\apirule{单事务内：\codename{FOOD} 条目入库并记食品账，\codename{NON_FOOD} 条目只记日用账，批次标记已确认；来源为 \codename{SHOPPING_LIST} 时发布确认事件，由 shopping 把清单项置 \codename{STOCKED}（U6）；任一步失败整批回滚。已确认批次重复提交返回原结果。业务码：31001 尚有待复核条目或未核对总额、31002 批次已被修改请刷新。}
+\apirule{单事务内：\codename{FOOD} 条目入库并记食品账，\codename{NON_FOOD} 条目只记日用账，批次标记已确认；来源为 \codename{SHOPPING_LIST} 时发布确认事件，由 shopping 把清单项置 \codename{STOCKED}（U6）；任一步失败整批回滚。已确认批次重复提交返回原结果。业务码：31001 尚有待复核条目或未核对总额。}
 
 \apihead{API-PRE-05}{修改预录入条目}{PUT}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}preentry/\allowbreak{}batches/\allowbreak{}\{batchId\}/\allowbreak{}items/\allowbreak{}\{preId\}}}{用户}{需登录}{I1}{UC-05}
 {\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
 \toprule
 \texttt{batchId}\,/\allowbreak\,\texttt{preId} & 路径 & 整数 & 是 & 批次与条目编号\\
-\texttt{contentRevision} & 请求体 & 整数 & 是 & 当前修订号\\
 \texttt{rawName}\,/\allowbreak\,\texttt{category} & 请求体 & 字符串/枚举 & 否 & 名称与品类\\
 \texttt{itemType} & 请求体 & 枚举 & 否 & 食材与日用品双轨切换\\
 \texttt{quantity}\,/\allowbreak\,\texttt{unit}\,/\allowbreak\,\texttt{price} & 请求体 & 十进制/枚举/十进制 & 否 & 数量、单位与金额\\
@@ -705,19 +702,16 @@
 \texttt{reviewed} & 请求体 & 布尔 & 否 & true 表示用户已逐条核对\\
 \midrule
 \texttt{item} & 返回 & 对象 & — & 修改后的条目，字段同 API-PRE-03 的 items 元素\\
-\texttt{contentRevision} & 返回 & 整数 & — & 新修订号\\
 \texttt{itemsAmount}\,/\allowbreak\,\texttt{totalWarning} & 返回 & 十进制/布尔 & — & 重新计算的合计与告警\\
 \bottomrule\end{longtable}\addtocounter{table}{-1}}
-\apirule{\codename{REVIEW} 条目核对后置 \codename{PENDING}；每次修改修订号加 1。业务码：31002 批次已被修改、31004 批次已确认不可修改。}
+\apirule{\codename{REVIEW} 条目核对后置 \codename{PENDING}。业务码：31004 批次已确认不可修改。}
 
 \apihead{API-PRE-06}{删除预录入条目}{DELETE}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}preentry/\allowbreak{}batches/\allowbreak{}\{batchId\}/\allowbreak{}items/\allowbreak{}\{preId\}}}{用户}{需登录}{I1}{UC-05}
 {\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
 \toprule
 \texttt{batchId}\,/\allowbreak\,\texttt{preId} & 路径 & 整数 & 是 & 批次与条目编号\\
-\texttt{contentRevision} & 查询 & 整数 & 是 & 当前修订号\\
 \midrule
-\texttt{contentRevision} & 返回 & 整数 & — & 新修订号\\
 \texttt{itemsAmount}\,/\allowbreak\,\texttt{totalWarning} & 返回 & 十进制/布尔 & — & 重新计算的合计与告警\\
 \bottomrule\end{longtable}\addtocounter{table}{-1}}
 \apirule{条目置 \codename{DELETED}，不入库也不记账；业务码同 API-PRE-05。}
@@ -889,7 +883,7 @@
 \texttt{logIds} & 返回 & 数组 & — & 流水编号\\
 \texttt{foods[]} & 返回 & 数组 & — & 扣减后的批次：\codename{foodId}、\codename{remainingQuantity}、\codename{status}\\
 \bottomrule\end{longtable}\addtocounter{table}{-1}}
-\apirule{recipe 校验后调用 inventory 在单事务内多批扣减，任一批不足则整体回滚。业务码：40002 库存已变化请重新预览、30003 单位不同无法换算、10003 同一操作键的请求内容不一致。}
+\apirule{recipe 校验后调用 inventory 在单事务内多批扣减，任一批不足则整体回滚。业务码：40002 库存已变化请重新预览、30003 单位不同无法换算。}
 
 \apihead{API-RCP-08}{管理端菜谱列表}{GET}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}recipes}}{内容管理员}{需登录}{I1}{UC-12}
 {\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
@@ -1019,7 +1013,6 @@
 \hspace*{0.9em}\texttt{itemId}\,/\allowbreak\,\texttt{ingredientName} & 返回 & 整数/字符串 & — & 编号与名称\\
 \hspace*{0.9em}\texttt{quantity}\,/\allowbreak\,\texttt{unit} & 返回 & 十进制/枚举 & — & 待购量，“适量”为空\\
 \hspace*{0.9em}\texttt{buyStatus}\,/\allowbreak\,\texttt{source} & 返回 & 枚举 & — & 状态与来源\\
-\hspace*{0.9em}\texttt{syncRevision} & 返回 & 整数 & — & 修订号，修改与离线同步时回传\\
 \hspace*{0.9em}\texttt{recipes} & 返回 & 数组 & — & 贡献菜谱：\codename{recipeId}、\codename{title}、\codename{contributionQuantity}\\
 \hspace*{0.9em}\texttt{estimatedDays}\,/\allowbreak\,\texttt{shelfDays} & 返回 & 整数 & — & $T_{\text{est}}$ 与 $T_{\text{shelf}}$，缺参考时为空\\
 \hspace*{0.9em}\texttt{overstock} & 返回 & 布尔 & — & $T_{\text{est}} > T_{\text{shelf}}$ 时为 true，显示黄色提醒\\
@@ -1079,14 +1072,12 @@
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
 \toprule
 \texttt{itemId} & 路径 & 整数 & 是 & 清单项编号\\
-\texttt{syncRevision} & 请求体 & 整数 & 是 & 当前修订号\\
 \texttt{quantity}\,/\allowbreak\,\texttt{unit} & 请求体 & 十进制/枚举 & 否 & 新的待购量\\
 \midrule
 \texttt{itemId} & 返回 & 整数 & — & 清单项编号\\
 \texttt{quantity}\,/\allowbreak\,\texttt{unit} & 返回 & 十进制/枚举 & — & 修改后的待购量\\
-\texttt{syncRevision} & 返回 & 整数 & — & 新修订号\\
 \bottomrule\end{longtable}\addtocounter{table}{-1}}
-\apirule{勾选减量建议时，前端按 0.8 系数算出新数量后调用本接口。业务码：41001 清单已在其他端更新。}
+\apirule{勾选减量建议时，前端按 0.8 系数算出新数量后调用本接口。只修改 \codename{TO_BUY}、\codename{BOUGHT} 状态的清单项，其他状态按 10002 处理。}
 
 \apihead{API-SHOP-06}{一键转入冰箱}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}transfer}}{用户}{需登录}{I1}{UC-08、UC-05}
 {\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
@@ -1103,11 +1094,10 @@
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.1cm}@{}}
 \toprule
 \texttt{itemId} & 路径 & 整数 & 是 & 清单项编号\\
-\texttt{syncRevision} & 查询 & 整数 & 是 & 当前修订号\\
 \midrule
 \multicolumn{5}{@{}l}{返回数据：无（\codename{data} 为空）}\\
 \bottomrule\end{longtable}\addtocounter{table}{-1}}
-\apirule{清单项置 \codename{REMOVED} 并删除其菜谱贡献记录。业务码：41001 清单已在其他端更新。}
+\apirule{清单项置 \codename{REMOVED} 并删除其菜谱贡献记录；重复删除直接返回成功。}
 
 \apihead{API-SHOP-08}{弱网勾选同步}{POST}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}items/\allowbreak{}sync-checked}}{用户}{需登录}{I1}{UC-08}
 {\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
@@ -1115,15 +1105,14 @@
 \toprule
 \texttt{changes[]} & 请求体 & 数组 & 是 & 离线期间的勾选变化，元素字段如下\\
 \hspace*{0.9em}\texttt{itemId} & 请求体 & 整数 & 是 & 清单项编号\\
-\hspace*{0.9em}\texttt{baseRevision} & 请求体 & 整数 & 是 & 离线勾选时看到的修订号\\
 \hspace*{0.9em}\texttt{checked} & 请求体 & 布尔 & 是 & true 为 \codename{BOUGHT}，false 为 \codename{TO_BUY}\\
 \midrule
 \texttt{results[]} & 返回 & 数组 & — & 逐项结果，元素字段如下\\
 \hspace*{0.9em}\texttt{itemId} & 返回 & 整数 & — & 清单项编号\\
 \hspace*{0.9em}\texttt{accepted} & 返回 & 布尔 & — & 是否已按本次变化更新\\
-\hspace*{0.9em}\texttt{buyStatus}\,/\allowbreak\,\texttt{syncRevision} & 返回 & 枚举/整数 & — & 服务端当前状态与修订号\\
+\hspace*{0.9em}\texttt{buyStatus} & 返回 & 枚举 & — & 服务端当前状态\\
 \bottomrule\end{longtable}\addtocounter{table}{-1}}
-\apirule{逐项比对修订号，一致则更新并递增，不一致则不覆盖并返回服务端当前状态；存在冲突时返回 409、业务码 41001，\codename{data} 仍带全部逐项结果。只同步勾选状态，离线时不能转入冰箱；冲突合并细节见详细设计。}
+\apirule{逐项处理：清单项仍为 \codename{TO_BUY} 或 \codename{BOUGHT} 时按本次勾选更新；已入库或已移除的不再改动，\codename{accepted} 为 false 并返回当前状态，前端据此刷新本地缓存。只同步勾选状态，离线时不能转入冰箱。}
 
 \apihead{API-SHOP-09}{取消计划菜谱}{DELETE}{\texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}recipes/\allowbreak{}\{recipeId\}}}{用户}{需登录}{I1}{UC-08}
 {\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
@@ -1628,11 +1617,11 @@ X30 & \codename{integration} $\rightarrow$ \codename{common} & 实现文件存�
 \texttt{Inventory\allowbreak{}Controller} & \texttt{Inventory\allowbreak{}Service} & 当前用户、入库或核销内容、幂等键 & 食材视图、流水结果 & API-INV-01～09。\\
 \texttt{Inventory\allowbreak{}Service} & \codename{FoodItem} & 当前日期与分区阈值 & 新状态、剩余天数 & 入库、改分区或改日期时当场重算状态（\codename{transitStatus}）。\\
 \texttt{Inventory\allowbreak{}Service} & \texttt{Consumption\allowbreak{}Log} & 核销数量、人数、价格与预警快照 & 流水记录 & 每次消耗或丢弃写一条流水，供耗速与月报统计。\\
-\texttt{Pre\allowbreak{}Entry\allowbreak{}Controller} & \texttt{Pre\allowbreak{}Entry\allowbreak{}Service} & 来源与编号、条目修改、修订号 & 批次视图、确认结果 & API-PRE-01～09。\\
+\texttt{Pre\allowbreak{}Entry\allowbreak{}Controller} & \texttt{Pre\allowbreak{}Entry\allowbreak{}Service} & 来源与编号、条目修改 & 批次视图、确认结果 & API-PRE-01～09。\\
 \texttt{Pre\allowbreak{}Entry\allowbreak{}Service} & \codename{PreEntryBatch}、\codename{PreEntryItem} & 外部明细、分类结果 & 批次与条目 & 三层防幻觉：过滤行计数、总额告警、低置信度或未命中标黄（U5）。\\
 \texttt{Pre\allowbreak{}Entry\allowbreak{}Service} & \texttt{Inventory\allowbreak{}Service} & 已复核的 \codename{FOOD} 条目 & 新食材编号 & 批次确认事务内入库；inventory 随后经 X05 记食品账，preentry 不重复记账。\\
 \texttt{Expiry\allowbreak{}Controller} & \codename{ExpiryService} & 当前用户 & 黄、红、灰汇总 & API-EXP-01。\\
-\codename{ExpiryService}（J1） & \texttt{Inventory\allowbreak{}Service} & 业务日期、游标、批大小 & 下一游标与处理条数 & 全分区批量状态迁移，首次进入黄或红时写首次预警时间（U28）。\\
+\codename{ExpiryService}（J1） & \texttt{Inventory\allowbreak{}Service} & 业务日期 & 处理条数 & 按分区批量迁移全部非终态食材的状态。\\
 \codename{ExpiryService}（J2） & \texttt{Inventory\allowbreak{}Service} & 到点用户编号、业务日期 & 该用户红色食材摘要 & 提醒前先重算该用户状态，再经 X12 推送或转站内。\\
 \midrule
 \multicolumn{5}{@{}l}{\textbf{\color{PrimaryBlue}菜谱规划与采购清单子系统}}\\

@@ -43,8 +43,6 @@ public class ExpenseRecord extends BaseEntity {
     /** 金额和固定记账月份（与 amount、purchaseDate 共用说明） */
     private LocalDate purchaseDate;
 
-    /** 用户内唯一的业务来源键，用于幂等补建 */
-    private String sourceKey;
 
     /** 逻辑删除标志（0 正常 / 1 已删除）。 */
     @TableLogic

@@ -40,7 +40,4 @@ public class AccountRow extends BaseEntity {
 
     /** 连续密码错误与锁定到期（与 failedCount、lockUntil 共用说明） */
     private LocalDateTime lockUntil;
-
-    /** 会话版本栅栏：封禁、改密时递增以吊销旧令牌，详见第 6 章 */
-    private Long sessionVersion;
 }

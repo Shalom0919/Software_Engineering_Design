@@ -2,7 +2,6 @@ package cn.freshchef.inventory.domain;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import cn.freshchef.common.domain.BaseEntity;
 import cn.freshchef.common.domain.Category;
 import cn.freshchef.common.domain.FoodStatus;
@@ -66,12 +65,6 @@ public class FoodItem extends BaseEntity {
 
     /** 终态不再迁移；超期天数由日期差计算（与 status、overdueDays 共用说明） */
     private Integer overdueDays;
-
-    /** 首次进入黄/红的时点与当时剩余份数占比，写入后不改（U28）（与 firstWarnedAt、firstWarnedRatio 共用说明） */
-    private LocalDateTime firstWarnedAt;
-
-    /** 首次进入黄/红的时点与当时剩余份数占比，写入后不改（U28）（与 firstWarnedAt、firstWarnedRatio 共用说明） */
-    private BigDecimal firstWarnedRatio;
 
     /** 可空；唯一关联来源条目，防止重复入库 */
     private Long preEntryItemId;

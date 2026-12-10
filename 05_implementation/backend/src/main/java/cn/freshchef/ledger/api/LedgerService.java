@@ -10,7 +10,7 @@ import cn.freshchef.common.api.Page;
  */
 public interface LedgerService {
 
-    /** 按唯一 sourceKey 写食品或日用品支出；同来源同内容返回原记录，冲突内容拒绝。 */
+    /** 写食品或日用品支出；同一食材或预录入条目只记一次（food_id、pre_entry_item_id 唯一），重复调用返回原记录。 */
     ExpenseView record(ExpenseCommand cmd);
 
     /** 按 foodId 更新或补建食品账；沿用原购买日期，加入调用方事务。 */

@@ -23,7 +23,7 @@
   <text x="66" y="203" font-size="11.5" fill="#475569">username / password_hash / open_id</text>
   <text x="66" y="222" font-size="11.5" fill="#475569">role (USER / CONTENT_ADMIN / SYSTEM_ADMIN)</text>
   <text x="66" y="241" font-size="11.5" fill="#475569">account_status (NORMAL / LOCKED / BANNED)</text>
-  <text x="66" y="260" font-size="11.5" fill="#475569">failed_count / lock_until / session_version</text>
+  <text x="66" y="260" font-size="11.5" fill="#475569">failed_count / lock_until / created_at</text>
 </g>
 <g class="entity" id="tbl_user_profile">
   <rect x="56" y="306" width="440" height="124" rx="4" ry="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
@@ -71,7 +71,7 @@
   <rect x="982" y="192" width="26" height="14" rx="2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="0.8"/>  <text x="995" y="202" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">FK</text>
   <text x="586" y="222" font-size="11.5" fill="#475569">source / source_ref / total_amount</text>
   <text x="586" y="241" font-size="11.5" fill="#475569">filtered_count / total_warning / total_reviewed</text>
-  <text x="586" y="260" font-size="11.5" fill="#475569">receipt_object_key / confirmed_at / content_revision</text>
+  <text x="586" y="260" font-size="11.5" fill="#475569">receipt_object_key / confirmed_at / deleted</text>
 </g>
 <g class="entity" id="tbl_pre_entry_item">
   <rect x="576" y="316" width="440" height="143" rx="4" ry="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
@@ -100,7 +100,7 @@
   <text x="586" y="623" font-size="11.5" fill="#475569">name / category / storage_zone / unit</text>
   <text x="586" y="642" font-size="11.5" fill="#475569">quantity / initial_quantity / price / purchase_date</text>
   <text x="586" y="661" font-size="11.5" fill="#475569">expire_date / status / overdue_days</text>
-  <text x="586" y="680" font-size="11.5" fill="#475569">first_warned_at / first_warned_ratio / deleted</text>
+  <text x="586" y="680" font-size="11.5" fill="#475569">deleted / created_at / updated_at</text>
 </g>
 <g class="entity" id="tbl_consumption_log">
   <rect x="576" y="742" width="440" height="162" rx="4" ry="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
@@ -113,8 +113,8 @@
   <rect x="982" y="804" width="26" height="14" rx="2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="0.8"/>  <text x="995" y="814" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">FK</text>
   <text x="586" y="834" font-size="11.5" fill="#475569">category (冗余) / action_type / quantity / portion_ratio</text>
   <text x="586" y="853" font-size="11.5" fill="#475569">waste_amount / used_days / household_size</text>
-  <text x="586" y="872" font-size="11.5" fill="#475569">operation_id / request_digest (幂等)</text>
-  <text x="586" y="891" font-size="11.5" fill="#475569">price_snapshot / warned_snapshot / expire_date_snapshot</text>
+  <text x="586" y="872" font-size="11.5" fill="#475569">operation_id (幂等)</text>
+  <text x="586" y="891" font-size="11.5" fill="#475569">warned_snapshot / expire_date_snapshot</text>
 </g>
 <g class="entity" id="tbl_recipe">
   <rect x="1096" y="130" width="448" height="143" rx="4" ry="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>
@@ -163,7 +163,7 @@
   <text x="1106" y="658" font-size="11.5" fill="#1E293B">ai_record_id / pre_entry_batch_id</text>
   <rect x="1510" y="647" width="26" height="14" rx="2" fill="#E2E8F0" stroke="#94A3B8" stroke-width="0.8"/>  <text x="1523" y="657" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">FK</text>
   <text x="1106" y="677" font-size="11.5" fill="#475569">ingredient_name / quantity / unit / buy_status / source</text>
-  <text x="1106" y="696" font-size="11.5" fill="#475569">sync_revision (离线同步) / deleted</text>
+  <text x="1106" y="696" font-size="11.5" fill="#475569">deleted / created_at / updated_at</text>
 </g>
 <g class="entity" id="tbl_shopping_item_recipe">
   <rect x="1096" y="740" width="448" height="105" rx="4" ry="4" fill="#FFFFFF" stroke="#334155" stroke-width="1.4"/>

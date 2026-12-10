@@ -14,14 +14,14 @@ alt 账号密码登录（API-AUTH-01）
   Client -> Auth : POST /api/v1/auth/login (username, password)
   Auth -> Common : getConfig(maxLoginAttempts, lockDurationMinutes)
   Common --> Auth : 返回 K_max, T_lock（优先读 Redis 热缓存）
-  Auth -> Auth : 锁 user_account 行并校验入口角色、BANNED 与 LOCKED
+  Auth -> Auth : 读取 user_account 并校验入口角色、BANNED 与 LOCKED
   alt 账号已封禁或仍在锁定期
     Auth -> Common : appendAudit(LOGIN_BLOCKED, FAIL)
     Auth --> Client : 403 账号已封禁或已锁定（返回剩余解锁时间）
   else 锁定已到期自动恢复 NORMAL 并执行 BCrypt 校验
     alt 密码正确
       Auth -> Auth : 清零 failed_count、lock_until
-      Auth -> Redis : 写入会话令牌（绑定 userId, role, sessionVersion）
+      Auth -> Redis : 写入会话令牌（绑定 userId, role，7 天有效）
       Auth -> Common : appendAudit(LOGIN_PWD, SUCCESS)
       Auth --> Client : 200 返回 Bearer 令牌与用户角色
     else 密码错误

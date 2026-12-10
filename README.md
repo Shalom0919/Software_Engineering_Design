@@ -67,17 +67,14 @@ Software_Engineering_Design/
 │   ├── scripts/build_prototype.py             # 打包 15 页离线原型网页、导出每页 2x PNG（支持 Playwright / Chrome）
 │   ├── scripts/build_admin_prototypes.py      # 管理工作台 5 页原型 PNG（1440×900）
 │   ├── scripts/build_er_diagrams.py           # 3 张 ER 图 PNG
-│   ├── checks/                                # 基线文件摘要与 U1～U30 落点清单
-│   ├── 核对记录.md                             # 基线核对、全稿合入与交叉评审结果
+│   ├── 核对记录.md                             # 基线核对、交叉评审与 12-10 规模收敛记录
 │   ├── 编写与构建说明.md                       # 编辑分工与构建方法
-│   ├── 下一阶段工作计划.md                     # T0–T7 日程（12-04～12-11）与验收清单
 │   └── 设计基线决策.md                         # 统一设计口径（D1–D7、U1–U30）
 ├── 04_detailed_design_specification/          # 第四阶段：详细设计规约（正式版，2026-12-11）
 │   ├── 鲜厨管家详细设计规约.tex / .pdf         # 主文档与编译成品
 │   ├── sections/                              # 8 章正文
 │   ├── plantuml/、figures/                     # 6 张 UML 图源与 PNG
 │   ├── scripts/                               # 编译与图表生成脚本
-│   ├── checks/                                # 覆盖清单与验证记录
 │   └── README.md                              # 编写状态、构建方法与评审重点
 └── 05_implementation/                         # 第五阶段：实现任务清单（分工与日程已定，截止 2026-12-15）
     ├── 实现任务清单.md                         # 按波次与模块拆分的 94 个接口、页面、日程与分工
@@ -89,7 +86,7 @@ Software_Engineering_Design/
 
 ## 常用命令
 
-两份设计规约已于 2026-12-09 定为正式版：概要设计 103 页（94 个前后端接口、24 张表），详细设计 37 页（119 个服务方法、40 个业务码，13 项评审事项均已关闭）。概要设计第 3、5 章、详细设计分章复核及 U17～U30 均已于 12-09 经团队指示由文档组代为确认，12-11 重新编译、逐页检查后一并交付。进度与验收见 [下一阶段工作计划](03_high_level_design_specification/下一阶段工作计划.md) 和 [核对记录](03_high_level_design_specification/核对记录.md)；设计口径见 [设计基线决策](03_high_level_design_specification/设计基线决策.md)。
+两份设计规约已于 2026-12-09 定为正式版，2026-12-10 按课程规模删去一批实现机制（见概要设计 1.3 节与《核对记录》第五节）：概要设计 102 页（94 个前后端接口、24 张表），详细设计 37 页（119 个服务方法、37 个业务码，13 项评审事项均已关闭）。概要设计第 3、5 章、详细设计分章复核及 U17～U30 均已于 12-09 经团队指示由文档组代为确认，12-11 重新编译、逐页检查后一并交付。检查与修改记录见 [核对记录](03_high_level_design_specification/核对记录.md)；设计口径见 [设计基线决策](03_high_level_design_specification/设计基线决策.md)。
 
 ### 1. 重新生成图表（需 Python + Playwright Chromium）
 ```powershell

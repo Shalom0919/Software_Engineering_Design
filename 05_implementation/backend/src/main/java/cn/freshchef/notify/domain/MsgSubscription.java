@@ -26,9 +26,6 @@ public class MsgSubscription extends BaseEntity {
     /** 由可信登录绑定事件同步收件人；不得接收任意客户端 OpenID（与 id、userId、templateId、openId 共用说明） */
     private String openId;
 
-    /** 剩余授权与预留计数，防止并发超发（与 remainingCount、reservedCount 共用说明） */
+    /** 剩余授权次数，推送成功后减 1 */
     private Integer remainingCount;
-
-    /** 剩余授权与预留计数，防止并发超发（与 remainingCount、reservedCount 共用说明） */
-    private Integer reservedCount;
 }

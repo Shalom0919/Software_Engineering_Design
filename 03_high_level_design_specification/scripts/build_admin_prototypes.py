@@ -194,7 +194,7 @@ PAGES = {
         <div class="kpi-row">
           <div class="kpi"><div class="label">注册用户总数</div><div class="val">1,248</div><div class="sub">普通用户 1,244 / 管理员 4</div></div>
           <div class="kpi"><div class="label">当前临时锁定（LOCKED）</div><div class="val" style="color:#B45309">7</div><div class="sub">由 K_max=5、T_lock=15min 触发</div></div>
-          <div class="kpi"><div class="label">已封禁账号（BANNED）</div><div class="val" style="color:#DC2626">3</div><div class="sub">封禁即递增 session_version 吊销会话</div></div>
+          <div class="kpi"><div class="label">已封禁账号（BANNED）</div><div class="val" style="color:#DC2626">3</div><div class="sub">封禁即删除该用户全部会话</div></div>
           <div class="kpi"><div class="label">今日风控审计事件</div><div class="val">42</div><div class="sub">全部同事务写入 audit_log</div></div>
         </div>
         <div class="split split-2" style="flex:1">
@@ -220,7 +220,7 @@ PAGES = {
           </div>
           <div class="modal-box">
             <div class="card-title"><span>封禁账号确认弹窗（示例：#10089）</span><span class="pill pill-red">高危操作</span></div>
-            <div class="alert alert-warn" style="margin-bottom:12px">封禁提交后将立即递增 session_version 并删除该用户在 Redis 的全部会话令牌，同时写入不可篡改审计日志。</div>
+            <div class="alert alert-warn" style="margin-bottom:12px">封禁提交后将立即删除该用户在 Redis 的全部会话令牌，同时写入不可篡改审计日志。</div>
             <div class="field"><label>目标账号</label><div class="input" style="width:100%;color:#0F172A">10089（spam_bot99 · 普通用户）</div></div>
             <div class="field"><label>封禁原因（必填，不少于 5 字）</label><div class="textarea">多次恶意刷取菜谱举报接口并触发密码暴力尝试，经核实予以封禁处理。</div></div>
             <div class="alert alert-err" style="margin-bottom:12px">系统防误操作校验：若目标为当前登录管理员自身（#10001），后端返回 403 / 22001“禁止封禁当前登录管理员账号”。</div>
@@ -295,7 +295,7 @@ PAGES = {
             <thead><tr><th>时间（Asia/Shanghai）</th><th>traceId</th><th>操作人</th><th>动作编码</th><th>目标对象</th><th>变更摘要（已脱敏）</th><th>结果</th></tr></thead>
             <tbody>
               <tr><td class="mono">2026-12-04 20:15:08</td><td class="mono">tr-8f2a9c</td><td class="mono">sys_admin_01</td><td class="mono">CONFIG_UPDATE</td><td class="mono">fridgeNearDays</td><td>3 -&gt; 4（提交后已刷新 Redis）</td><td><span class="pill pill-green">SUCCESS</span></td></tr>
-              <tr><td class="mono">2026-12-04 19:42:31</td><td class="mono">tr-7b1e04</td><td class="mono">sys_admin_01</td><td class="mono">USER_BAN</td><td class="mono">user:10015</td><td>NORMAL -&gt; BANNED, session_version+1</td><td><span class="pill pill-green">SUCCESS</span></td></tr>
+              <tr><td class="mono">2026-12-04 19:42:31</td><td class="mono">tr-7b1e04</td><td class="mono">sys_admin_01</td><td class="mono">USER_BAN</td><td class="mono">user:10015</td><td>NORMAL -&gt; BANNED</td><td><span class="pill pill-green">SUCCESS</span></td></tr>
               <tr><td class="mono">2026-12-04 19:10:12</td><td class="mono">tr-6c4d19</td><td class="muted">匿名</td><td class="mono">LOGIN_LOCKED</td><td class="mono">user:10089</td><td>failed_count=5 触发锁定 15 分钟</td><td><span class="pill pill-red">FAIL</span></td></tr>
             </tbody>
           </table>

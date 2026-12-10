@@ -24,10 +24,10 @@ public interface ShoppingService {
     /** 经 profile、inventory、report、sysadmin 获取人数、耗速、建议和默认保质期；现算 estimatedDays。 */
     List<ShoppingView> list(Actor actor);
 
-    /** 只同步 TO_BUY/BOUGHT 勾选，使用 syncRevision 检测冲突；返回每项接受/冲突及最新状态。 */
+    /** 只同步 TO_BUY/BOUGHT 勾选；已入库或已移除的条目不改动，返回每项是否接受及当前状态。 */
     SyncResult syncChecked(Actor actor, CheckedSyncCommand cmd);
 
-    /** 按 syncRevision 修改数量或置 REMOVED（API-SHOP-05、07）。 */
+    /** 修改 TO_BUY/BOUGHT 条目的数量或置 REMOVED（API-SHOP-05、07）。 */
     ShoppingView updateItem(Actor actor, ShoppingUpdateCommand cmd);
 
     /** 锁选择项，校验 BOUGHT 且无活动批次；调用 preentry.fromShopping，关联批次后等待确认。 */

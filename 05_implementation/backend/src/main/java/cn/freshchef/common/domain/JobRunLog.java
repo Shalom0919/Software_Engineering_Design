@@ -24,13 +24,10 @@ public class JobRunLog extends BaseEntity {
     /** 任务和逻辑业务日唯一（与 id、jobKey、businessDate 共用说明） */
     private LocalDate businessDate;
 
-    /** 任务运行状态、分页进度、重试次数（与 status、cursor、attempt 共用说明） */
+    /** 任务运行状态、执行次数（与 status、attempt 共用说明） */
     private JobStatus status;
 
-    /** 任务运行状态、分页进度、重试次数（与 status、cursor、attempt 共用说明） */
-    private String cursor;
-
-    /** 任务运行状态、分页进度、重试次数（与 status、cursor、attempt 共用说明） */
+    /** 任务运行状态、执行次数（与 status、attempt 共用说明） */
     private Integer attempt;
 
     /** 执行时间与脱敏结果摘要（与 startedAt、completedAt、summary 共用说明） */

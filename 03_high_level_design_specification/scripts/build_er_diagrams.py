@@ -156,7 +156,7 @@ def build_overview() -> tuple[str, int, int]:
 
     # --- Zone 1 (x=54..378) ---
     add_box("user_account", 56, 134, 320, "用户账号（三角色单表继承）", [
-        ("user_id", "PK"), ("username / open_id", ""), ("role / account_status", ""), ("session_version", ""),
+        ("user_id", "PK"), ("username / open_id", ""), ("role / account_status", ""), ("failed_count / lock_until", ""),
     ], "#1E3A8A", "#FFFFFF")
     add_box("user_profile", 56, 286, 320, "用户偏好与居家人数", [
         ("id", "PK"), ("user_id", "FK"), ("household_size / reminder_time", ""),
@@ -176,7 +176,7 @@ def build_overview() -> tuple[str, int, int]:
         ("pre_id", "PK"), ("batch_id / user_id", "FK"), ("dict_id / shopping_item_id", "FK"), ("item_type / process_status", ""),
     ])
     add_box("food_item", 456, 354, 244, "冰箱食材库存", [
-        ("food_id", "PK"), ("user_id / dict_id", "FK"), ("pre_entry_item_id", "FK"), ("storage_zone / status", ""), ("first_warned_at", ""),
+        ("food_id", "PK"), ("user_id / dict_id", "FK"), ("pre_entry_item_id", "FK"), ("storage_zone / status", ""), ("expire_date / overdue_days", ""),
     ], "#1E3A8A", "#FFFFFF")
     add_box("consumption_log", 732, 354, 244, "消耗与丢弃流水", [
         ("log_id", "PK"), ("food_id / user_id / dict_id", "FK"), ("action_type / portion_ratio", ""), ("waste_amount / operation_id", ""),
@@ -196,7 +196,7 @@ def build_overview() -> tuple[str, int, int]:
         ("record_id", "PK"), ("user_id", "FK"), ("request_id / feedback", ""),
     ])
     add_box("shopping_item", 1056, 408, 252, "采购清单条目", [
-        ("item_id", "PK"), ("user_id / dict_id", "FK"), ("ai_record_id / pre_entry_batch_id", "FK"), ("buy_status / sync_revision", ""),
+        ("item_id", "PK"), ("user_id / dict_id", "FK"), ("ai_record_id / pre_entry_batch_id", "FK"), ("buy_status / source", ""),
     ], "#1E3A8A", "#FFFFFF")
     add_box("shopping_item_recipe", 1356, 408, 268, "清单-菜谱贡献关联", [
         ("id", "PK"), ("shopping_item_id / recipe_id", "FK"), ("contribution_quantity", ""),
@@ -204,7 +204,7 @@ def build_overview() -> tuple[str, int, int]:
 
     # --- Zone 4 (x=56..976) ---
     add_box("expense_record", 56, 668, 276, "双轨消费账单", [
-        ("expense_id", "PK"), ("user_id / food_id / pre_entry_item_id", "FK"), ("expense_type / amount / purchase_date", ""), ("source_key", ""),
+        ("expense_id", "PK"), ("user_id / food_id / pre_entry_item_id", "FK"), ("expense_type / amount / purchase_date", ""), ("category / deleted", ""),
     ], "#1E3A8A", "#FFFFFF")
     add_box("monthly_report", 374, 668, 276, "月度消费损耗报告", [
         ("report_id", "PK"), ("user_id", "FK"), ("report_month / total_cost / waste_cost", ""), ("util_rate / timely_rate / score", ""),
@@ -233,7 +233,7 @@ def build_overview() -> tuple[str, int, int]:
         ("id", "PK"), ("operator_id", "FK"), ("trace_id / action / result", ""),
     ])
     add_box("job_run_log", 1056, 932, 568, "定时任务 J1–J4 运行与重启补偿日志（U1）", [
-        ("id", "PK"), ("job_key / business_date / status / cursor / attempt", ""),
+        ("id", "PK"), ("job_key / business_date / status / attempt", ""),
     ])
 
     # --- Clean orthogonal edges inside & between zones (zero box crossing!) ---
@@ -315,7 +315,7 @@ def build_part1() -> tuple[str, int, int]:
     # Col 1: User & Perm (4 tables, stacked cleanly with generous vertical spacing)
     add(56, 130, 440, "用户账号（三角色单表继承）", "user_account", [
         ("user_id", "PK"), ("username / password_hash / open_id", ""), ("role (USER / CONTENT_ADMIN / SYSTEM_ADMIN)", ""),
-        ("account_status (NORMAL / LOCKED / BANNED)", ""), ("failed_count / lock_until / session_version", ""),
+        ("account_status (NORMAL / LOCKED / BANNED)", ""), ("failed_count / lock_until / created_at", ""),
     ], dark=True)
 
     add(56, 306, 440, "普通用户偏好与居家人数", "user_profile", [
@@ -336,7 +336,7 @@ def build_part1() -> tuple[str, int, int]:
     # Col 2: Inventory & PreEntry (4 tables)
     add(576, 130, 440, "预录入隔离批次（U5 / U6）", "pre_entry_batch", [
         ("id", "PK"), ("user_id", "FK"), ("source / source_ref / total_amount", ""),
-        ("filtered_count / total_warning / total_reviewed", ""), ("receipt_object_key / confirmed_at / content_revision", ""),
+        ("filtered_count / total_warning / total_reviewed", ""), ("receipt_object_key / confirmed_at / deleted", ""),
     ], dark=True)
 
     add(576, 316, 440, "预录入候选条目（U18）", "pre_entry_item", [
@@ -349,14 +349,14 @@ def build_part1() -> tuple[str, int, int]:
         ("food_id", "PK"), ("user_id / dict_id / pre_entry_item_id (唯一)", "FK"),
         ("family_space_id (预留恒空 U19)", ""), ("name / category / storage_zone / unit", ""),
         ("quantity / initial_quantity / price / purchase_date", ""),
-        ("expire_date / status / overdue_days", ""), ("first_warned_at / first_warned_ratio / deleted", ""),
+        ("expire_date / status / overdue_days", ""), ("deleted / created_at / updated_at", ""),
     ], dark=True)
 
     add(576, 742, 440, "食材消耗与丢弃流转流水", "consumption_log", [
         ("log_id", "PK"), ("food_id / user_id / dict_id (冗余)", "FK"),
         ("category (冗余) / action_type / quantity / portion_ratio", ""),
         ("waste_amount / used_days / household_size", ""),
-        ("operation_id / request_digest (幂等)", ""), ("price_snapshot / warned_snapshot / expire_date_snapshot", ""),
+        ("operation_id (幂等)", ""), ("warned_snapshot / expire_date_snapshot", ""),
     ])
 
     # Col 3: Recipe, Shopping & AI (6 tables)
@@ -375,7 +375,7 @@ def build_part1() -> tuple[str, int, int]:
 
     add(1096, 566, 448, "采购清单条目（U20 / U24）", "shopping_item", [
         ("item_id", "PK"), ("user_id / dict_id", "FK"), ("ai_record_id / pre_entry_batch_id", "FK"),
-        ("ingredient_name / quantity / unit / buy_status / source", ""), ("sync_revision (离线同步) / deleted", ""),
+        ("ingredient_name / quantity / unit / buy_status / source", ""), ("deleted / created_at / updated_at", ""),
     ], dark=True)
 
     add(1096, 740, 448, "采购清单-菜谱多对多贡献（U20）", "shopping_item_recipe", [
@@ -451,7 +451,7 @@ def build_part2() -> tuple[str, int, int]:
     # Col 2: Subsystem 4 (5 tables)
     add(436, 134, 520, "双轨消费账单（U23）", "expense_record", [
         ("expense_id", "PK"), ("user_id / food_id (唯一) / pre_entry_item_id (唯一)", "FK"),
-        ("source_key (幂等) / expense_type (FOOD / NON_FOOD)", ""), ("category / amount / purchase_date / deleted", ""),
+        ("expense_type (FOOD / NON_FOOD)", ""), ("category / amount / purchase_date / deleted", ""),
     ], dark=True)
 
     add(436, 304, 520, "月度消费损耗归档报告（J3）", "monthly_report", [
@@ -479,11 +479,11 @@ def build_part2() -> tuple[str, int, int]:
     ])
 
     add(1036, 266, 508, "微信订阅消息一次性授权台账（U2）", "msg_subscription", [
-        ("id", "PK"), ("user_id", "FK"), ("template_id / open_id / remaining_count / reserved_count", ""),
+        ("id", "PK"), ("user_id", "FK"), ("template_id / open_id / remaining_count", ""),
     ])
 
     add(1036, 398, 508, "每日红色临期推送日志（U2）", "push_log", [
-        ("id", "PK"), ("user_id", "FK"), ("business_date / request_key (唯一) / result (SUCCESS/FAILED/NO_QUOTA)", ""),
+        ("id", "PK"), ("user_id", "FK"), ("business_date / result (SUCCESS/FAILED/NO_QUOTA)", ""),
         ("attempts / provider_code / completed_at", ""),
     ])
 
@@ -494,7 +494,7 @@ def build_part2() -> tuple[str, int, int]:
 
     add(1036, 726, 508, "定时任务 J1–J4 运行与重启补偿日志（U1）", "job_run_log", [
         ("id", "PK"), ("job_key (J1~J4) / business_date (联合唯一)", ""),
-        ("status (RUNNING/SUCCESS/FAILED) / cursor / attempt", ""), ("started_at / completed_at / summary", ""),
+        ("status (RUNNING/SUCCESS/FAILED) / attempt", ""), ("started_at / completed_at / summary", ""),
     ])
 
     # Clean gutter edges (zero crossings!)

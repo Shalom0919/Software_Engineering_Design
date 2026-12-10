@@ -48,8 +48,6 @@ public class PreEntryBatch extends BaseEntity {
     /** 确认时间与小票对象键均可空（与 confirmedAt、receiptObjectKey 共用说明） */
     private String receiptObjectKey;
 
-    /** 编辑修订号，修改与确认时校验（API-PRE-04～06） */
-    private Long contentRevision;
 
     /** 逻辑删除标志（0 正常 / 1 已删除）。 */
     @TableLogic

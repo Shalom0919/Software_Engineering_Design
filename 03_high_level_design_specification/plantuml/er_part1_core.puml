@@ -15,7 +15,6 @@ package "user_permission" {
     account_status
     failed_count
     lock_until
-    session_version
   }
 
   entity user_profile {
@@ -65,7 +64,6 @@ package "inventory_preentry" {
     total_reviewed
     receipt_object_key
     confirmed_at
-    content_revision
   }
 
   entity pre_entry_item {
@@ -105,8 +103,6 @@ package "inventory_preentry" {
     expire_date
     status
     overdue_days
-    first_warned_at
-    first_warned_ratio
   }
 
   entity consumption_log {
@@ -123,8 +119,6 @@ package "inventory_preentry" {
     used_days
     household_size
     operation_id
-    request_digest
-    price_snapshot
     warned_snapshot
     expire_date_snapshot
     occurred_at
@@ -181,7 +175,6 @@ package "recipe_shopping_ai" {
     source
     ai_record_id (FK)
     pre_entry_batch_id (FK)
-    sync_revision
   }
 
   entity shopping_item_recipe {

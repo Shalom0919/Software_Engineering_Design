@@ -27,7 +27,7 @@ public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    /** 骨架占位专用码，不属于 40 个业务码。 */
+    /** 骨架占位专用码，不属于 37 个业务码。 */
     private static final int NOT_IMPLEMENTED_CODE = 50100;
 
     @ExceptionHandler(BizException.class)

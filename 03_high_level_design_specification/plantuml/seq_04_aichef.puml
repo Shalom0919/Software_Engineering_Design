@@ -16,7 +16,7 @@ AI -> AI : 按 (userId, requestId) 查 ai_recipe_record（断网重试幂等）
 alt 已存在历史记录
   AI --> Client : 200 直接返回已留存方案（不重复扣额）
 else 新请求
-  AI -> Common : getConfig(llmDailyLimit) 并原子预占 1 次当日额度（与小票共用 U4）
+  AI -> Common : getConfig(llmDailyLimit) 并将当日额度计数加 1（与小票共用 U4）
   alt llmDailyLimit == 0 或已达当日上限
     Common --> AI : 额度不足 / 功能关闭
     AI --> Client : 429 今日 AI 配菜次数已用完（引导查看历史或本地匹配）

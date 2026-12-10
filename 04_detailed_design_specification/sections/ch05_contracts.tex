@@ -41,15 +41,15 @@ FileController & API-FILE-01 & Common\allowbreak{}Services & multipart 上传\\
 \toprule
 对象 & 接口 & 字段、类型与校验 & 语义\\\midrule
 \endhead
-Actor & 全部 & userId: Long; role: Role; sessionVersion: Long; traceId: String & 仅服务端创建\\
+Actor & 全部 & userId: Long; role: Role; traceId: String & 仅服务端创建\\
 LoginCommand & AUTH-01、09 & username: String @Pattern（4--16 位字母、数字或下划线）; password: String @Size(8,20) & 密码不写日志；入口决定可登录角色\\
 Credentials\allowbreak{}Command & AUTH-06 & username?: String; oldPassword?: String; newPassword: String @Size(8,20) & 有密码时必须带原密码\\
 FoodCommand & INV-04 & name @Size(1,20); category: Category; quantity: BigDecimal @DecimalMin(exclusive); unit: Unit; price: BigDecimal @PositiveOrZero; storageZone; purchaseDate @PastOrPresent; expireDate & 购买金额为批次总价\\
-ConsumeCommand & INV-06、07 & operationId: String @NotBlank @Size(max=64); quantity?: BigDecimal; unit?: Unit; useAll?: Boolean & 操作键绑定请求摘要，禁止换载荷重放\\
-Confirm\allowbreak{}Batch\allowbreak{}Command & PRE-04 & batchId: Long（路径）; contentRevision: Long @NotNull; totalReviewed: Boolean & 批次编号即确认幂等键\\
+ConsumeCommand & INV-06、07 & operationId: String @NotBlank @Size(max=64); quantity?: BigDecimal; unit?: Unit; useAll?: Boolean & 同一操作键重复提交返回原结果\\
+Confirm\allowbreak{}Batch\allowbreak{}Command & PRE-04 & batchId: Long（路径）; totalReviewed: Boolean & 批次编号即确认幂等键\\
 Confirmation\allowbreak{}View & PRE-04 & batchId; confirmedAt; foodCount/nonFoodCount: Integer; foodIds/expenseIds: List<Long> & 同一批次重试返回原结果\\
-DeductionPlan & RCP-06/07、AI-06/07 & operationId: String; lines: List<DeductionLine>（foodId、quantity、unit） & 确认时按 foodId 加锁重验\\
-Checked\allowbreak{}Sync\allowbreak{}Command & SHOP-08 & changes: List<CheckedChange> @Size(max=200)，每项 itemId、baseRevision、checked & 仅同步布尔勾选\\
+DeductionPlan & RCP-06/07、AI-06/07 & operationId: String; lines: List<DeductionLine>（foodId、quantity、unit） & 确认时逐批条件扣减重验\\
+Checked\allowbreak{}Sync\allowbreak{}Command & SHOP-08 & changes: List<CheckedChange> @Size(max=200)，每项 itemId、checked & 仅同步布尔勾选\\
 Ai\allowbreak{}Generate\allowbreak{}Command & AI-01 & requestId: String @NotBlank; foodIds: List<Long>; extraIngredients: List<String> @Size(max=10); maxMinutes: Integer & 人数、忌口、库存从服务端查询\\
 AiPlanView & AI-01、03 & source: AI/LOCAL; recordId?: Long; dishes: List<AiDish>; remainingQuota: Integer & LOCAL 降级无历史编号\\
 ConfigCommand & SYS-04 & items: List<ConfigItem> @NotEmpty，每项 configKey、configValue & 整批校验后提交\\
@@ -59,10 +59,10 @@ PageQuery / Page<T> & 各列表接口 & page: Integer @Min(1); size: Integer @Ra
 \bottomrule\end{longtable}}
 \subsection{幂等与并发映射}
 \begin{enumerate}[label=（\arabic*）]
-\item \textbf{操作键}：INV-06～08、RCP-07、AI-07 的 operationId 与 userId、动作类型、foodId 构成 consumption\_log 唯一键，并保存 SHA-256 请求摘要；同键同摘要返回原结果，摘要不同返回 409/10003。
+\item \textbf{操作键}：INV-06～08、RCP-07、AI-07 的 operationId 与 userId、动作类型、foodId 构成 consumption\_log 唯一键；同键重复提交直接返回原结果，不比对请求内容。
 \item \textbf{请求编号}：AI-01 的 requestId 对应 ai\_recipe\_record 的用户内唯一键；PRE-02 的 requestId 写入 pre\_entry\_batch.source\_ref；NTF-04 的 requestId 用于登记去重。
-\item \textbf{修订号与版本号}：PRE-04～06 校验 contentRevision；SHOP-05、07、08 校验 syncRevision；RCP-10、11 与 COMM-08、10 校验 version。条件更新影响行数为 0 时返回对应的 409 业务码。
-\item \textbf{来源唯一键}：expense\_record.source\_key 取 \codename{FOOD:{foodId}} 或 \codename{PRE:{preEntryItemId}}，notification.business\_key 取“类型:对象:状态版本”，push\_log 以 userId+businessDate 去重。
+\item \textbf{版本号与状态条件}：RCP-10、11 与 COMM-08、10 校验 version，条件更新影响行数为 0 时返回对应的 409 业务码。预录入批次与采购清单项不设修订号，按状态条件更新（已确认批次不可修改，已入库或已移除的清单项不再改动）。
+\item \textbf{来源唯一键}：expense\_record 以 food\_id、pre\_entry\_item\_id 唯一防止重复记账，notification.business\_key 取“类型:对象:状态版本”，push\_log 以 userId+businessDate 去重。
 \end{enumerate}
 \subsection{错误码表}
 码段、格式与典型码由概要设计 7.1 节规定，下表补全 3.1 节各接口引用的全部业务码。异常类统一继承 BizException（携带业务码与可公开提示），由全局异常处理器转换为统一响应体。
@@ -76,7 +76,6 @@ PageQuery / Page<T> & 各列表接口 & page: Integer @Min(1); size: Integer @Ra
 \endhead
 10001 & 400 & 参数校验失败 & 全部\\
 10002 & 404 & 资源不存在或不属于当前用户 & 全部\\
-10003 & 409 & 同一幂等键的请求内容不一致 & INV-06～08、RCP-07、AI-07\\
 10500 & 500 & 系统开小差，请稍后重试（附 traceId） & 全部\\
 11001 & 400 & 图片格式、大小或张数不符 & FILE-01、COMM-04\\
 20001 & 401 & 登录状态已失效，请重新登录 & 全部需登录接口\\
@@ -96,14 +95,12 @@ PageQuery / Page<T> & 各列表接口 & page: Integer @Min(1); size: Integer @Ra
 30003 & 400 & 单位不同，无法自动换算 & INV-06、RCP-07、AI-07\\
 30004 & 409 & 该记录已不可撤销 & INV-09\\
 31001 & 400 & 请先逐条核对标黄条目并勾选已核对总额 & PRE-04\\
-31002 & 409 & 批次已被修改，请刷新 & PRE-04～06\\
 31003 & 429 & 今日识别次数已用完 & PRE-02\\
 31004 & 409 & 批次已确认，不能再修改 & PRE-05、06\\
 31005 & 404 & 条码未收录，请手动录入 & PRE-01\\
 40001 & 404 & 菜谱不存在或未发布 & RCP-02、COMM-06\\
 40002 & 409 & 库存已变化，请重新预览 & RCP-07、AI-07\\
 40003 & 409 & 菜谱已被其他管理员修改 & RCP-10、11\\
-41001 & 409 & 清单已在其他端更新，请核对 & SHOP-05、07、08\\
 41002 & 409 & 所选项未购买或已在待确认批次中 & SHOP-06\\
 42001 & 429 & 今日 AI 配菜次数已用完 & AI-01\\
 51001 & 409 & 建议已过适用月份 & RPT-04\\

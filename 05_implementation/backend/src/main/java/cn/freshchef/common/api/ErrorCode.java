@@ -1,14 +1,13 @@
 package cn.freshchef.common.api;
 
 /**
- * 业务码（详细设计 5.5，共 40 个）。码段：10xxx 通用；11xxx 文件；2xxxx auth/profile/sysadmin；
+ * 业务码（详细设计 5.5，共 37 个）。码段：10xxx 通用；11xxx 文件；2xxxx auth/profile/sysadmin；
  * 30xxx 库存；31xxx 预录入；40xxx 菜谱；41xxx 采购；42xxx AI；5xxxx 月报与社区；60xxx 通知；9xxxx 外部依赖。
  * HTTP 状态码只表示大类，前端以 code 与 message 展示（概要设计 7.1）。
  */
 public enum ErrorCode {
     PARAM_INVALID(10001, 400, "参数校验失败"),
     NOT_FOUND(10002, 404, "资源不存在或不属于当前用户"),
-    IDEMPOTENCY_CONFLICT(10003, 409, "同一幂等键的请求内容不一致"),
     SYSTEM_ERROR(10500, 500, "系统开小差，请稍后重试（附 traceId）"),
     IMAGE_INVALID(11001, 400, "图片格式、大小或张数不符"),
     SESSION_EXPIRED(20001, 401, "登录状态已失效，请重新登录"),
@@ -28,14 +27,12 @@ public enum ErrorCode {
     UNIT_NOT_CONVERTIBLE(30003, 400, "单位不同，无法自动换算"),
     LOG_NOT_REVOCABLE(30004, 409, "该记录已不可撤销"),
     REVIEW_REQUIRED(31001, 400, "请先逐条核对标黄条目并勾选已核对总额"),
-    BATCH_MODIFIED(31002, 409, "批次已被修改，请刷新"),
     RECEIPT_QUOTA_EXHAUSTED(31003, 429, "今日识别次数已用完"),
     BATCH_CONFIRMED(31004, 409, "批次已确认，不能再修改"),
     BARCODE_NOT_FOUND(31005, 404, "条码未收录，请手动录入"),
     RECIPE_NOT_FOUND(40001, 404, "菜谱不存在或未发布"),
     STOCK_CHANGED(40002, 409, "库存已变化，请重新预览"),
     RECIPE_VERSION_CONFLICT(40003, 409, "菜谱已被其他管理员修改"),
-    SHOPPING_CONFLICT(41001, 409, "清单已在其他端更新，请核对"),
     SHOPPING_TRANSFER_INVALID(41002, 409, "所选项未购买或已在待确认批次中"),
     AI_QUOTA_EXHAUSTED(42001, 429, "今日 AI 配菜次数已用完"),
     ADVICE_EXPIRED(51001, 409, "建议已过适用月份"),

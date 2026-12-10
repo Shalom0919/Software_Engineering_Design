@@ -28,7 +28,6 @@ CREATE TABLE IF NOT EXISTS `user_account` (
   `account_status`  VARCHAR(16)  NOT NULL DEFAULT 'NORMAL' COMMENT '账号状态：NORMAL/LOCKED/BANNED',
   `failed_count`    INT          NOT NULL DEFAULT 0 COMMENT '连续密码错误次数',
   `lock_until`      DATETIME     NULL     COMMENT '临时锁定到期时间',
-  `session_version` BIGINT       NOT NULL DEFAULT 1 COMMENT '会话版本号（封禁/改密递增吊销旧令牌）',
   `created_at`      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at`      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`user_id`),
@@ -107,8 +106,6 @@ CREATE TABLE IF NOT EXISTS `food_item` (
   `expire_date`        DATE          NOT NULL COMMENT '过期日期（东八区自然日）',
   `status`             VARCHAR(16)   NOT NULL DEFAULT 'NORMAL' COMMENT 'NORMAL/NEAR/URGENT/OVERDUE/CONSUMED/DISCARDED',
   `overdue_days`       INT           NOT NULL DEFAULT 0 COMMENT '已超期天数',
-  `first_warned_at`    DATETIME      NULL     COMMENT '首次进入NEAR/URGENT时点（U28，写入后不改）',
-  `first_warned_ratio` DECIMAL(5,4)  NULL     COMMENT '首次预警时剩余标准份数占比快照',
   `deleted`            TINYINT(1)    NOT NULL DEFAULT 0 COMMENT '逻辑删除标志',
   `created_at`         DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at`         DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
@@ -116,8 +113,7 @@ CREATE TABLE IF NOT EXISTS `food_item` (
   UNIQUE KEY `uk_food_item_pre_entry_item_id` (`pre_entry_item_id`),
   KEY `idx_food_item_user_status_expire` (`user_id`, `status`, `expire_date`),
   KEY `idx_food_item_user_dict` (`user_id`, `dict_id`),
-  KEY `idx_food_item_status_id` (`status`, `food_id`),
-  KEY `idx_food_item_user_warned` (`user_id`, `first_warned_at`)
+  KEY `idx_food_item_status_id` (`status`, `food_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='冰箱全分区食材库存台账表';
 
 -- 6. consumption_log（写入模块：inventory）
@@ -134,9 +130,7 @@ CREATE TABLE IF NOT EXISTS `consumption_log` (
   `used_days`            INT           NULL     COMMENT '本次消耗区间天数（CONSUME必填且>=1）',
   `household_size`       TINYINT       NOT NULL COMMENT '发生流转时的居家用餐人数（1~10）',
   `operation_id`         VARCHAR(64)   NOT NULL COMMENT '业务操作幂等编号',
-  `request_digest`       VARCHAR(64)   NULL     COMMENT '规范化请求摘要（同键异参返回409）',
-  `price_snapshot`       DECIMAL(10,2) NULL     COMMENT '动作时批次价格快照',
-  `warned_snapshot`      TINYINT(1)    NOT NULL DEFAULT 0 COMMENT '动作时是否已进入预警队列快照',
+  `warned_snapshot`      TINYINT(1)    NOT NULL DEFAULT 0 COMMENT '动作时批次是否已处于NEAR/URGENT/OVERDUE（支撑R_timely）',
   `expire_date_snapshot` DATE          NULL     COMMENT '动作时批次过期日期快照',
   `occurred_at`          DATETIME      NOT NULL COMMENT '流转发生时间',
   `created_at`           DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -161,7 +155,6 @@ CREATE TABLE IF NOT EXISTS `pre_entry_batch` (
   `total_reviewed`     TINYINT(1)    NOT NULL DEFAULT 0 COMMENT '用户是否已勾选已核对总额',
   `receipt_object_key` VARCHAR(255)  NULL     COMMENT '小票原图COS对象键（J4清理，U16）',
   `confirmed_at`       DATETIME      NULL     COMMENT '批次确认完成时间',
-  `content_revision`   BIGINT        NOT NULL DEFAULT 1 COMMENT '批次编辑修订号',
   `deleted`            TINYINT(1)    NOT NULL DEFAULT 0 COMMENT '逻辑删除标志',
   `created_at`         DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at`         DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
@@ -265,7 +258,6 @@ CREATE TABLE IF NOT EXISTS `shopping_item` (
   `source`             VARCHAR(16)   NOT NULL COMMENT 'MANUAL/RECIPE/MATCH_GAP/AI_PLAN（U20）',
   `ai_record_id`       BIGINT        NULL     COMMENT '来源AI记录编号（逻辑FK->ai_recipe_record.record_id）',
   `pre_entry_batch_id` BIGINT        NULL     COMMENT '转入生成的预录入批次编号（逻辑FK->pre_entry_batch.id）',
-  `sync_revision`      BIGINT        NOT NULL DEFAULT 1 COMMENT '离线勾选同步修订号',
   `deleted`            TINYINT(1)    NOT NULL DEFAULT 0 COMMENT '逻辑删除标志',
   `created_at`         DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at`         DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
@@ -315,7 +307,6 @@ CREATE TABLE IF NOT EXISTS `expense_record` (
   `user_id`           BIGINT        NOT NULL COMMENT '所属用户编号（逻辑FK->user_account.user_id）',
   `food_id`           BIGINT        NULL     COMMENT '关联入库食材编号（逻辑FK->food_item.food_id）',
   `pre_entry_item_id` BIGINT        NULL     COMMENT '关联预录入条目编号（逻辑FK->pre_entry_item.pre_id）',
-  `source_key`        VARCHAR(128)  NOT NULL COMMENT '业务来源唯一幂等键（防重与U23补建）',
   `expense_type`      VARCHAR(16)   NOT NULL COMMENT '支出大类：FOOD/NON_FOOD',
   `category`          VARCHAR(24)   NOT NULL COMMENT '细分品类枚举（11个品类）',
   `amount`            DECIMAL(10,2) NOT NULL COMMENT '消费金额（元）',
@@ -324,7 +315,6 @@ CREATE TABLE IF NOT EXISTS `expense_record` (
   `created_at`        DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at`        DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`expense_id`),
-  UNIQUE KEY `uk_expense_user_source_key` (`user_id`, `source_key`),
   UNIQUE KEY `uk_expense_food_id` (`food_id`),
   UNIQUE KEY `uk_expense_pre_entry_item_id` (`pre_entry_item_id`),
   KEY `idx_expense_user_date_type` (`user_id`, `purchase_date`, `expense_type`)
@@ -429,7 +419,6 @@ CREATE TABLE IF NOT EXISTS `msg_subscription` (
   `template_id`     VARCHAR(64) NOT NULL COMMENT '微信订阅消息模板编号',
   `open_id`         VARCHAR(64) NOT NULL COMMENT '绑定微信OpenID（由可信认证同步）',
   `remaining_count` INT         NOT NULL DEFAULT 0 COMMENT '剩余可推送授权次数（U2）',
-  `reserved_count`  INT         NOT NULL DEFAULT 0 COMMENT '推送中预留次数（防并发超发）',
   `created_at`      DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at`      DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`id`),
@@ -441,7 +430,6 @@ CREATE TABLE IF NOT EXISTS `push_log` (
   `id`            BIGINT       NOT NULL AUTO_INCREMENT COMMENT '推送日志主键编号',
   `user_id`       BIGINT       NOT NULL COMMENT '接收用户编号（逻辑FK->user_account.user_id）',
   `business_date` DATE         NOT NULL COMMENT '逻辑业务自然日（东八区）',
-  `request_key`   VARCHAR(128) NOT NULL COMMENT '本次投递请求唯一标识',
   `result`        VARCHAR(16)  NOT NULL COMMENT 'SUCCESS/FAILED/NO_QUOTA',
   `attempts`      TINYINT      NOT NULL DEFAULT 1 COMMENT '尝试投递次数（最多3次）',
   `provider_code` VARCHAR(32)  NULL     COMMENT '微信上游返回错误码',
@@ -449,8 +437,7 @@ CREATE TABLE IF NOT EXISTS `push_log` (
   `created_at`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_push_log_user_date` (`user_id`, `business_date`),
-  UNIQUE KEY `uk_push_log_request_key` (`request_key`)
+  UNIQUE KEY `uk_push_log_user_date` (`user_id`, `business_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='每日临期微信订阅推送日志表';
 
 -- 23. audit_log（写入模块：common；U11仅追加，应用账号仅授予INSERT与SELECT权限）
@@ -479,7 +466,6 @@ CREATE TABLE IF NOT EXISTS `job_run_log` (
   `job_key`       VARCHAR(32)  NOT NULL COMMENT '任务编码：J1/J2/J3/J4',
   `business_date` DATE         NOT NULL COMMENT '对应逻辑业务日（J3记每月1日；J2滚动更新当日摘要）',
   `status`        VARCHAR(16)  NOT NULL COMMENT '执行状态：RUNNING/SUCCESS/FAILED',
-  `cursor`        VARCHAR(64)  NULL     COMMENT '主键分页批处理游标',
   `attempt`       INT          NOT NULL DEFAULT 1 COMMENT '当日累计执行或重试次数',
   `started_at`    DATETIME     NOT NULL COMMENT '任务启动时间',
   `completed_at`  DATETIME     NULL     COMMENT '任务结束时间',

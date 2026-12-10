@@ -11,7 +11,7 @@ import cn.freshchef.common.api.Page;
  */
 public interface InventoryService {
 
-    /** 创建库存并由 ledger 记食品账；金额为 0 可不记账，来源键仍可用于后续补建。 */
+    /** 创建库存并由 ledger 记食品账；金额为 0 可不记账，后续补录时由 ledger 按 foodId 补建。 */
     FoodView addManual(Actor actor, FoodCommand cmd);
 
     /** 按分区、品类、状态筛选，默认按紧急度与过期日排序（API-INV-01）。 */
@@ -38,14 +38,14 @@ public interface InventoryService {
     /** 只撤销该批最近一条、当日的流水：删流水、恢复余量与状态（API-INV-09）。 */
     FoodView revoke(Actor actor, Long logId);
 
-    /** 供 recipe/aichef 编排；按库存 id 顺序加锁，校验预览版本与总量，单事务多批扣减。 */
+    /** 供 recipe/aichef 编排；单事务内逐批条件扣减，任一批不足整体回滚。 */
     List<FlowView> consumePlan(Actor actor, DeductionPlan plan);
 
     /** 修改分区/日期时重算状态；补录金额时同事务更新 ledger，原购买月份保持不变。 */
     FoodView update(Actor actor, FoodUpdateCommand cmd);
 
-    /** J1 调用：按主键分页批量更新日期状态，终态排除，输出下一页游标。 */
-    BatchProgress transitBatch(LocalDate today, Long cursor, int size);
+    /** J1 调用：按分区批量 CASE 更新非终态食材的日期状态，返回更新条数。 */
+    BatchProgress transitBatch(LocalDate today);
 
     /** 公开库存快照；菜谱计算排除超期和终态，临期列表另保留超期展示。 */
     List<FoodSnapshot> listAvailable(Long userId);

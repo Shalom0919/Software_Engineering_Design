@@ -26,13 +26,10 @@ public class PushLog extends BaseEntity {
     /** 每日合并通知的用户与日期（与 id、userId、businessDate 共用说明） */
     private LocalDate businessDate;
 
-    /** 投递标识、SUCCESS/FAILED/NO_QUOTA、尝试数（与 requestKey、result、attempts 共用说明） */
-    private String requestKey;
-
-    /** 投递标识、SUCCESS/FAILED/NO_QUOTA、尝试数（与 requestKey、result、attempts 共用说明） */
+    /** SUCCESS/FAILED/NO_QUOTA、尝试数（与 result、attempts 共用说明） */
     private PushResult result;
 
-    /** 投递标识、SUCCESS/FAILED/NO_QUOTA、尝试数（与 requestKey、result、attempts 共用说明） */
+    /** SUCCESS/FAILED/NO_QUOTA、尝试数（与 result、attempts 共用说明） */
     private Integer attempts;
 
     /** 上游错误码与处理时间（与 providerCode、completedAt 共用说明） */

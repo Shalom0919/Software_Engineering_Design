@@ -47,7 +47,7 @@ public class PreEntryServiceImpl implements PreEntryService {
     }
 
     @Override
-    public BatchView deleteItem(Actor actor, Long batchId, Long preId, Long revision) {
+    public BatchView deleteItem(Actor actor, Long batchId, Long preId) {
         throw new NotImplementedYetException("PreEntryService.deleteItem");
     }
 

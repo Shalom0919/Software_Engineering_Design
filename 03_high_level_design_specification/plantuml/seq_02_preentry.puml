@@ -31,8 +31,8 @@ Pre -> Pre : 持久化 pre_entry_batch 与 pre_entry_item（不写 food_item）
 Pre --> Client : 200 返回批次、告警标记与标黄条目列表
 
 == 阶段二：人工复核后单事务双轨分流落库（API-PRE-04） ==
-Client -> Pre : POST /api/v1/preentry/batches/{id}/confirm (contentRevision, totalReviewed)
-Pre -> Pre : 锁批次行；校验幂等（已确认直返结果）、修订号、无 REVIEW 项且总额已核对
+Client -> Pre : POST /api/v1/preentry/batches/{id}/confirm (totalReviewed)
+Pre -> Pre : 锁批次行；校验幂等（已确认直返结果）、无 REVIEW 项且总额已核对
 loop 遍历未删除的 PENDING 条目（单事务内）
   alt item_type == FOOD（食材）
     Pre -> Inv : acceptConfirmed(item)

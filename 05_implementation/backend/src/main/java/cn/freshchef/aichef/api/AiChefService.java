@@ -11,7 +11,7 @@ import cn.freshchef.inventory.api.DeductionPlan;
  */
 public interface AiChefService {
 
-    /** 同 requestId 去重；读取库存/人数/忌口，预占额度，调用 LlmGateway；校验后先存历史再返回。 */
+    /** 同 requestId 去重；读取库存/人数/忌口，额度计数加 1，调用 LlmGateway；校验后先存历史再返回。 */
     AiPlanView generate(Actor actor, AiGenerateCommand cmd);
 
     /** 只读取本人未删除记录；支持详情和回看。 */
