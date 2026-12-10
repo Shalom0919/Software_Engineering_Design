@@ -168,7 +168,7 @@
 \subsubsection{用户与权限管理子系统（4 张表）}
 
 \paragraph{（1）\codename{user_account}（写入模块：\codename{auth}）}
-以单表继承存储普通用户、内容管理员与系统管理员三类角色的登录凭证、风控锁定状态与会话版本号（U8、U21）。
+以单表继承存储普通用户、内容管理员与系统管理员三类角色的登录凭证、风控锁定状态（U8、U21）。
 
 {\footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{4.0cm}@{}}
@@ -208,7 +208,7 @@
 \bottomrule\end{longtable}}
 
 \paragraph{（3）\codename{system_config}（写入模块：\codename{sysadmin}）}
-存储管理员可在线热更新的 10 个全局系统参数（U10），以 MySQL 为准、同事务写审计并提交后刷新 Redis（U9）。
+存储管理员可在线热更新的 10 个全局系统参数（U10），同事务写审计，提交后即生效；\codename{ConfigReader} 每次读取本表，不设缓存（1.3 节）。
 
 {\footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{4.0cm}@{}}
@@ -431,7 +431,7 @@
 \bottomrule\end{longtable}}
 
 \paragraph{（12）\codename{shopping_item}（写入模块：\codename{shopping}）}
-存储个人待购清单条目、来源追踪及离线勾选同步版本号；预计消耗天数 $T_{\text{est}}$ 查询时按当前居家人数现算，不落库（U20、U24）。
+存储个人待购清单条目、来源追踪及离线勾选状态；预计消耗天数 $T_{\text{est}}$ 查询时按当前居家人数现算，不落库（U20、U24）。
 
 {\footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{4.0cm}@{}}
@@ -710,7 +710,7 @@
 
 \subsection{缓存与文件存储}\label{sec:cache}
 
-除 MySQL 8.0 主库外，系统综合使用 Redis 7.0 热缓存、腾讯云 COS 对象存储与微信小程序本地缓存，以满足会话即时吊销、参数热刷新、图片清理归档及弱网采购离线勾选需求。具体缓存键命名格式、过期时间数值与离线冲突合并算法详见《详细设计规约》，本节明确各类存储的用途、一致性边界与清理策略（见表 \ref{tab:storage_inventory}）。
+除 MySQL 8.0 主库外，系统综合使用 Redis 7.0、腾讯云 COS 对象存储与微信小程序本地缓存，以满足会话即时吊销、AI 额度计数、图片清理归档及弱网采购离线勾选需求。具体缓存键命名格式、过期时间数值与离线冲突合并算法详见《详细设计规约》，本节明确各类存储的用途、一致性边界与清理策略（见表 \ref{tab:storage_inventory}）。
 
 {\footnotesize\setlength{\tabcolsep}{4pt}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{5.4cm}@{}}
@@ -720,7 +720,6 @@
 \toprule 存储介质 & 数据项 & 业务用途 & 一致性与清理要求（续）\\\midrule
 \endhead
 Redis 7.0 & 用户会话令牌 & 承载小程序与管理工作台登录态（Bearer 令牌，不用 Cookie，D6），实现应用层无状态。 & 账号封禁或改密时删除该用户全部令牌，实现即时吊销（U8）；Redis 不可用时拒绝签发新会话。\\
-Redis 7.0 & 全局系统参数热缓存 & 缓存 \codename{system_config} 的 10 项参数，避免高频鉴权与阈值判断反复穿透数据库。 & MySQL 为准；管理员改参与写 \codename{audit_log} 同事务提交成功后刷新 Redis，事务回滚不刷新（U9）。\\
 Redis 7.0 & 大模型每日调用额度 & 统计单用户当日小票识别、AI 配菜及“换一批”共用调用次数，对照 \codename{llmDailyLimit} 限流。 & 调用前计数加 1，超限即退回并拒绝；8 秒超时、结构非法或留存失败时退还，按东八区自然日零点清零（U4）。\\
 腾讯云 COS & 纸质小票原图 & 存放 UC-05 小票识别上传原图；经 \codename{common} 上传接口校验文件魔数与单张 $\le 5\text{ MB}$ 后写入（U16、U30）。 & 数据库 \codename{pre_entry_batch} 仅存对象键；由 J4 每日 04:00 按 \codename{receiptImageRetentionDays}（默认 30 天）定期清理。\\
 腾讯云 COS & 菜谱配图 & 存放官方与用户投稿菜谱图片（单张 $\le 5\text{ MB}$、每道菜 $\le 3$ 张），按用途分目录存放。 & \codename{recipe.image_keys} 仅存对象键；菜谱删除或下架后按运维保留策略清理孤立对象。\\

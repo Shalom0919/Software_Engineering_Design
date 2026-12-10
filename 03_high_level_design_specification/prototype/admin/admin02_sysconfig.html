@@ -137,7 +137,7 @@ td{padding:9px 10px;border-bottom:1px solid #F1F5F9;vertical-align:middle}
       </div>
     </header>
     <main class="content">
-        <div class="alert alert-info">MySQL 为准，保存时与 audit_log 同事务提交，提交成功后立即刷新 Redis 热缓存（U9）；算法常数与外部接口超时（3s/8s）置于应用配置文件，不在此处硬编码（U10）。</div>
+        <div class="alert alert-info">MySQL 为准，保存时与 audit_log 同事务提交，提交后即生效（参数每次读库，不设缓存）；算法常数与外部接口超时（3s/8s）置于应用配置文件，不在此处硬编码（U10）。</div>
         <div class="card" style="flex:1;display:flex;flex-direction:column;justify-content:space-between">
           <div>
             <div class="card-title"><span>system_config 预置 10 项可热配参数</span><span class="muted">接口：API-SYS-03 / API-SYS-04</span></div>
@@ -155,7 +155,7 @@ td{padding:9px 10px;border-bottom:1px solid #F1F5F9;vertical-align:middle}
             </div>
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;padding-top:12px;border-top:1px solid #E2E8F0">
-            <span class="muted">上次热更新：2026-12-04 18:20:11 · 操作人 sys_admin_01 · Redis 缓存已同步</span>
+            <span class="muted">上次热更新：2026-12-04 18:20:11 · 操作人 sys_admin_01</span>
             <div style="display:flex;gap:10px">
               <span class="btn btn-plain">恢复出厂默认</span>
               <span class="btn btn-primary">校验并保存热更新</span>

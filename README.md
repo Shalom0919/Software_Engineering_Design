@@ -88,7 +88,7 @@ Software_Engineering_Design/
 
 ## 常用命令
 
-两份设计规约已于 2026-12-09 定为正式版，2026-12-10 按课程规模删去一批实现机制（见概要设计 1.3 节与《核对记录》第五节）：概要设计 102 页（94 个前后端接口、24 张表），详细设计 37 页（119 个服务方法、37 个业务码，13 项评审事项均已关闭）。概要设计第 3、5 章、详细设计分章复核及 U17～U30 均已于 12-09 经团队指示由文档组代为确认，12-11 重新编译、逐页检查后一并交付。检查与修改记录见 [核对记录](03_high_level_design_specification/核对记录.md)；设计口径见 [设计基线决策](03_high_level_design_specification/设计基线决策.md)。
+两份设计规约已于 2026-12-09 定为正式版，2026-12-10 按课程规模删去一批实现机制（见概要设计 1.3 节与《核对记录》第五节）：概要设计 102 页（94 个前后端接口、24 张表），详细设计 37 页（123 个服务方法、37 个业务码，13 项评审事项均已关闭）。概要设计第 3、5 章、详细设计分章复核及 U17～U30 均已于 12-09 经团队指示由文档组代为确认，12-11 重新编译、逐页检查后一并交付。检查与修改记录见 [核对记录](03_high_level_design_specification/核对记录.md)；设计口径见 [设计基线决策](03_high_level_design_specification/设计基线决策.md)。
 
 ### 1. 重新生成图表（需 Python + Playwright Chromium）
 ```powershell
@@ -143,4 +143,4 @@ python 03_high_level_design_specification/scripts/build_prototype.py --png
 python 04_detailed_design_specification/scripts/build.py
 ```
 
-当前为正式版：覆盖 15 个模块、24 张表对应实体、119 个服务方法，控制器与错误码按概要设计 3.1 节接口编号组织。评审事项结论见 [详细设计说明](04_detailed_design_specification/README.md) 和规约第 8 章。
+当前为正式版：覆盖 15 个模块、24 张表对应实体、123 个服务方法，控制器与错误码按概要设计 3.1 节接口编号组织。评审事项结论见 [详细设计说明](04_detailed_design_specification/README.md) 和规约第 8 章。

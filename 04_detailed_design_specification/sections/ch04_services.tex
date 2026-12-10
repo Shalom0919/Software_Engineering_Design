@@ -28,11 +28,13 @@
 
 \method{void unbindWechat(Actor actor)}{未设密码时拒绝（20007）；清空 open\_id 并通知 notify 清零订阅次数，写审计（API-AUTH-08）。}
 
+\method{Page<AccountSummary> listAccounts(String keyword, Role role, AccountStatus status, PageQuery page)}{供 sysadmin 只读分页查询账号凭证与风控字段，不含哈希与 OpenID（API-SYS-01）。}
+
 \subsubsection{profile：ProfileService}
 
 对应：UC-02。ProfileController：查询/修改昵称、人数、忌口和提醒时段（API-PROF-01～03）。
 
-\method{void initialize(Long userId)}{注册事务内建立唯一偏好记录，默认提醒 09:00。}
+\method{void initialize(Long userId, String nickname)}{注册或微信首次建号事务内建立唯一偏好记录，默认 2 人、提醒 09:00。}
 
 \method{ProfileView getOwned(Long userId)}{返回偏好快照，不返回账号凭据。}
 
@@ -50,7 +52,7 @@
 
 \method{AccountPage listAccounts(Actor admin, AccountQuery query)}{经 auth 只读查询账号凭证与风控字段，附锁定数与封禁数（API-SYS-01）。}
 
-\method{ConfigSnapshot updateConfig(Actor admin, ConfigCommand cmd)}{校验参数白名单、取值范围及临期阈值大小关系；MySQL 更新与审计同事务，提交后刷新 Redis。}
+\method{ConfigSnapshot updateConfig(Actor admin, ConfigCommand cmd)}{校验参数白名单、取值范围及临期阈值大小关系；MySQL 更新与审计同事务，提交后即生效（参数不设缓存）。}
 
 \method{void resetConfig(Actor admin)}{复用参数批量变更与审计流程，原子恢复基线默认值。}
 
@@ -300,19 +302,25 @@
 
 \method{void settle(QuotaTicket ticket, QuotaOutcome outcome)}{成功不做处理；失败将当日计数减 1。}
 
-\method{ObjectKey put(UploadSource source)}{实现 common.FileStore；只处理已通过校验的上传流。}
+\method{ObjectKey put(UploadSource source)}{实现 common.FileStore；只处理已通过校验的上传流，返回对象键与临时访问地址。}
+
+\method{void delete(String objectKey)}{实现 common.FileStore；删除对象，不存在视为成功（J4 使用）。}
 
 \Needspace{25\baselineskip}\subsubsection{common：CommonServices}
 
 对应：全部用例。FileController：上传（API-FILE-01）；其余为内部公共接口，其中 requireActor 属 ActorResolver 端口，由 auth 实现。
 
-\method{Actor requireActor(String bearerToken)}{解析会话并校验当前账号状态/版本；角色和资源约束仍在业务服务检查。}
+\method{Actor requireActor(String bearerToken)}{按令牌查 Redis 会话构造 Actor，查不到返回 20001；角色和资源约束仍在业务服务检查。}
 
 \method{ConfigSnapshot readConfig()}{由 sysadmin 提供实现；强制安全参数在敏感动作前读取权威版本。}
 
 \method{void appendAudit(AuditCommand cmd)}{追加脱敏审计，与调用方变更同事务；认证失败独立事务提交后再向外抛业务错误。}
 
+\method{Page<AuditView> queryAudit(AuditQuery query)}{只读分页查询审计记录，时间跨度不超过 90 天；供 sysadmin 调用（API-SYS-10）。}
+
 \method{JobLease beginJob(JobCommand cmd)}{记录任务运行状态；单实例本地互斥配合唯一任务/日期，成功任务不重跑。}
+
+\method{void finishJob(JobLease lease, JobStatus status, String summary)}{任务结束时记 SUCCESS 或 FAILED、完成时间与脱敏摘要，并释放本地互斥。}
 
 \method{FileView upload(Actor actor, UploadCommand cmd)}{校验魔数、单图 5 MB、用途和归属，调用 FileStore 返回对象键；菜谱保存时另验最多 3 张。}
 

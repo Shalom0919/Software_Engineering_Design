@@ -6624,7 +6624,7 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
                 '<label class="form-label" for="sec-pwd">新密码（8 至 20 位，含大小写字母与数字）</label>' +
                 '<input id="sec-pwd" name="password" class="text-input" type="password" placeholder="如 FreshChef2026">' +
               '</div>' +
-              '<p style="font-size:var(--text-micro);color:var(--text-secondary);line-height:1.55">密码经 BCrypt 加盐不可逆存储；改密成功后将递增会话版本，立即吊销旧设备令牌并写入不可篡改审计日志。</p>' +
+              '<p style="font-size:var(--text-micro);color:var(--text-secondary);line-height:1.55">密码经 BCrypt 加盐不可逆存储；改密成功后立即删除旧设备令牌并写入不可篡改审计日志。</p>' +
               '<button type="submit" class="btn btn-lg btn-primary btn-pill" style="width:100%">保存密码设置</button>' +
             '</form>' +
           '</section>' +

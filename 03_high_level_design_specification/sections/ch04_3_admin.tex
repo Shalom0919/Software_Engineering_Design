@@ -11,7 +11,7 @@
 \toprule 角色 & 菜单与页面名称 & 对应迭代/用例 & 核心操作与校验规则 & 关联接口与原型图（续）\\\midrule
 \endhead
 系统管理员（\codename{SYSTEM_ADMIN}） & 账号风控管理 & I1 / UC-03 & 按角色/状态筛选账号；封禁或解封须填 $\ge 5$ 字原因；禁止自封禁；封禁即时吊销会话并写审计。 & \codename{API-SYS-01/02}；图 \ref{fig:admin01}\\
-系统管理员（\codename{SYSTEM_ADMIN}） & 全局参数热配 & I1--I2 / UC-03 & 维护 U10 全部 10 项参数；校验数值范围及“临期 $<$ 接近临期”；提交同事务写审计并刷新 Redis（U9）。 & \codename{API-SYS-03/04/05}；图 \ref{fig:admin02}\\
+系统管理员（\codename{SYSTEM_ADMIN}） & 全局参数热配 & I1--I2 / UC-03 & 维护 U10 全部 10 项参数；校验数值范围及“临期 $<$ 接近临期”；提交同事务写审计，提交后即生效。 & \codename{API-SYS-03/04/05}；图 \ref{fig:admin02}\\
 系统管理员（\codename{SYSTEM_ADMIN}） & 食材与日用品字典 & I1 / UC-03 & 维护 \codename{FOOD}/\codename{NON_FOOD}、11 品类、默认分区（U27）、常温可空保质期（U3）及 4 位小数耗速。 & \codename{API-SYS-06}～\codename{09}；图 \ref{fig:admin03}\\
 系统管理员（\codename{SYSTEM_ADMIN}） & 安全审计日志 & I1 / UC-03 & 仅提供按 \codename{traceId}、操作人、动作与时间检索的只读视图，不提供修改或删除入口（U11）。 & \codename{API-SYS-10}；图 \ref{fig:admin03}\\
 内容管理员（\codename{CONTENT_ADMIN}） & 官方菜谱管理 & I1 / UC-12 & 新增、编辑、上下架官方菜谱，设置首页精选、基准份数（U26）与菜谱分类标签（U25）。 & \codename{API-RCP-08}～\codename{11}；图 \ref{fig:admin04}\\
@@ -31,7 +31,7 @@
 \end{figure}
 
 \paragraph{（2）系统管理员：全局参数热配页}
-{\sloppy 以双列卡片形式集中展示 U10 规定的 10 个系统参数及其合法范围说明，前端实时校验区间及“冷藏与冷冻的临期天数必须小于接近临期天数”。点击“校验并保存热更新”后在单事务内更新 \codename{system_config} 并追加 \codename{audit_log}，提交成功后立即刷新 Redis 热缓存并在页底显示最新同步时间；提供“恢复出厂默认”二次确认入口（见图 \ref{fig:admin02}）。\par}
+{\sloppy 以双列卡片形式集中展示 U10 规定的 10 个系统参数及其合法范围说明，前端实时校验区间及“冷藏与冷冻的临期天数必须小于接近临期天数”。点击“校验并保存热更新”后在单事务内更新 \codename{system_config} 并追加 \codename{audit_log}，提交成功后即生效，并在页底显示最近修改时间；提供“恢复出厂默认”二次确认入口（见图 \ref{fig:admin02}）。\par}
 
 \begin{figure}[H]
   \centering

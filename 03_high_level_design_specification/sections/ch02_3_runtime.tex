@@ -73,7 +73,7 @@ J4 数据清理 & 每日 04:00 & \codename{preentry} & 清理超出 \codename{re
 
 \begin{enumerate}[label=（\arabic*）]
   \item \textbf{预录入双轨落库与清单回写}：批次确认在单数据库事务内完成条目校验、\codename{inventory} 入库、\codename{ledger} 双轨记账、批次状态更新及 \codename{shopping} 同步事件回写；任一步失败全部回滚，已确认批次重复提交按 \codename{confirmed_at} 幂等返回原结果。
-  \item \textbf{系统参数热配与审计一致（U9、U11）}：管理员修改 \codename{system_config} 与追加 \codename{audit_log} 在同一事务提交；仅在数据库事务提交成功后刷新 Redis 热缓存，事务回滚则不刷新，保证缓存不出现脏值。
+  \item \textbf{系统参数热配与审计一致（U9、U11）}：管理员修改 \codename{system_config} 与追加 \codename{audit_log} 在同一事务提交；参数不另设缓存，\codename{ConfigReader} 每次读取 MySQL，提交后即对全系统生效，事务回滚则不生效。
   \item \textbf{金额补录联动账单（U23）}：入库后补录或修改食材金额时，\codename{inventory} 调用 \codename{ledger} 在同一事务内更新或补建关联食品账，保持原 \codename{purchase_date} 所属月份不变；已归档的 \codename{monthly_report} 保持不可变，前端标注“归档后的补录未计入”。
   \item \textbf{账号封禁与会话即时吊销（U8）}：封禁事务更新账号状态并写审计日志，提交后删除 Redis 中该用户全部会话令牌；鉴权中间件只认 Redis 中仍存在的令牌，被删除的令牌在下一次请求即返回 401。
   \item \textbf{内容审核并发控制（UC-12）}：\codename{recipe} 审核与 \codename{report_ticket} 举报处置采用 \codename{version} 乐观锁条件更新，影响行数为 0 返回 409 冲突提示；核实下架在同一事务内联动更新菜谱状态、工单状态并写站内结果通知。

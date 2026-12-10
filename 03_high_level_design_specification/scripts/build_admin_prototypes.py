@@ -235,7 +235,7 @@ PAGES = {
     "admin02_sysconfig": shell(
         "sys", 1, "全局参数热配（UC-03 / U9 / U10）",
         """
-        <div class="alert alert-info">MySQL 为准，保存时与 audit_log 同事务提交，提交成功后立即刷新 Redis 热缓存（U9）；算法常数与外部接口超时（3s/8s）置于应用配置文件，不在此处硬编码（U10）。</div>
+        <div class="alert alert-info">MySQL 为准，保存时与 audit_log 同事务提交，提交后即生效（参数每次读库，不设缓存）；算法常数与外部接口超时（3s/8s）置于应用配置文件，不在此处硬编码（U10）。</div>
         <div class="card" style="flex:1;display:flex;flex-direction:column;justify-content:space-between">
           <div>
             <div class="card-title"><span>system_config 预置 10 项可热配参数</span><span class="muted">接口：API-SYS-03 / API-SYS-04</span></div>
@@ -253,7 +253,7 @@ PAGES = {
             </div>
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;padding-top:12px;border-top:1px solid #E2E8F0">
-            <span class="muted">上次热更新：2026-12-04 18:20:11 · 操作人 sys_admin_01 · Redis 缓存已同步</span>
+            <span class="muted">上次热更新：2026-12-04 18:20:11 · 操作人 sys_admin_01</span>
             <div style="display:flex;gap:10px">
               <span class="btn btn-plain">恢复出厂默认</span>
               <span class="btn btn-primary">校验并保存热更新</span>
@@ -294,7 +294,7 @@ PAGES = {
           <table>
             <thead><tr><th>时间（Asia/Shanghai）</th><th>traceId</th><th>操作人</th><th>动作编码</th><th>目标对象</th><th>变更摘要（已脱敏）</th><th>结果</th></tr></thead>
             <tbody>
-              <tr><td class="mono">2026-12-04 20:15:08</td><td class="mono">tr-8f2a9c</td><td class="mono">sys_admin_01</td><td class="mono">CONFIG_UPDATE</td><td class="mono">fridgeNearDays</td><td>3 -&gt; 4（提交后已刷新 Redis）</td><td><span class="pill pill-green">SUCCESS</span></td></tr>
+              <tr><td class="mono">2026-12-04 20:15:08</td><td class="mono">tr-8f2a9c</td><td class="mono">sys_admin_01</td><td class="mono">CONFIG_UPDATE</td><td class="mono">fridgeNearDays</td><td>3 -&gt; 4</td><td><span class="pill pill-green">SUCCESS</span></td></tr>
               <tr><td class="mono">2026-12-04 19:42:31</td><td class="mono">tr-7b1e04</td><td class="mono">sys_admin_01</td><td class="mono">USER_BAN</td><td class="mono">user:10015</td><td>NORMAL -&gt; BANNED</td><td><span class="pill pill-green">SUCCESS</span></td></tr>
               <tr><td class="mono">2026-12-04 19:10:12</td><td class="mono">tr-6c4d19</td><td class="muted">匿名</td><td class="mono">LOGIN_LOCKED</td><td class="mono">user:10089</td><td>failed_count=5 触发锁定 15 分钟</td><td><span class="pill pill-red">FAIL</span></td></tr>
             </tbody>

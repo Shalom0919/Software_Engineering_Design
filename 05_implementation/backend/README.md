@@ -58,7 +58,7 @@ cn.freshchef
 ## 骨架里已有什么
 
 - **24 个实体 + Mapper**：字段与 `schema.sql` 逐列对应（`MapperSmokeTest` 用 H2 加载真实的 schema.sql 校验），JSON 列用 Jackson 类型处理器，`YearMonth`、`Unit` 有专用处理器。
-- **15 个模块的服务接口与 `*Impl` 桩**：共 119 个方法，签名取自详细设计第 4 章，Javadoc 就是该方法的设计说明；方法体抛 `NotImplementedYetException`（HTTP 501）。
+- **15 个模块的服务接口与 `*Impl` 桩**：共 123 个方法，签名取自详细设计第 4 章，Javadoc 就是该方法的设计说明；方法体抛 `NotImplementedYetException`（HTTP 501）。
 - **17 个控制器、94 个接口**：路径、HTTP 方法、角色（`@RequireRoles` / `@PermitAnonymous`）取自概要设计 3.1 节，方法体同样是 501 占位。
 - **统一响应与异常、鉴权链路**：`traceId`、令牌 → `Actor`（`ActorResolver`，auth 负责实现）、未登录 401、无效令牌 401、角色不符 403。
 - **定时任务**：`ExpiryJobs`（J1/J2/启动补偿）、`ReportJobs`（J3）、`PreEntryJobs`（J4），默认关闭。
