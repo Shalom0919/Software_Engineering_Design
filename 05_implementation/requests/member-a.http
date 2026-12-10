@@ -1,0 +1,143 @@
+### 鲜厨管家 · 成员 A 的 23 个接口请求示例（VS Code REST Client / IntelliJ HTTP Client 均可直接运行）
+### 先 docker compose up -d、再 ./mvnw spring-boot:run；管理员种子账号见 ../seed.sql（初始密码 Admin2026）。
+@base = http://localhost:8080
+@userToken = 把 API-AUTH-01 或 03 返回的 token 粘到这里
+@adminToken = 把 API-AUTH-09 返回的 token 粘到这里
+
+### API-AUTH-03 注册账号（成功后直接返回令牌）
+POST {{base}}/api/v1/auth/register
+Content-Type: application/json
+
+{"username": "demo_user", "password": "Fresh2026", "nickname": "小厨"}
+
+### API-AUTH-01 账密登录
+POST {{base}}/api/v1/auth/login
+Content-Type: application/json
+
+{"username": "demo_user", "password": "Fresh2026"}
+
+### API-AUTH-02 微信登录（本地由 WireMock 模拟 code2session）
+POST {{base}}/api/v1/auth/wechat-login
+Content-Type: application/json
+
+{"jsCode": "mock-code-001"}
+
+### API-AUTH-04 退出登录（令牌已失效也返回成功）
+POST {{base}}/api/v1/auth/logout
+Authorization: Bearer {{userToken}}
+
+### API-AUTH-05 查询账号安全状态
+GET {{base}}/api/v1/auth/security
+Authorization: Bearer {{userToken}}
+
+### API-AUTH-06 补设或修改账密（成功后该账号全部令牌失效，需重新登录）
+PUT {{base}}/api/v1/auth/credentials
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{"oldPassword": "Fresh2026", "newPassword": "Fresh2027"}
+
+### API-AUTH-07 绑定微信
+POST {{base}}/api/v1/auth/wechat-binding
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{"jsCode": "mock-code-002"}
+
+### API-AUTH-08 解绑微信（未设密码时返回 20007）
+DELETE {{base}}/api/v1/auth/wechat-binding
+Authorization: Bearer {{userToken}}
+
+### API-AUTH-09 管理员登录
+POST {{base}}/api/v1/admin/auth/login
+Content-Type: application/json
+
+{"username": "sysadmin", "password": "Admin2026"}
+
+### API-PROF-01 查询个人偏好
+GET {{base}}/api/v1/profile
+Authorization: Bearer {{userToken}}
+
+### API-PROF-02 修改个人偏好
+PUT {{base}}/api/v1/profile
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{"nickname": "小厨", "householdSize": 3, "allergies": ["花生"], "reminderTime": "20:30"}
+
+### API-PROF-03 修改居家人数
+PATCH {{base}}/api/v1/profile/household-size
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{"householdSize": 4}
+
+### API-SYS-01 账号列表
+GET {{base}}/api/v1/admin/sysadmin/accounts?keyword=demo&accountStatus=NORMAL&page=1&size=20
+Authorization: Bearer {{adminToken}}
+
+### API-SYS-02 封禁或解封账号（action：BAN / UNBAN；原因不少于 5 字）
+PUT {{base}}/api/v1/admin/sysadmin/accounts/3/status
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{"action": "BAN", "reason": "批量刷接口异常"}
+
+### API-SYS-03 查询系统参数
+GET {{base}}/api/v1/admin/sysadmin/configs
+Authorization: Bearer {{adminToken}}
+
+### API-SYS-04 修改系统参数（整批校验，任一项不合法整批拒绝）
+PUT {{base}}/api/v1/admin/sysadmin/configs
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{"items": [{"configKey": "fridgeNearDays", "configValue": "4"}]}
+
+### API-SYS-05 恢复默认参数
+POST {{base}}/api/v1/admin/sysadmin/configs/reset
+Authorization: Bearer {{adminToken}}
+
+### API-SYS-06 字典项列表
+GET {{base}}/api/v1/admin/sysadmin/dict-items?keyword=番&itemType=FOOD&page=1&size=20
+Authorization: Bearer {{adminToken}}
+
+### API-SYS-07 新增字典项
+POST {{base}}/api/v1/admin/sysadmin/dict-items
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{"stdName": "菜心", "itemType": "FOOD", "category": "VEGETABLE", "defaultZone": "FRIDGE",
+ "fridgeDefaultDays": 4, "baseUnit": "g", "dailyRatePerPerson": "80.0000"}
+
+### API-SYS-08 修改字典项
+PUT {{base}}/api/v1/admin/sysadmin/dict-items/1
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{"stdName": "番茄", "itemType": "FOOD", "category": "VEGETABLE", "defaultZone": "FRIDGE",
+ "fridgeDefaultDays": 7, "ambientDefaultDays": 3, "baseUnit": "g", "dailyRatePerPerson": "100.0000"}
+
+### API-SYS-09 删除字典项（逻辑删除）
+DELETE {{base}}/api/v1/admin/sysadmin/dict-items/48
+Authorization: Bearer {{adminToken}}
+
+### API-SYS-10 审计日志查询（时间跨度不超过 90 天，缺省最近 90 天）
+GET {{base}}/api/v1/admin/sysadmin/audit-logs?action=CONFIG_UPDATE&from=2026-12-01T00:00:00%2B08:00&page=1&size=20
+Authorization: Bearer {{adminToken}}
+
+### API-FILE-01 上传图片（purpose：RECEIPT / RECIPE；JPG 或 PNG，不超过 5 MB）
+POST {{base}}/api/v1/common/files
+Authorization: Bearer {{userToken}}
+Content-Type: multipart/form-data; boundary=FreshChef
+
+--FreshChef
+Content-Disposition: form-data; name="purpose"
+
+RECEIPT
+--FreshChef
+Content-Disposition: form-data; name="file"; filename="receipt.jpg"
+Content-Type: image/jpeg
+
+< ./receipt.jpg
+--FreshChef--

@@ -66,9 +66,8 @@ cn.freshchef
 
 ## 还没有什么（各模块负责人补）
 
-- **DTO 字段**：113 个 DTO 里只有 `LoginCommand`、`ConsumeCommand` 等 8 个带字段；其余是空类，字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
-- 所有业务逻辑；`ActorResolver` 目前一律视为未登录（`AuthActorResolver`，A 实现：按令牌查 Redis 会话构造 Actor）。
-- `AccessInterceptor` 里按路径前缀的入口校验（`/api/v1/admin/**` 只接受管理员，错配返回 20009）。
+- **DTO 字段**：common、auth、profile、sysadmin 的 DTO 已补全；其余模块的 DTO 多数仍是空类，字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
+- 除 common、auth、profile、sysadmin 之外各模块的业务逻辑（A 的四个模块已于 12-10 实现，`AuthActorResolver` 按令牌查 Redis 会话构造 Actor）。
 - 外部网关的真实/Mock 实现（`integration.infrastructure` 下的 `*Impl` 与 `CosFileStore`）。
 
 ## 实现一个接口的步骤
@@ -76,7 +75,7 @@ cn.freshchef
 1. **补 DTO**：在对应模块 `api` 包里补全请求/返回对象字段与校验。
 2. **实现服务**：在 `application/<Service>Impl` 里实现方法（删掉 `throw new NotImplementedYetException`）。数据库只经本模块的 Mapper 访问；要用别的模块的能力，只调用对方 `api` 包里的服务接口（先看 U24 表是否允许）。
 3. **接控制器**：控制器方法接收参数（`@Valid @RequestBody`、`@RequestParam`），用 `ActorContext.require()` 取得 `Actor`，调用服务并返回 `ApiResponse.ok(...)`。
-4. **写测试**：至少覆盖正常、参数错误、越权/未登录三类；涉及库的用例放进集成测试。
+4. **写测试**：至少覆盖正常、参数错误、越权/未登录三类；涉及库的用例放进集成测试。接口测试可继承 `src/test/.../support/WebTestBase`（H2 加载 schema.sql 与 seed.sql，会话用内存实现，不需要 Redis），用 `registerUser`、`adminToken` 取令牌；外部网关用 `@MockBean`。
 5. **勾选**：在 [实现任务清单](../实现任务清单.md) 附录 A 勾上该接口。
 
 ## 约定速查
