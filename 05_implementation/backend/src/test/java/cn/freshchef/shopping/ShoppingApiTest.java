@@ -11,6 +11,9 @@ import cn.freshchef.common.domain.Role;
 import cn.freshchef.common.event.BatchConfirmed;
 import cn.freshchef.support.WebTestBase;
 import com.fasterxml.jackson.databind.JsonNode;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -18,11 +21,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
-/** API-SHOP-02、05、07、08、09 与 BatchConfirmed 同步事件监听测试。 */
+/** API-SHOP-02、03、05、07、08、09 与 BatchConfirmed 同步事件监听测试。 */
 class ShoppingApiTest extends WebTestBase {
 
     @Autowired
     private DomainEventPublisher eventPublisher;
+
+    @Autowired
+    private Clock clock;
 
     private ResultActions putJson(String path, Object body, String token) throws Exception {
         return mvc.perform(put(path).header("Authorization", bearer(token))
@@ -182,5 +188,124 @@ class ShoppingApiTest extends WebTestBase {
                 "SELECT COUNT(*) FROM shopping_item_recipe WHERE user_id = ? AND recipe_id = ?",
                 Integer.class, userId, recipeId);
         assertThat(leftLinks).isZero();
+    }
+
+    // ---------- API-SHOP-03 按菜谱加入清单（扣库存、单位换算合并、贡献回减联动） ----------
+
+    @Test
+    void addFromRecipesDeductsStockMergesUnitsRecordsContributionsAndRevertsOnCancel() throws Exception {
+        String admin = adminToken(Role.CONTENT_ADMIN);
+        String user = uniqueName("shop_from_rcp");
+        String token = registerUser(user);
+        LocalDate today = LocalDate.now(clock);
+
+        // 权限与参数校验
+        postJson("/api/v1/shopping/items/from-recipes",
+                Map.of("recipes", List.of(Map.of("recipeId", 1))), null)
+                .andExpect(status().isUnauthorized());
+        postJson("/api/v1/shopping/items/from-recipes",
+                Map.of("recipes", List.of(Map.of("recipeId", 1))), admin)
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(22001));
+        postJson("/api/v1/shopping/items/from-recipes",
+                Map.of("recipes", List.of()), token)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(10001));
+        postJson("/api/v1/shopping/items/from-recipes",
+                Map.of("recipes", List.of(Map.of("recipeId", 999999)), "source", "MANUAL"), token)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(10001));
+        postJson("/api/v1/shopping/items/from-recipes",
+                Map.of("recipes", List.of(Map.of("recipeId", 999999))), token)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(40001));
+
+        String tomato = uniqueName("清番");
+        String egg = uniqueName("清蛋");
+        String potato = uniqueName("清薯");
+        String salt = uniqueName("清盐");
+
+        long recipe1 = createPublishedRecipe(admin, uniqueName("选菜番茄蛋"), List.of(
+                Map.of("name", tomato, "quantity", "300.00", "unit", "g", "mainIngredient", true),
+                Map.of("name", egg, "quantity", "2.00", "unit", "个", "mainIngredient", true),
+                Map.of("name", salt, "mainIngredient", false)));
+        long recipe2 = createPublishedRecipe(admin, uniqueName("选菜番茄土豆"), List.of(
+                Map.of("name", tomato, "quantity", "0.50", "unit", "kg", "mainIngredient", true),
+                Map.of("name", potato, "quantity", "400.00", "unit", "g", "mainIngredient", true)));
+
+        // 冰箱已有 200g 番茄和 5 个鸡蛋
+        postJson("/api/v1/inventory/foods", Map.of(
+                "name", tomato, "category", "VEGETABLE", "quantity", "200", "unit", "g",
+                "price", "5.00", "storageZone", "FRIDGE",
+                "purchaseDate", today.minusDays(1).toString(), "expireDate", today.plusDays(5).toString()
+        ), token).andExpect(status().isOk());
+        postJson("/api/v1/inventory/foods", Map.of(
+                "name", egg, "category", "EGG_DAIRY", "quantity", "5", "unit", "个",
+                "price", "8.00", "storageZone", "FRIDGE",
+                "purchaseDate", today.minusDays(1).toString(), "expireDate", today.plusDays(10).toString()
+        ), token).andExpect(status().isOk());
+
+        // 清单中已有 2 个土豆（与菜谱 400g 单位不可换算）
+        postJson("/api/v1/shopping/items",
+                Map.of("ingredientName", potato, "quantity", "2", "unit", "个"), token)
+                .andExpect(status().isOk());
+
+        // API-SHOP-03：两道菜一起加入并扣除库存
+        JsonNode added = data(postJson("/api/v1/shopping/items/from-recipes", Map.of(
+                        "recipes", List.of(
+                                Map.of("recipeId", recipe1, "servings", 2),
+                                Map.of("recipeId", recipe2, "servings", 2)),
+                        "source", "RECIPE",
+                        "deductStock", true), token)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items.length()").value(3)));
+
+        // 验证番茄：300g - 200g(库存) + 0.5kg(500g) = 600.00g，merged=true
+        JsonNode tomatoItem = null;
+        JsonNode potatoItem = null;
+        for (JsonNode it : added.get("items")) {
+            if (tomato.equals(it.get("ingredientName").asText())) {
+                tomatoItem = it;
+            } else if (potato.equals(it.get("ingredientName").asText())) {
+                potatoItem = it;
+            }
+        }
+        assertThat(tomatoItem).isNotNull();
+        assertThat(tomatoItem.get("quantity").asText()).isEqualTo("600.00");
+        assertThat(tomatoItem.get("unit").asText()).isEqualTo("g");
+        assertThat(tomatoItem.get("merged").asBoolean()).isTrue();
+        assertThat(potatoItem).isNotNull();
+        assertThat(potatoItem.get("quantity").asText()).isEqualTo("400.00");
+        assertThat(potatoItem.get("merged").asBoolean()).isFalse();
+
+        // skipped 含已满足的鸡蛋及单位不可换算未合并的土豆
+        List<String> skipped = new java.util.ArrayList<>();
+        added.get("skipped").forEach(n -> skipped.add(n.asText()));
+        assertThat(skipped).containsExactlyInAnyOrder(egg, potato);
+
+        // 与 API-SHOP-09 联动：取消 recipe2 后，番茄从 600.00 回减到 100.00，新土豆项归零
+        long tomatoItemId = tomatoItem.get("itemId").asLong();
+        long potatoItemId = potatoItem.get("itemId").asLong();
+        mvc.perform(delete("/api/v1/shopping/recipes/" + recipe2).header("Authorization", bearer(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items[?(@.itemId == " + tomatoItemId + ")].quantity").value("100.00"))
+                .andExpect(jsonPath("$.data.items[?(@.itemId == " + tomatoItemId + ")].zero").value(false))
+                .andExpect(jsonPath("$.data.items[?(@.itemId == " + potatoItemId + ")].quantity").value("0.00"))
+                .andExpect(jsonPath("$.data.items[?(@.itemId == " + potatoItemId + ")].zero").value(true));
+    }
+
+    private long createPublishedRecipe(String adminToken, String title,
+                                       List<Map<String, Object>> ingredients) throws Exception {
+        Map<String, Object> body = new HashMap<>();
+        body.put("title", title);
+        body.put("tags", List.of("家常"));
+        body.put("servings", 2);
+        body.put("cookTimeMinutes", 15);
+        body.put("ingredients", ingredients);
+        body.put("steps", List.of("切配", "翻炒"));
+        body.put("imageKeys", List.of("recipe/test/shop.jpg"));
+        body.put("publish", true);
+        return data(postJson("/api/v1/admin/recipe/recipes", body, adminToken)
+                .andExpect(status().isOk())).get("recipeId").asLong();
     }
 }

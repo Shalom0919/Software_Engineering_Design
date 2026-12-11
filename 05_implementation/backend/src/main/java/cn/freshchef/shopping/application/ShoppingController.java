@@ -6,6 +6,8 @@ import cn.freshchef.common.domain.Role;
 import cn.freshchef.common.web.ActorContext;
 import cn.freshchef.common.web.RequireRoles;
 import cn.freshchef.shopping.api.CheckedSyncCommand;
+import cn.freshchef.shopping.api.FromRecipesCommand;
+import cn.freshchef.shopping.api.FromRecipesResult;
 import cn.freshchef.shopping.api.ShoppingCommand;
 import cn.freshchef.shopping.api.ShoppingService;
 import cn.freshchef.shopping.api.ShoppingUpdateCommand;
@@ -51,13 +53,10 @@ public class ShoppingController {
         return ApiResponse.ok(service.saveManual(ActorContext.require(), cmd));
     }
 
-    /**
-     * API-SHOP-03 按菜谱加入清单（用户 · I1 · UC-07、UC-08）。
-     * 依赖 inventory 的 FoodSnapshot 字段，待成员 B 补全后实现。
-     */
+    /** API-SHOP-03 按菜谱加入清单（用户 · I1 · UC-07、UC-08）。 */
     @PostMapping("/api/v1/shopping/items/from-recipes")
-    public ApiResponse<Object> addFromRecipes() {
-        throw new NotImplementedYetException("API-SHOP-03 按菜谱加入清单");
+    public ApiResponse<FromRecipesResult> addFromRecipes(@Valid @RequestBody FromRecipesCommand cmd) {
+        return ApiResponse.ok(service.addFromRecipes(ActorContext.require(), cmd));
     }
 
     /** API-SHOP-04 从 AI 方案导入缺料（Iteration 2，本阶段保持 501 占位）。 */

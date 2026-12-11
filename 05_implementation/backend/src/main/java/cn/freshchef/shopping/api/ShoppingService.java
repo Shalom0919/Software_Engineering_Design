@@ -5,15 +5,14 @@ import cn.freshchef.aichef.api.AiSelectionCommand;
 import cn.freshchef.common.api.Actor;
 import cn.freshchef.common.event.BatchConfirmed;
 import cn.freshchef.preentry.api.BatchView;
-import cn.freshchef.recipe.api.RecipePlanCommand;
 
 /**
  * shopping 模块对外服务（详细设计第 4 章）。其他模块只能依赖本接口与 api 包内的 DTO。
  */
 public interface ShoppingService {
 
-    /** 读取 recipe 用料，按选择扣除已有库存；单位可换算才合并，保存菜谱贡献量。 */
-    List<ShoppingView> addFromRecipes(Actor actor, RecipePlanCommand cmd);
+    /** 读取 recipe 用料，按选择扣除已有库存；单位可换算才合并，保存菜谱贡献量（API-SHOP-03）。 */
+    FromRecipesResult addFromRecipes(Actor actor, FromRecipesCommand cmd);
 
     /** 读取 aichef 已保存方案，导入缺料，来源 AI_PLAN 并记录 aiRecordId。 */
     List<ShoppingView> addFromAi(Actor actor, AiSelectionCommand cmd);
