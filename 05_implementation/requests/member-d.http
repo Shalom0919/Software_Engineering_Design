@@ -1,0 +1,86 @@
+### 鲜厨管家 · 成员 D 已实现的 12 个 I1 接口请求示例（VS Code REST Client / IntelliJ HTTP Client 均可直接运行）
+### 预录入导入与账单列表依赖 WireMock（docker compose 启动，默认 http://localhost:8089）。
+### API-PRE-02 属 Iteration 2，当前保持 501，不在此文件内。
+@base = http://localhost:8080
+@userToken = 把 API-AUTH-01 或 03 返回的 token 粘到这里
+
+### ==================== preentry：外部预录入（需 USER） ====================
+
+### API-PRE-01 创建外部预录入批次（条码；WireMock 预置 6901234567890 牛奶 / 6901234567891 番茄 / 6901234567892 抽纸）
+POST {{base}}/api/v1/preentry/batches
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{"source": "BARCODE", "barcode": "6901234567890"}
+
+### API-PRE-01 创建外部预录入批次（支付账单；账单编号来自 API-PRE-08）
+POST {{base}}/api/v1/preentry/batches
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{"source": "PAY_BILL", "billRef": "BILL-2026-001"}
+
+### API-PRE-08 可同步账单列表（只读，经 BillGateway 查询 WireMock）
+GET {{base}}/api/v1/preentry/bills?source=PAY_BILL&days=7
+Authorization: Bearer {{userToken}}
+
+### API-PRE-03 批次详情（把 batchId 换成 API-PRE-01 返回的编号）
+GET {{base}}/api/v1/preentry/batches/1
+Authorization: Bearer {{userToken}}
+
+### API-PRE-07 预录入批次列表（confirmed 缺省 false，只看未确认批次）
+GET {{base}}/api/v1/preentry/batches?confirmed=false&page=1&size=20
+Authorization: Bearer {{userToken}}
+
+### API-PRE-05 修改预录入条目（REVIEW 条目核对后置 PENDING；食材确认前必须有分区与过期日）
+PUT {{base}}/api/v1/preentry/batches/1/items/1
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "itemType": "FOOD",
+  "category": "VEGETABLE",
+  "quantity": "500",
+  "unit": "g",
+  "price": "15.00",
+  "storageZone": "FRIDGE",
+  "expireDate": "2026-12-18",
+  "reviewed": true
+}
+
+### API-PRE-06 删除预录入条目（条目置 DELETED，不入库也不记账）
+DELETE {{base}}/api/v1/preentry/batches/1/items/2
+Authorization: Bearer {{userToken}}
+
+### API-PRE-04 确认批次并双轨记账（食品入冰箱并记食品账，日用品只记日用账；单事务）
+### 批次存在总额告警时必须带 {"totalReviewed": true}，否则返回 31001。
+POST {{base}}/api/v1/preentry/batches/1/confirm
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{"totalReviewed": true}
+
+### API-PRE-09 已确认日用品明细（供月报日用品下钻）
+GET {{base}}/api/v1/preentry/non-food-items?month=2026-12&page=1&size=20
+Authorization: Bearer {{userToken}}
+
+### ==================== report：月报与减量建议（需 USER） ====================
+
+### API-RPT-01 查询月报（当月实时计算；往月若已由 J3 归档则读快照）
+GET {{base}}/api/v1/report/monthly?month=2026-12
+Authorization: Bearer {{userToken}}
+
+### API-RPT-02 月报月份列表（当月排第一，已归档月份 archived=true）
+GET {{base}}/api/v1/report/months
+Authorization: Bearer {{userToken}}
+
+### API-RPT-03 品类下钻（category 取 VEGETABLE/FRUIT/MEAT/SEAFOOD/EGG_DAIRY/SOY/STAPLE/SEASONING/SNACK_DRINK/OTHER_FOOD）
+GET {{base}}/api/v1/report/monthly/2026-12/categories/VEGETABLE
+Authorization: Bearer {{userToken}}
+
+### API-RPT-04 处理减量建议（只能改为 APPLIED 或 IGNORED；只允许处理适用于当月的本人建议）
+PUT {{base}}/api/v1/report/advices/1
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{"status": "APPLIED"}
