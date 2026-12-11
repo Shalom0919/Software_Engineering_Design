@@ -1,4 +1,4 @@
-### 鲜厨管家 · 成员 C 已实现的 17 个接口请求示例（VS Code REST Client / IntelliJ HTTP Client 均可直接运行）
+### 鲜厨管家 · 成员 C 已实现的 21 个接口请求示例（VS Code REST Client / IntelliJ HTTP Client 均可直接运行）
 ### 管理员登录使用内容管理员种子账号 contentadmin / Admin2026（见 ../seed.sql）。
 @base = http://localhost:8080
 @userToken = 把 API-AUTH-01 或 03 返回的 token 粘到这里
@@ -17,6 +17,34 @@ GET {{base}}/api/v1/recipe/tips?keyword=绿叶菜&page=1&size=20
 
 ### API-RCP-04 保鲜常识详情
 GET {{base}}/api/v1/recipe/tips/1
+
+### ==================== recipe 匹配与按菜谱扣减（需 USER） ====================
+
+### API-RCP-05 本地临期加权匹配（空体按全库匹配，可传 foodIds / maxMinutes）
+POST {{base}}/api/v1/recipe/match?page=1&size=20
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{"foodIds": [], "maxMinutes": 30}
+
+### API-RCP-06 按菜谱扣减预览（FEFO 先到先用，不写库）
+POST {{base}}/api/v1/recipe/recipes/1/deduction-preview
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{"servings": 2}
+
+### API-RCP-07 确认按菜谱扣减（提交预览返回的 operationId 与 lines）
+POST {{base}}/api/v1/recipe/recipes/1/deduction
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "operationId": "rcp-demo-op-001",
+  "lines": [
+    {"foodId": 1, "quantity": "200.00", "unit": "g"}
+  ]
+}
 
 ### ==================== recipe 管理端（需 CONTENT_ADMIN） ====================
 
@@ -112,6 +140,19 @@ Authorization: Bearer {{userToken}}
 Content-Type: application/json
 
 {"ingredientName": "番茄", "quantity": "500", "unit": "g"}
+
+### API-SHOP-03 按菜谱加入清单（deductStock=true 时扣除冰箱已有库存）
+POST {{base}}/api/v1/shopping/items/from-recipes
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "recipes": [
+    {"recipeId": 1, "servings": 2}
+  ],
+  "source": "RECIPE",
+  "deductStock": true
+}
 
 ### API-SHOP-05 修改清单项（仅允许 TO_BUY / BOUGHT 状态）
 PUT {{base}}/api/v1/shopping/items/1
