@@ -5,7 +5,6 @@ import cn.freshchef.common.domain.ItemType;
 import cn.freshchef.common.domain.StorageZone;
 import cn.freshchef.common.domain.Unit;
 import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -17,10 +16,10 @@ import lombok.Setter;
 @Setter
 public class ReviseItemCommand {
 
-    @NotNull
+    /** 路径参数，由控制器写入。 */
     private Long batchId;
 
-    @NotNull
+    /** 路径参数，由控制器写入。 */
     private Long preId;
 
     @Size(min = 1, max = 128)
