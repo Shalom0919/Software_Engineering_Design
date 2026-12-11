@@ -35,6 +35,7 @@ public class RecipeView {
     private Boolean favorited;
 
     /** 菜谱详情中的单条配料视图（API-RCP-02）。 */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     public record IngredientView(String name, Boolean mainIngredient, BigDecimal quantity, Unit unit, String stockState) {
     }
 }

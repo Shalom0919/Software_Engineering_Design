@@ -4,21 +4,32 @@ import cn.freshchef.common.api.Actor;
 import cn.freshchef.common.api.ApiResponse;
 import cn.freshchef.common.api.BizException;
 import cn.freshchef.common.api.ErrorCode;
-import cn.freshchef.common.api.NotImplementedYetException;
 import cn.freshchef.common.api.Page;
+import cn.freshchef.common.domain.FoodStatus;
 import cn.freshchef.common.domain.Role;
 import cn.freshchef.common.web.ActorContext;
 import cn.freshchef.common.web.PermitAnonymous;
 import cn.freshchef.common.web.RequireRoles;
+import cn.freshchef.inventory.api.DeductionPlan;
+import cn.freshchef.inventory.api.FlowView;
+import cn.freshchef.recipe.api.MatchQuery;
+import cn.freshchef.recipe.api.MatchView;
+import cn.freshchef.recipe.api.RecipeConsumeCommand;
+import cn.freshchef.recipe.api.RecipePlanCommand;
 import cn.freshchef.recipe.api.RecipeQuery;
 import cn.freshchef.recipe.api.RecipeService;
 import cn.freshchef.recipe.api.RecipeView;
 import cn.freshchef.recipe.api.TipQuery;
 import cn.freshchef.recipe.api.TipView;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import java.math.BigDecimal;
+import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -82,33 +93,62 @@ public class RecipeController {
         return ApiResponse.ok(service.tips(query).list().get(0));
     }
 
-    /**
-     * API-RCP-05 本地临期加权匹配（用户 · I1 · UC-07）。
-     * 依赖 inventory 的 FoodSnapshot 字段，待成员 B 补全后实现。
-     */
+    /** API-RCP-05 本地临期加权匹配（用户 · I1 · UC-07）。 */
     @PostMapping("/api/v1/recipe/match")
     @RequireRoles({Role.USER})
-    public ApiResponse<Object> matchRecipes() {
-        throw new NotImplementedYetException("API-RCP-05 本地临期加权匹配");
+    public ApiResponse<MatchPage> matchRecipes(
+            @RequestBody(required = false) @Valid MatchQuery query,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        if (page < 1 || size < 1 || size > 100) {
+            throw new BizException(ErrorCode.PARAM_INVALID, "分页参数不合法");
+        }
+        Actor actor = ActorContext.require();
+        List<MatchView> all = service.match(actor.userId(), query == null ? new MatchQuery() : query);
+        String matchMode = all.isEmpty() ? "PARTIAL" : all.get(0).getMatchMode();
+        int fromIndex = Math.min((page - 1) * size, all.size());
+        int toIndex = Math.min(fromIndex + size, all.size());
+        return ApiResponse.ok(new MatchPage(matchMode, all.subList(fromIndex, toIndex), all.size()));
     }
 
-    /**
-     * API-RCP-06 按菜谱扣减预览（用户 · I1 · UC-07）。
-     * 依赖 inventory 的 FoodSnapshot / DeductionPlan 字段，待成员 B 补全后实现。
-     */
+    /** API-RCP-06 按菜谱扣减预览（用户 · I1 · UC-07）。 */
     @PostMapping("/api/v1/recipe/recipes/{recipeId}/deduction-preview")
     @RequireRoles({Role.USER})
-    public ApiResponse<Object> previewDeduction(@PathVariable Long recipeId) {
-        throw new NotImplementedYetException("API-RCP-06 按菜谱扣减预览");
+    public ApiResponse<DeductionPlan> previewDeduction(
+            @PathVariable Long recipeId,
+            @RequestBody(required = false) @Valid PreviewRequest body) {
+        RecipePlanCommand cmd = new RecipePlanCommand();
+        cmd.setRecipeId(recipeId);
+        if (body != null) {
+            cmd.setServings(body.servings());
+        }
+        return ApiResponse.ok(service.previewDeduction(ActorContext.require(), cmd));
     }
 
-    /**
-     * API-RCP-07 确认按菜谱扣减（用户 · I1 · UC-07）。
-     * 依赖 inventory 的 DeductionPlan / FlowView 字段，待成员 B 补全后实现。
-     */
+    /** API-RCP-07 确认按菜谱扣减（用户 · I1 · UC-07）。 */
     @PostMapping("/api/v1/recipe/recipes/{recipeId}/deduction")
     @RequireRoles({Role.USER})
-    public ApiResponse<Object> confirmDeduction(@PathVariable Long recipeId) {
-        throw new NotImplementedYetException("API-RCP-07 确认按菜谱扣减");
+    public ApiResponse<DeductionResult> confirmDeduction(
+            @PathVariable Long recipeId,
+            @Valid @RequestBody RecipeConsumeCommand cmd) {
+        cmd.setRecipeId(recipeId);
+        List<FlowView> flows = service.consumeRecipe(ActorContext.require(), cmd);
+        List<Long> logIds = flows.stream().map(FlowView::getLogId).toList();
+        List<FoodAfterDeduction> foods = flows.stream()
+                .map(f -> new FoodAfterDeduction(f.getFoodId(), f.getRemainingQuantity(), f.getStatus()))
+                .toList();
+        return ApiResponse.ok(new DeductionResult(logIds, foods));
+    }
+
+    public record MatchPage(String matchMode, List<MatchView> list, long total) {
+    }
+
+    public record PreviewRequest(@Min(1) @Max(10) Integer servings) {
+    }
+
+    public record FoodAfterDeduction(Long foodId, BigDecimal remainingQuantity, FoodStatus status) {
+    }
+
+    public record DeductionResult(List<Long> logIds, List<FoodAfterDeduction> foods) {
     }
 }

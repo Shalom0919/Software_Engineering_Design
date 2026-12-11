@@ -15,6 +15,8 @@ import cn.freshchef.recipe.api.RecipeService;
 import cn.freshchef.support.WebTestBase;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,11 +25,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
-/** API-RCP-01～04、08～15 与配料缩放服务测试。 */
+/** API-RCP-01～15 完整接口与配料缩放、临期匹配、扣减预览/确认测试。 */
 class RecipeApiTest extends WebTestBase {
 
     @Autowired
     private RecipeService recipeService;
+
+    @Autowired
+    private Clock clock;
 
     private ResultActions putJson(String path, Object body, String token) throws Exception {
         return mvc.perform(put(path).header("Authorization", bearer(token))
@@ -247,5 +252,243 @@ class RecipeApiTest extends WebTestBase {
         mvc.perform(delete("/api/v1/admin/recipe/tips/" + tipId).header("Authorization", bearer(admin)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value(10002));
+    }
+
+    // ---------- API-RCP-02 stockState & API-RCP-05 本地临期加权匹配 ----------
+
+    @Test
+    void detailStockStateAndLocalWeightedMatchWithAllergyAndOverdueRules() throws Exception {
+        String admin = adminToken(Role.CONTENT_ADMIN);
+        String user = uniqueName("rcp_match");
+        String token = registerUser(user);
+        LocalDate today = LocalDate.now(clock);
+
+        // 权限与参数校验
+        postJson("/api/v1/recipe/match", Map.of(), null).andExpect(status().isUnauthorized());
+        postJson("/api/v1/recipe/match", Map.of(), admin)
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(22001));
+        postJson("/api/v1/recipe/match", Map.of("maxMinutes", 0), token)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(10001));
+
+        String ingUrgent = uniqueName("茄");
+        String ingNormal = uniqueName("蛋");
+        String ingPotato = uniqueName("薯");
+        String ingPeanut = uniqueName("花生");
+        String ingExpired = uniqueName("过期瓜");
+
+        // 准备三道官方已发布菜谱
+        long urgentRecipeId = createPublishedRecipe(admin, uniqueName("临期茄子炒蛋"), 15, 2, List.of(
+                Map.of("name", ingUrgent, "quantity", "200.00", "unit", "g", "mainIngredient", true),
+                Map.of("name", ingNormal, "quantity", "2.00", "unit", "个", "mainIngredient", true),
+                Map.of("name", "盐", "mainIngredient", false)));
+        long normalRecipeId = createPublishedRecipe(admin, uniqueName("普通土豆炒蛋"), 10, 2, List.of(
+                Map.of("name", ingPotato, "quantity", "300.00", "unit", "g", "mainIngredient", true),
+                Map.of("name", ingNormal, "quantity", "2.00", "unit", "个", "mainIngredient", true)));
+        long allergyRecipeId = createPublishedRecipe(admin, uniqueName("花生拌茄子"), 10, 2, List.of(
+                Map.of("name", ingUrgent, "quantity", "200.00", "unit", "g", "mainIngredient", true),
+                Map.of("name", ingPeanut, "quantity", "50.00", "unit", "g", "mainIngredient", true)));
+        long expiredOnlyRecipeId = createPublishedRecipe(admin, uniqueName("过期瓜汤"), 10, 2, List.of(
+                Map.of("name", ingExpired, "quantity", "200.00", "unit", "g", "mainIngredient", true)));
+
+        // 入库：临期茄子(URGENT)、普通鸡蛋(NORMAL)、普通土豆(NORMAL)、花生(NORMAL)及一条已过期食材(OVERDUE)
+        long urgentFoodId = addInventoryFood(token, ingUrgent, "VEGETABLE", "300", "g",
+                today.minusDays(1), today.plusDays(1));
+        long normalEggId = addInventoryFood(token, ingNormal, "EGG_DAIRY", "6", "个",
+                today.minusDays(1), today.plusDays(10));
+        long normalPotatoId = addInventoryFood(token, ingPotato, "VEGETABLE", "500", "g",
+                today.minusDays(1), today.plusDays(10));
+        addInventoryFood(token, ingPeanut, "OTHER_FOOD", "200", "g",
+                today.minusDays(1), today.plusDays(30));
+        long expiredFoodId = addInventoryFood(token, ingExpired, "VEGETABLE", "200", "g",
+                today.minusDays(5), today.minusDays(1));
+        assertThat(expiredFoodId).isPositive();
+
+        // API-RCP-02：游客不返回 stockState；登录用户区分 HAVE_URGENT / HAVE / MISSING，过期食材算 MISSING
+        mvc.perform(get("/api/v1/recipe/recipes/" + urgentRecipeId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.ingredients[0].stockState").doesNotExist());
+        mvc.perform(get("/api/v1/recipe/recipes/" + urgentRecipeId).header("Authorization", bearer(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.ingredients[0].stockState").value("HAVE_URGENT"))
+                .andExpect(jsonPath("$.data.ingredients[1].stockState").value("HAVE"))
+                .andExpect(jsonPath("$.data.ingredients[2].stockState").value("MISSING"));
+        mvc.perform(get("/api/v1/recipe/recipes/" + expiredOnlyRecipeId).header("Authorization", bearer(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.ingredients[0].stockState").value("MISSING"));
+
+        // 设置用户忌口为花生
+        putJson("/api/v1/profile", Map.of(
+                        "nickname", "测试用户",
+                        "householdSize", 2,
+                        "allergies", List.of(ingPeanut),
+                        "reminderTime", "09:00"), token)
+                .andExpect(status().isOk());
+
+        // API-RCP-05：全库匹配，临期加权得分 1.25 排在普通 1.00 前，忌口菜谱与过期菜谱均被剔除
+        JsonNode allMatch = data(postJson("/api/v1/recipe/match", Map.of(), token)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.matchMode").value("ALL"))
+                .andExpect(jsonPath("$.data.list[0].recipeId").value(urgentRecipeId))
+                .andExpect(jsonPath("$.data.list[0].score").value("1.25"))
+                .andExpect(jsonPath("$.data.list[0].hitRate").value("1.00"))
+                .andExpect(jsonPath("$.data.list[0].urgentHits[0]").value(ingUrgent))
+                .andExpect(jsonPath("$.data.list[1].recipeId").value(normalRecipeId))
+                .andExpect(jsonPath("$.data.list[1].score").value("1.00")));
+        List<Long> matchedIds = new java.util.ArrayList<>();
+        allMatch.get("list").forEach(n -> matchedIds.add(n.get("recipeId").asLong()));
+        assertThat(matchedIds).doesNotContain(allergyRecipeId, expiredOnlyRecipeId);
+
+        // maxMinutes=12 过滤掉 15 分钟菜谱
+        postJson("/api/v1/recipe/match", Map.of("maxMinutes", 12), token)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.list[0].recipeId").value(normalRecipeId));
+
+        // 指定 foodIds（同时选中茄子和鸡蛋 -> 仅临期茄子炒蛋含全部所选，matchMode=ALL）
+        postJson("/api/v1/recipe/match", Map.of("foodIds", List.of(urgentFoodId, normalEggId)), token)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.matchMode").value("ALL"))
+                .andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.list[0].recipeId").value(urgentRecipeId));
+
+        // 指定 foodIds（同时选中茄子和土豆 -> 无菜谱含全部所选，降级 matchMode=PARTIAL，按加权得分排序）
+        postJson("/api/v1/recipe/match", Map.of("foodIds", List.of(urgentFoodId, normalPotatoId)), token)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.matchMode").value("PARTIAL"))
+                .andExpect(jsonPath("$.data.total").value(2))
+                .andExpect(jsonPath("$.data.list[0].recipeId").value(urgentRecipeId));
+    }
+
+    // ---------- API-RCP-06 扣减预览（FEFO & 单位不匹配）& API-RCP-07 确认扣减（幂等 & 事务回滚） ----------
+
+    @Test
+    void deductionPreviewFefoAndConfirmAtomicityIdempotency() throws Exception {
+        String admin = adminToken(Role.CONTENT_ADMIN);
+        String token = registerUser(uniqueName("rcp_deduct"));
+        LocalDate today = LocalDate.now(clock);
+
+        String tomato = uniqueName("扣番");
+        String chicken = uniqueName("扣鸡");
+        String scallion = uniqueName("扣葱");
+
+        long recipeId = createPublishedRecipe(admin, uniqueName("番茄焖鸡"), 20, 2, List.of(
+                Map.of("name", tomato, "quantity", "200.00", "unit", "g", "mainIngredient", true),
+                Map.of("name", chicken, "quantity", "200.00", "unit", "g", "mainIngredient", true),
+                Map.of("name", scallion, "quantity", "50.00", "unit", "g", "mainIngredient", false),
+                Map.of("name", "盐", "mainIngredient", false)));
+
+        // 未登录 401、不存在菜谱 40001、份数越界 10001
+        postJson("/api/v1/recipe/recipes/" + recipeId + "/deduction-preview", Map.of(), null)
+                .andExpect(status().isUnauthorized());
+        postJson("/api/v1/recipe/recipes/999999/deduction-preview", Map.of(), token)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(40001));
+        postJson("/api/v1/recipe/recipes/" + recipeId + "/deduction-preview", Map.of("servings", 99), token)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(10001));
+
+        // 番茄两批（先入晚过期、后入早过期，验证预览严格按 expireDate 升序 FEFO）
+        long laterBatchId = addInventoryFood(token, tomato, "VEGETABLE", "300", "g",
+                today.minusDays(1), today.plusDays(6));
+        long earlierBatchId = addInventoryFood(token, tomato, "VEGETABLE", "150", "g",
+                today.minusDays(2), today.plusDays(1));
+        // 鸡肉单位为“个”，与菜谱“g”不可换算
+        long chickenBatchId = addInventoryFood(token, chicken, "MEAT", "2", "个",
+                today.minusDays(1), today.plusDays(4));
+
+        // API-RCP-06：servings=4 -> 需 400g 番茄（早批 150g + 晚批 250g）、鸡肉 unitMismatch=true、葱和盐进 skipped
+        JsonNode preview = data(postJson("/api/v1/recipe/recipes/" + recipeId + "/deduction-preview",
+                        Map.of("servings", 4), token)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.operationId").isNotEmpty())
+                .andExpect(jsonPath("$.data.lines.length()").value(3))
+                .andExpect(jsonPath("$.data.lines[0].foodId").value(earlierBatchId))
+                .andExpect(jsonPath("$.data.lines[0].deductQuantity").value("150.00"))
+                .andExpect(jsonPath("$.data.lines[0].unitMismatch").value(false))
+                .andExpect(jsonPath("$.data.lines[1].foodId").value(laterBatchId))
+                .andExpect(jsonPath("$.data.lines[1].deductQuantity").value("250.00"))
+                .andExpect(jsonPath("$.data.lines[1].unitMismatch").value(false))
+                .andExpect(jsonPath("$.data.lines[2].foodId").value(chickenBatchId))
+                .andExpect(jsonPath("$.data.lines[2].unitMismatch").value(true))
+                .andExpect(jsonPath("$.data.lines[2].deductQuantity").doesNotExist()));
+        String opId = preview.get("operationId").asText();
+        List<String> skipped = new java.util.ArrayList<>();
+        preview.get("skipped").forEach(n -> skipped.add(n.asText()));
+        assertThat(skipped).containsExactlyInAnyOrder(scallion, "盐");
+
+        // API-RCP-07 参数错误与单位不可换算（30003）
+        postJson("/api/v1/recipe/recipes/" + recipeId + "/deduction",
+                        Map.of("operationId", "bad-empty", "lines", List.of()), token)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(10001));
+        postJson("/api/v1/recipe/recipes/" + recipeId + "/deduction", Map.of(
+                        "operationId", "unit-mismatch-" + opId,
+                        "lines", List.of(Map.of("foodId", chickenBatchId, "quantity", "200", "unit", "g"))), token)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(30003));
+
+        // API-RCP-07 正常多批扣减（早批归零转 CONSUMED，晚批剩 50.00）
+        Map<String, Object> confirmBody = Map.of(
+                "operationId", opId,
+                "lines", List.of(
+                        Map.of("foodId", earlierBatchId, "quantity", "150.00", "unit", "g"),
+                        Map.of("foodId", laterBatchId, "quantity", "250.00", "unit", "g")));
+        JsonNode confirmed = data(postJson("/api/v1/recipe/recipes/" + recipeId + "/deduction", confirmBody, token)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.logIds.length()").value(2))
+                .andExpect(jsonPath("$.data.foods[0].foodId").value(earlierBatchId))
+                .andExpect(jsonPath("$.data.foods[0].remainingQuantity").value("0.00"))
+                .andExpect(jsonPath("$.data.foods[0].status").value("CONSUMED"))
+                .andExpect(jsonPath("$.data.foods[1].foodId").value(laterBatchId))
+                .andExpect(jsonPath("$.data.foods[1].remainingQuantity").value("50.00")));
+        long firstLogId = confirmed.get("logIds").get(0).asLong();
+
+        // 相同 operationId 幂等重试返回原流水编号，不重复扣减
+        postJson("/api/v1/recipe/recipes/" + recipeId + "/deduction", confirmBody, token)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.logIds[0]").value(firstLogId));
+
+        // 任一批余量不足触发 40002 且整事务回滚（第一行扣鸡肉 1 个不会生效）
+        postJson("/api/v1/recipe/recipes/" + recipeId + "/deduction", Map.of(
+                        "operationId", "rollback-" + opId,
+                        "lines", List.of(
+                                Map.of("foodId", chickenBatchId, "quantity", "1", "unit", "个"),
+                                Map.of("foodId", laterBatchId, "quantity", "100.00", "unit", "g"))), token)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value(40002));
+        BigDecimal chickenQty = jdbc.queryForObject(
+                "SELECT quantity FROM food_item WHERE food_id = ?", BigDecimal.class, chickenBatchId);
+        assertThat(chickenQty).isEqualByComparingTo(new BigDecimal("2.00"));
+    }
+
+    private long createPublishedRecipe(String adminToken, String title, int cookMinutes, int servings,
+                                       List<Map<String, Object>> ingredients) throws Exception {
+        Map<String, Object> body = new HashMap<>();
+        body.put("title", title);
+        body.put("tags", List.of("家常"));
+        body.put("servings", servings);
+        body.put("cookTimeMinutes", cookMinutes);
+        body.put("ingredients", ingredients);
+        body.put("steps", List.of("备料", "下锅炒熟"));
+        body.put("imageKeys", List.of("recipe/test/cover.jpg"));
+        body.put("publish", true);
+        return data(postJson("/api/v1/admin/recipe/recipes", body, adminToken)
+                .andExpect(status().isOk())).get("recipeId").asLong();
+    }
+
+    private long addInventoryFood(String userToken, String name, String category, String quantity, String unit,
+                                  LocalDate purchaseDate, LocalDate expireDate) throws Exception {
+        return data(postJson("/api/v1/inventory/foods", Map.of(
+                "name", name,
+                "category", category,
+                "quantity", quantity,
+                "unit", unit,
+                "price", "10.00",
+                "storageZone", "FRIDGE",
+                "purchaseDate", purchaseDate.toString(),
+                "expireDate", expireDate.toString()
+        ), userToken).andExpect(status().isOk())).get("foodId").asLong();
     }
 }

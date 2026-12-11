@@ -8,10 +8,15 @@ import cn.freshchef.common.api.ErrorCode;
 import cn.freshchef.common.api.NotImplementedYetException;
 import cn.freshchef.common.api.Page;
 import cn.freshchef.common.domain.AuditStatus;
+import cn.freshchef.common.domain.FoodStatus;
 import cn.freshchef.common.domain.RecipeSource;
+import cn.freshchef.common.domain.Unit;
 import cn.freshchef.inventory.api.DeductionPlan;
 import cn.freshchef.inventory.api.FlowView;
+import cn.freshchef.inventory.api.FoodSnapshot;
+import cn.freshchef.inventory.api.InventoryService;
 import cn.freshchef.profile.api.ProfileService;
+import cn.freshchef.profile.api.ProfileView;
 import cn.freshchef.recipe.api.AuditRecipeCommand;
 import cn.freshchef.recipe.api.IngredientPlan;
 import cn.freshchef.recipe.api.MatchQuery;
@@ -36,8 +41,17 @@ import cn.freshchef.recipe.infrastructure.RecipeMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,15 +63,17 @@ public class RecipeServiceImpl implements RecipeService {
     private final RecipeIngredientMapper ingredientMapper;
     private final FreshnessTipMapper tipMapper;
     private final ProfileService profileService;
+    private final InventoryService inventoryService;
     private final AuditWriter auditWriter;
 
     public RecipeServiceImpl(RecipeMapper recipeMapper, RecipeIngredientMapper ingredientMapper,
                              FreshnessTipMapper tipMapper, ProfileService profileService,
-                             AuditWriter auditWriter) {
+                             InventoryService inventoryService, AuditWriter auditWriter) {
         this.recipeMapper = recipeMapper;
         this.ingredientMapper = ingredientMapper;
         this.tipMapper = tipMapper;
         this.profileService = profileService;
+        this.inventoryService = inventoryService;
         this.auditWriter = auditWriter;
     }
 
@@ -102,7 +118,147 @@ public class RecipeServiceImpl implements RecipeService {
 
     @Override
     public List<MatchView> match(Long userId, MatchQuery query) {
-        throw new NotImplementedYetException("RecipeService.match");
+        List<FoodSnapshot> validStock = loadValidStock(userId);
+        if (validStock.isEmpty()) {
+            return List.of();
+        }
+        boolean hasSelectedIds = query != null && query.getFoodIds() != null && !query.getFoodIds().isEmpty();
+        List<FoodSnapshot> selectedPool;
+        if (hasSelectedIds) {
+            Set<Long> idSet = Set.copyOf(query.getFoodIds());
+            selectedPool = validStock.stream().filter(s -> idSet.contains(s.foodId())).toList();
+            if (selectedPool.isEmpty()) {
+                return List.of();
+            }
+        } else {
+            selectedPool = validStock;
+        }
+
+        ProfileView profile = profileService.getOwned(userId);
+        List<String> allergies = profile.allergies() == null ? List.of() : profile.allergies().stream()
+                .map(RecipeServiceImpl::trimToNull)
+                .filter(s -> s != null)
+                .map(s -> s.toLowerCase(Locale.ROOT))
+                .toList();
+
+        LambdaQueryWrapper<Recipe> wrapper = new LambdaQueryWrapper<Recipe>()
+                .eq(Recipe::getAuditStatus, AuditStatus.PUBLISHED)
+                .le(query != null && query.getMaxMinutes() != null, Recipe::getCookTimeMinutes,
+                        query == null ? null : query.getMaxMinutes())
+                .orderByAsc(Recipe::getRecipeId);
+        List<Recipe> published = recipeMapper.selectList(wrapper);
+        if (published.isEmpty()) {
+            return List.of();
+        }
+
+        List<Long> recipeIds = published.stream().map(Recipe::getRecipeId).toList();
+        Map<Long, List<RecipeIngredient>> ingByRecipe = ingredientMapper.selectList(
+                        new LambdaQueryWrapper<RecipeIngredient>()
+                                .in(RecipeIngredient::getRecipeId, recipeIds)
+                                .orderByAsc(RecipeIngredient::getId))
+                .stream()
+                .collect(Collectors.groupingBy(RecipeIngredient::getRecipeId, LinkedHashMap::new, Collectors.toList()));
+
+        // 去重所选食材键，避免同名多批次导致 ALL 判定重复计数
+        List<FoodSnapshot> distinctSelected = new ArrayList<>();
+        Set<String> seenSelectedKeys = new LinkedHashSet<>();
+        for (FoodSnapshot snap : selectedPool) {
+            if (seenSelectedKeys.add(stockKey(snap))) {
+                distinctSelected.add(snap);
+            }
+        }
+
+        List<ScoredMatch> evaluated = new ArrayList<>();
+        for (Recipe recipe : published) {
+            List<RecipeIngredient> allIngs = ingByRecipe.getOrDefault(recipe.getRecipeId(), List.of());
+            if (allIngs.isEmpty() || containsAllergy(allIngs, allergies)) {
+                continue;
+            }
+            List<RecipeIngredient> mainIngs = allIngs.stream()
+                    .filter(i -> Boolean.TRUE.equals(i.getMainIngredient()))
+                    .toList();
+            if (mainIngs.isEmpty()) {
+                mainIngs = allIngs;
+            }
+
+            int hitCount = 0;
+            BigDecimal weightedHits = BigDecimal.ZERO;
+            List<String> urgentHits = new ArrayList<>();
+            List<String> missing = new ArrayList<>();
+            for (RecipeIngredient ing : mainIngs) {
+                List<FoodSnapshot> matched = findMatchingSnapshots(ing, validStock);
+                if (!matched.isEmpty()) {
+                    hitCount++;
+                    boolean urgent = matched.stream().anyMatch(RecipeServiceImpl::isUrgentOrNear);
+                    if (urgent) {
+                        weightedHits = weightedHits.add(new BigDecimal("1.5"));
+                        urgentHits.add(ing.getName());
+                    } else {
+                        weightedHits = weightedHits.add(BigDecimal.ONE);
+                    }
+                } else {
+                    missing.add(ing.getName());
+                }
+            }
+
+            BigDecimal mainCount = BigDecimal.valueOf(mainIngs.size());
+            BigDecimal score = weightedHits.divide(mainCount, 2, RoundingMode.HALF_UP);
+            BigDecimal hitRate = BigDecimal.valueOf(hitCount).divide(mainCount, 2, RoundingMode.HALF_UP);
+
+            int selectedHits = 0;
+            if (hasSelectedIds) {
+                for (FoodSnapshot sel : distinctSelected) {
+                    boolean matchedByRecipe = allIngs.stream().anyMatch(ing -> matchesIngredient(ing, sel));
+                    if (matchedByRecipe) {
+                        selectedHits++;
+                    }
+                }
+            }
+            evaluated.add(new ScoredMatch(recipe, score, hitRate, hitCount, selectedHits,
+                    urgentHits, missing));
+        }
+
+        List<ScoredMatch> chosen;
+        String matchMode;
+        Comparator<ScoredMatch> scoreOrder = Comparator
+                .comparing(ScoredMatch::score, Comparator.reverseOrder())
+                .thenComparingInt(m -> m.missing().size())
+                .thenComparing(m -> m.recipe().getRecipeId());
+
+        if (hasSelectedIds) {
+            int requiredSelected = distinctSelected.size();
+            List<ScoredMatch> allMatches = evaluated.stream()
+                    .filter(m -> m.selectedHits() == requiredSelected)
+                    .sorted(scoreOrder)
+                    .toList();
+            if (!allMatches.isEmpty()) {
+                matchMode = "ALL";
+                chosen = allMatches;
+            } else {
+                matchMode = "PARTIAL";
+                chosen = evaluated.stream()
+                        .filter(m -> m.selectedHits() > 0)
+                        .sorted(Comparator.comparingInt(ScoredMatch::selectedHits).reversed().thenComparing(scoreOrder))
+                        .toList();
+            }
+        } else {
+            List<ScoredMatch> strict = evaluated.stream()
+                    .filter(m -> m.hitCount() > 0 && m.missing().isEmpty())
+                    .sorted(scoreOrder)
+                    .toList();
+            if (!strict.isEmpty()) {
+                matchMode = "ALL";
+                chosen = strict;
+            } else {
+                matchMode = "PARTIAL";
+                chosen = evaluated.stream()
+                        .filter(m -> m.hitCount() > 0 && m.missing().size() <= 2)
+                        .sorted(scoreOrder)
+                        .toList();
+            }
+        }
+
+        return chosen.stream().map(m -> toMatchView(m, matchMode)).toList();
     }
 
     @Override
@@ -122,12 +278,99 @@ public class RecipeServiceImpl implements RecipeService {
 
     @Override
     public DeductionPlan previewDeduction(Actor actor, RecipePlanCommand cmd) {
-        throw new NotImplementedYetException("RecipeService.previewDeduction");
+        IngredientPlan plan = ingredients(actor.userId(), cmd);
+        List<FoodSnapshot> validStock = loadValidStock(actor.userId()).stream()
+                .sorted(Comparator.comparing(FoodSnapshot::expireDate).thenComparing(FoodSnapshot::foodId))
+                .toList();
+
+        Map<Long, BigDecimal> remainingByFood = new HashMap<>();
+        for (FoodSnapshot snap : validStock) {
+            remainingByFood.put(snap.foodId(), snap.quantity());
+        }
+
+        List<DeductionPlan.Line> lines = new ArrayList<>();
+        List<String> skipped = new ArrayList<>();
+
+        for (IngredientPlan.Item item : plan.items()) {
+            if (item.quantity() == null || item.unit() == null) {
+                skipped.add(item.name());
+                continue;
+            }
+            List<FoodSnapshot> matched = validStock.stream()
+                    .filter(snap -> matchesIngredient(item.dictId(), item.name(), snap))
+                    .filter(snap -> remainingByFood.getOrDefault(snap.foodId(), BigDecimal.ZERO)
+                            .compareTo(BigDecimal.ZERO) > 0)
+                    .toList();
+            if (matched.isEmpty()) {
+                skipped.add(item.name());
+                continue;
+            }
+
+            List<FoodSnapshot> convertible = matched.stream()
+                    .filter(snap -> isConvertible(item.unit(), snap.unit()))
+                    .toList();
+
+            if (!convertible.isEmpty()) {
+                BigDecimal remainingNeed = item.quantity();
+                for (FoodSnapshot snap : convertible) {
+                    if (remainingNeed.compareTo(BigDecimal.ZERO) <= 0) {
+                        break;
+                    }
+                    BigDecimal avail = remainingByFood.get(snap.foodId());
+                    if (avail == null || avail.compareTo(BigDecimal.ZERO) <= 0) {
+                        continue;
+                    }
+                    BigDecimal needInSnapUnit = convert(remainingNeed, item.unit(), snap.unit());
+                    if (needInSnapUnit.compareTo(BigDecimal.ZERO) <= 0) {
+                        break;
+                    }
+                    BigDecimal deduct = avail.min(needInSnapUnit).setScale(2, RoundingMode.HALF_UP);
+                    lines.add(DeductionPlan.Line.forPreview(
+                            item.name(),
+                            needInSnapUnit,
+                            snap.unit(),
+                            snap.foodId(),
+                            snap.name(),
+                            snap.expireDate(),
+                            avail,
+                            deduct,
+                            false));
+                    remainingByFood.put(snap.foodId(), avail.subtract(deduct).setScale(2, RoundingMode.HALF_UP));
+                    BigDecimal deductedInItemUnit = convert(deduct, snap.unit(), item.unit());
+                    remainingNeed = remainingNeed.subtract(deductedInItemUnit);
+                }
+            } else {
+                FoodSnapshot first = matched.get(0);
+                BigDecimal avail = remainingByFood.get(first.foodId());
+                lines.add(DeductionPlan.Line.forPreview(
+                        item.name(),
+                        item.quantity(),
+                        item.unit(),
+                        first.foodId(),
+                        first.name(),
+                        first.expireDate(),
+                        avail,
+                        null,
+                        true));
+            }
+        }
+
+        DeductionPlan result = new DeductionPlan();
+        result.setOperationId("rcp-" + UUID.randomUUID().toString().replace("-", ""));
+        result.setLines(lines);
+        result.setSkipped(skipped);
+        return result;
     }
 
     @Override
     public List<FlowView> consumeRecipe(Actor actor, RecipeConsumeCommand cmd) {
-        throw new NotImplementedYetException("RecipeService.consumeRecipe");
+        requirePublished(cmd.getRecipeId());
+        DeductionPlan plan = new DeductionPlan();
+        plan.setOperationId(cmd.getOperationId().trim());
+        plan.setLines(cmd.getLines().stream()
+                .map(l -> DeductionPlan.Line.forConsume(l.getFoodId(), l.getQuantity(), l.getUnit()))
+                .toList());
+        return inventoryService.consumePlan(actor, plan);
     }
 
     @Override
@@ -324,13 +567,16 @@ public class RecipeServiceImpl implements RecipeService {
     private RecipeView loadPublicDetail(RecipeQuery query) {
         Recipe recipe = requirePublished(query.getRecipeId());
         int targetServings = resolveServings(query.getServings(), query.getViewerUserId(), recipe.getServings());
+        List<FoodSnapshot> validStock = query.getViewerUserId() == null
+                ? null
+                : loadValidStock(query.getViewerUserId());
         List<RecipeView.IngredientView> ingredients = listIngredients(recipe.getRecipeId()).stream()
                 .map(i -> new RecipeView.IngredientView(
                         i.getName(),
                         Boolean.TRUE.equals(i.getMainIngredient()),
                         scaleQuantity(i.getQuantity(), recipe.getServings(), targetServings),
                         i.getUnit(),
-                        null))
+                        validStock == null ? null : computeStockState(i, validStock)))
                 .toList();
         RecipeView view = new RecipeView();
         view.setRecipeId(recipe.getRecipeId());
@@ -345,6 +591,129 @@ public class RecipeServiceImpl implements RecipeService {
         view.setIngredients(ingredients);
         view.setFavorited(Boolean.FALSE);
         return view;
+    }
+
+    private List<FoodSnapshot> loadValidStock(Long userId) {
+        return inventoryService.listAvailable(userId).stream()
+                .filter(s -> s.status() == FoodStatus.NORMAL
+                        || s.status() == FoodStatus.NEAR
+                        || s.status() == FoodStatus.URGENT)
+                .filter(s -> s.quantity() != null && s.quantity().compareTo(BigDecimal.ZERO) > 0)
+                .toList();
+    }
+
+    private static String computeStockState(RecipeIngredient ing, List<FoodSnapshot> validStock) {
+        List<FoodSnapshot> matched = findMatchingSnapshots(ing, validStock);
+        if (matched.isEmpty()) {
+            return "MISSING";
+        }
+        return matched.stream().anyMatch(RecipeServiceImpl::isUrgentOrNear) ? "HAVE_URGENT" : "HAVE";
+    }
+
+    private static List<FoodSnapshot> findMatchingSnapshots(RecipeIngredient ing, List<FoodSnapshot> validStock) {
+        return validStock.stream()
+                .filter(snap -> matchesIngredient(ing, snap))
+                .toList();
+    }
+
+    private static boolean matchesIngredient(RecipeIngredient ing, FoodSnapshot snap) {
+        return matchesIngredient(ing.getDictId(), ing.getName(), snap);
+    }
+
+    private static boolean matchesIngredient(Long dictId, String ingName, FoodSnapshot snap) {
+        if (dictId != null && snap.dictId() != null) {
+            return dictId.equals(snap.dictId());
+        }
+        String n1 = normalizeName(ingName);
+        String n2 = normalizeName(snap.name());
+        return n1 != null && n1.equals(n2);
+    }
+
+    private static boolean isUrgentOrNear(FoodSnapshot snap) {
+        return snap.status() == FoodStatus.NEAR || snap.status() == FoodStatus.URGENT;
+    }
+
+    private static String stockKey(FoodSnapshot snap) {
+        if (snap.dictId() != null) {
+            return "d:" + snap.dictId();
+        }
+        return "n:" + normalizeName(snap.name());
+    }
+
+    private static boolean containsAllergy(List<RecipeIngredient> ings, List<String> allergies) {
+        if (allergies.isEmpty()) {
+            return false;
+        }
+        for (String allergy : allergies) {
+            for (RecipeIngredient ing : ings) {
+                String n = normalizeName(ing.getName());
+                if (n != null && n.contains(allergy)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static MatchView toMatchView(ScoredMatch m, String matchMode) {
+        Recipe r = m.recipe();
+        MatchView v = new MatchView();
+        v.setRecipeId(r.getRecipeId());
+        v.setTitle(r.getTitle());
+        v.setCoverUrl(r.getImageKeys() != null && !r.getImageKeys().isEmpty() ? r.getImageKeys().get(0) : null);
+        v.setCookTimeMinutes(r.getCookTimeMinutes());
+        v.setScore(m.score());
+        v.setHitRate(m.hitRate());
+        v.setUrgentHits(m.urgentHits());
+        v.setMissing(m.missing());
+        v.setMatchMode(matchMode);
+        return v;
+    }
+
+    private static boolean isConvertible(Unit u1, Unit u2) {
+        if (u1 == null || u2 == null) {
+            return false;
+        }
+        if (u1 == u2) {
+            return true;
+        }
+        return (massFactor(u1) != null && massFactor(u2) != null)
+                || (volumeFactor(u1) != null && volumeFactor(u2) != null);
+    }
+
+    private static BigDecimal convert(BigDecimal amount, Unit from, Unit to) {
+        if (from == to) {
+            return amount.setScale(2, RoundingMode.HALF_UP);
+        }
+        BigDecimal f1 = massFactor(from) != null ? massFactor(from) : volumeFactor(from);
+        BigDecimal f2 = massFactor(to) != null ? massFactor(to) : volumeFactor(to);
+        return amount.multiply(f1).divide(f2, 2, RoundingMode.HALF_UP);
+    }
+
+    private static BigDecimal massFactor(Unit u) {
+        return switch (u) {
+            case G -> BigDecimal.ONE;
+            case JIN -> new BigDecimal("500");
+            case KG -> new BigDecimal("1000");
+            default -> null;
+        };
+    }
+
+    private static BigDecimal volumeFactor(Unit u) {
+        return switch (u) {
+            case ML -> BigDecimal.ONE;
+            case L -> new BigDecimal("1000");
+            default -> null;
+        };
+    }
+
+    private static String normalizeName(String s) {
+        String trimmed = trimToNull(s);
+        return trimmed == null ? null : trimmed.toLowerCase(Locale.ROOT);
+    }
+
+    private record ScoredMatch(Recipe recipe, BigDecimal score, BigDecimal hitRate, int hitCount,
+                               int selectedHits, List<String> urgentHits, List<String> missing) {
     }
 
     private Recipe requirePublished(Long recipeId) {

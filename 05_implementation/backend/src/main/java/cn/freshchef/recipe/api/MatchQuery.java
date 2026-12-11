@@ -1,14 +1,19 @@
 package cn.freshchef.recipe.api;
 
+import jakarta.validation.constraints.Min;
+import java.util.List;
 import lombok.Getter;
 import lombok.Setter;
 
-/**
- * 查询条件。
- *
- * <p>TODO（recipe 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
- */
+/** 本地临期加权匹配查询条件（API-RCP-05）。 */
 @Getter
 @Setter
 public class MatchQuery {
+
+    /** 所选在库食材编号；为空时使用全部有效库存。 */
+    private List<Long> foodIds;
+
+    /** 最长烹饪时长（分钟），可空。 */
+    @Min(1)
+    private Integer maxMinutes;
 }

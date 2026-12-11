@@ -1,14 +1,28 @@
 package cn.freshchef.recipe.api;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import java.math.BigDecimal;
+import java.util.List;
 import lombok.Getter;
 import lombok.Setter;
 
-/**
- * 输出/内部对象。
- *
- * <p>TODO（recipe 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
- */
+/** 本地临期加权匹配候选视图（API-RCP-05）。 */
 @Getter
 @Setter
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class MatchView {
+
+    private Long recipeId;
+    private String title;
+    private String coverUrl;
+    private Integer cookTimeMinutes;
+    private BigDecimal score;
+    private BigDecimal hitRate;
+    private List<String> urgentHits;
+    private List<String> missing;
+
+    /** 匹配模式（ALL / PARTIAL），供控制器外层封装返回，不序列化在单项中。 */
+    @JsonIgnore
+    private String matchMode;
 }
