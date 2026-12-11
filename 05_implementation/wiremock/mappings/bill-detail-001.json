@@ -1,0 +1,24 @@
+{
+  "name": "模拟支付账单明细 001",
+  "request": {
+    "method": "GET",
+    "urlPath": "/mock/v1/bills/BILL-2026-001"
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": {
+      "billRef": "BILL-2026-001",
+      "channel": "PAY_BILL",
+      "merchant": "模拟生鲜超市",
+      "paidAt": "2026-12-10T18:30:00+08:00",
+      "purchaseDate": "2026-12-10",
+      "totalAmount": "25.50",
+      "itemCount": 2,
+      "items": [
+        { "rawName": "番茄", "quantity": "500", "unit": "g", "amount": "15.00" },
+        { "rawName": "抽纸", "quantity": "2", "unit": "包", "amount": "10.50" }
+      ]
+    }
+  }
+}

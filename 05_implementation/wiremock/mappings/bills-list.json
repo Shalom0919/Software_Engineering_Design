@@ -1,0 +1,29 @@
+{
+  "name": "模拟支付账单列表",
+  "request": {
+    "method": "GET",
+    "urlPath": "/mock/v1/bills"
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": {
+      "bills": [
+        {
+          "billRef": "BILL-2026-001",
+          "merchant": "模拟生鲜超市",
+          "paidAt": "2026-12-10T18:30:00+08:00",
+          "totalAmount": "25.50",
+          "itemCount": 2
+        },
+        {
+          "billRef": "BILL-2026-002",
+          "merchant": "模拟社区团购",
+          "paidAt": "2026-12-09T09:15:00+08:00",
+          "totalAmount": "20.00",
+          "itemCount": 3
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "模拟条码：抽纸（非食材）",
+  "request": {
+    "method": "GET",
+    "urlPath": "/mock/v1/barcodes/6901234567892"
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": {
+      "ean13": "6901234567892",
+      "name": "抽纸",
+      "brand": "模拟家居",
+      "itemType": "NON_FOOD",
+      "categoryHint": "HOUSEHOLD",
+      "unit": "包",
+      "netContent": "2",
+      "refPrice": "10.00"
+    }
+  }
+}

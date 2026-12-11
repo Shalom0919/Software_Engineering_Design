@@ -1,0 +1,22 @@
+{
+  "name": "模拟条码：牛奶",
+  "request": {
+    "method": "GET",
+    "urlPath": "/mock/v1/barcodes/6901234567890"
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": {
+      "ean13": "6901234567890",
+      "name": "牛奶",
+      "brand": "模拟品牌",
+      "itemType": "FOOD",
+      "categoryHint": "EGG_DAIRY",
+      "unit": "ml",
+      "netContent": "1000",
+      "refPrice": "12.50",
+      "shelfLifeDays": 7
+    }
+  }
+}

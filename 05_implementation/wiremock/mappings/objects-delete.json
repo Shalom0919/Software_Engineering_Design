@@ -1,0 +1,10 @@
+{
+  "name": "对象存储删除（Mock）",
+  "request": {
+    "method": "DELETE",
+    "urlPathPattern": "/mock/v1/objects/.*"
+  },
+  "response": {
+    "status": 200
+  }
+}

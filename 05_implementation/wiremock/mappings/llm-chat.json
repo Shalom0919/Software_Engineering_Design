@@ -1,0 +1,20 @@
+{
+  "name": "大模型结构化输出（小票识别示例，Iteration 2）",
+  "request": {
+    "method": "POST",
+    "urlPath": "/v1/chat/completions"
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": {
+      "choices": [
+        {
+          "message": {
+            "content": "{\"purchaseDate\":\"2026-12-10\",\"totalAmount\":\"25.50\",\"items\":[{\"name\":\"番茄\",\"quantity\":\"500\",\"unit\":\"g\",\"amount\":\"15.00\",\"itemType\":\"FOOD\",\"confidence\":\"0.95\"},{\"name\":\"抽纸\",\"quantity\":\"2\",\"unit\":\"包\",\"amount\":\"10.50\",\"itemType\":\"NON_FOOD\",\"confidence\":\"0.92\"}]}"
+          }
+        }
+      ]
+    }
+  }
+}

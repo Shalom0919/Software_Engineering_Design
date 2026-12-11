@@ -6,14 +6,10 @@ import cn.freshchef.common.domain.PushResult;
 import cn.freshchef.integration.api.WechatGateway;
 import cn.freshchef.integration.api.WechatIdentity;
 import com.fasterxml.jackson.databind.JsonNode;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
-import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -21,7 +17,6 @@ import org.springframework.web.client.RestClientException;
  * 微信网关实现（概要设计 5.1）：code2session 与订阅消息。
  * 默认指向 WireMock（freshchef.gateway.base-url），真实上线时覆盖 base-url 与密钥即可，不改业务代码。
  */
-@Component
 public class WechatGatewayImpl implements WechatGateway {
 
     private static final int SUBSCRIBE_REJECTED = 43101;
@@ -37,16 +32,8 @@ public class WechatGatewayImpl implements WechatGateway {
     private volatile String accessToken;
     private volatile Instant tokenExpiresAt = Instant.EPOCH;
 
-    public WechatGatewayImpl(RestClient.Builder builder,
-                             @Value("${freshchef.gateway.base-url}") String baseUrl,
-                             @Value("${freshchef.gateway.wechat-timeout-ms:3000}") int timeoutMs,
-                             @Value("${freshchef.wechat.app-id:mock-appid}") String appId,
-                             @Value("${freshchef.wechat.app-secret:mock-secret}") String appSecret,
-                             @Value("${freshchef.wechat.subscribe-page:pages/fridge/index}") String subscribePage) {
-        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(Duration.ofMillis(timeoutMs));
-        factory.setReadTimeout(Duration.ofMillis(timeoutMs));
-        this.client = builder.baseUrl(baseUrl).requestFactory(factory).build();
+    public WechatGatewayImpl(RestClient client, String appId, String appSecret, String subscribePage) {
+        this.client = client;
         this.appId = appId;
         this.appSecret = appSecret;
         this.subscribePage = subscribePage;
