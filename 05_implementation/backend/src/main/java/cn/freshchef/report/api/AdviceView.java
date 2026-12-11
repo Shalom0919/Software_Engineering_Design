@@ -1,14 +1,22 @@
 package cn.freshchef.report.api;
 
+import cn.freshchef.common.domain.AdviceStatus;
+import cn.freshchef.common.domain.Category;
+import java.math.BigDecimal;
 import lombok.Getter;
 import lombok.Setter;
 
 /**
- * 输出/内部对象。
- *
- * <p>TODO（report 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
+ * 减量建议视图：API-RPT-01 advices[] 元素，也是 ReportService.advice 提供给 shopping 的对象
+ * （API-SHOP-01 advice 字段）。APPLIED 的品类在前端默认勾选。
  */
 @Getter
 @Setter
 public class AdviceView {
+
+    private Long adviceId;
+    private Category category;
+    private BigDecimal factor;
+    private AdviceStatus status;
+    private Boolean defaultChecked;
 }
