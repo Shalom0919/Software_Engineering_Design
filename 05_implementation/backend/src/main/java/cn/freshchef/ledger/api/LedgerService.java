@@ -24,4 +24,10 @@ public interface LedgerService {
 
     /** 按购买日期汇总食品与日用支出（API-LEDG-01）。 */
     List<DailyExpense> daily(Actor actor, YearMonth month);
+
+    /**
+     * 供 report 的 J3 归档分页遍历：按购买日期返回当月有支出的用户编号，升序，每页不超过 500 个。
+     * cursor 首次传 null，之后传上一页最后一个 userId。
+     */
+    List<Long> activeUsers(YearMonth month, Long cursor, int size);
 }
