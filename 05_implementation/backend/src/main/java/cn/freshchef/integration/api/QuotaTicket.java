@@ -4,11 +4,17 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * 输出/内部对象。
- *
- * <p>TODO（integration 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
+ * 额度预占凭据。allowed 为 false 表示当日额度已用完，调用方按自己的业务码返回
+ * （AI 配菜 42001、小票识别 31003）；used 为当日已用次数，供响应展示剩余额度。
  */
 @Getter
 @Setter
 public class QuotaTicket {
+
+    private Long userId;
+    private String requestId;
+    private String redisKey;
+    private boolean allowed;
+    private long used;
+    private long limit;
 }
