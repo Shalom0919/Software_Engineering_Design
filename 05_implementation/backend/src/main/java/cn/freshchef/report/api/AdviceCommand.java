@@ -10,7 +10,7 @@ import lombok.Setter;
 @Setter
 public class AdviceCommand {
 
-    @NotNull
+    /** 路径参数，由控制器写入。 */
     private Long adviceId;
 
     @NotNull
