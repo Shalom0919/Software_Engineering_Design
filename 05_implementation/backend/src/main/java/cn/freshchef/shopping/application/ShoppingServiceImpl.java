@@ -10,16 +10,23 @@ import cn.freshchef.common.domain.ShoppingSource;
 import cn.freshchef.common.domain.ShoppingStatus;
 import cn.freshchef.common.domain.Unit;
 import cn.freshchef.common.event.BatchConfirmed;
+import cn.freshchef.inventory.api.FlowAggregate.ConsumptionRate;
 import cn.freshchef.inventory.api.FoodSnapshot;
 import cn.freshchef.inventory.api.InventoryService;
 import cn.freshchef.preentry.api.BatchView;
+import cn.freshchef.preentry.api.PreEntryService;
+import cn.freshchef.preentry.api.ShoppingBatchCommand;
+import cn.freshchef.profile.api.ProfileService;
 import cn.freshchef.recipe.api.IngredientPlan;
 import cn.freshchef.recipe.api.RecipePlanCommand;
 import cn.freshchef.recipe.api.RecipeService;
+import cn.freshchef.report.api.AdviceView;
+import cn.freshchef.report.api.ReportService;
 import cn.freshchef.shopping.api.CheckedSyncCommand;
 import cn.freshchef.shopping.api.FromRecipesCommand;
 import cn.freshchef.shopping.api.FromRecipesResult;
 import cn.freshchef.shopping.api.ShoppingCommand;
+import cn.freshchef.shopping.api.ShoppingListResult;
 import cn.freshchef.shopping.api.ShoppingService;
 import cn.freshchef.shopping.api.ShoppingTransferCommand;
 import cn.freshchef.shopping.api.ShoppingUpdateCommand;
@@ -29,11 +36,14 @@ import cn.freshchef.shopping.domain.ShoppingItem;
 import cn.freshchef.shopping.domain.ShoppingItemRecipe;
 import cn.freshchef.shopping.infrastructure.ShoppingItemMapper;
 import cn.freshchef.shopping.infrastructure.ShoppingItemRecipeMapper;
+import cn.freshchef.sysadmin.api.DictionaryView;
 import cn.freshchef.sysadmin.api.SystemAdminService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Clock;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -54,15 +64,24 @@ public class ShoppingServiceImpl implements ShoppingService {
     private final SystemAdminService sysadminService;
     private final RecipeService recipeService;
     private final InventoryService inventoryService;
+    private final ProfileService profileService;
+    private final ReportService reportService;
+    private final PreEntryService preEntryService;
+    private final Clock clock;
 
     public ShoppingServiceImpl(ShoppingItemMapper itemMapper, ShoppingItemRecipeMapper recipeMapper,
                                SystemAdminService sysadminService, RecipeService recipeService,
-                               InventoryService inventoryService) {
+                               InventoryService inventoryService, ProfileService profileService,
+                               ReportService reportService, PreEntryService preEntryService, Clock clock) {
         this.itemMapper = itemMapper;
         this.recipeMapper = recipeMapper;
         this.sysadminService = sysadminService;
         this.recipeService = recipeService;
         this.inventoryService = inventoryService;
+        this.profileService = profileService;
+        this.reportService = reportService;
+        this.preEntryService = preEntryService;
+        this.clock = clock;
     }
 
     @Override
@@ -232,8 +251,77 @@ public class ShoppingServiceImpl implements ShoppingService {
     }
 
     @Override
-    public List<ShoppingView> list(Actor actor) {
-        throw new NotImplementedYetException("ShoppingService.list");
+    public ShoppingListResult list(Actor actor, boolean includeStocked) {
+        Long userId = actor.userId();
+        int household = profileService.getOwned(userId).householdSize();
+        YearMonth month = YearMonth.now(clock);
+        List<ShoppingItem> items = itemMapper.selectList(new LambdaQueryWrapper<ShoppingItem>()
+                .eq(ShoppingItem::getUserId, userId)
+                .ne(ShoppingItem::getBuyStatus, ShoppingStatus.REMOVED)
+                .ne(!includeStocked, ShoppingItem::getBuyStatus, ShoppingStatus.STOCKED)
+                .orderByAsc(ShoppingItem::getItemId));
+        if (items.isEmpty()) {
+            return new ShoppingListResult(household, month.toString(), List.of());
+        }
+        var recipes = contributions(userId, items);
+        var rates = inventoryService.aggregateFlows(userId, month).dictRates();
+        List<AdviceView> advices = reportService.advice(userId, month);
+        List<ShoppingListResult.Item> result = new ArrayList<>();
+        for (ShoppingItem item : items) {
+            DictionaryView dict = sysadminService.match(item.getIngredientName()).orElse(null);
+            Integer shelf = dict == null || dict.defaultZone() == null ? null : switch (dict.defaultZone()) {
+                case FRIDGE -> dict.fridgeDefaultDays();
+                case FREEZER -> dict.freezerDefaultDays();
+                case AMBIENT -> dict.ambientDefaultDays();
+            };
+            Integer days = dict == null ? null : estimatedDays(item, dict, rates.get(dict.dictId()), household);
+            String hint = shelf == null ? "缺少保质期参考" : days == null ? "缺少耗速参考" : null;
+            var advice = dict == null ? null : advices.stream().filter(a -> a.getCategory() == dict.category())
+                    .findFirst().map(a -> new ShoppingListResult.Advice(a.getAdviceId(), a.getFactor(),
+                            a.getStatus(), a.getDefaultChecked())).orElse(null);
+            result.add(new ShoppingListResult.Item(item.getItemId(), item.getIngredientName(), item.getQuantity(),
+                    item.getUnit(), item.getBuyStatus(), item.getSource(), recipes.getOrDefault(item.getItemId(), List.of()),
+                    days, shelf, days != null && shelf != null && days > shelf, hint, advice));
+        }
+        return new ShoppingListResult(household, month.toString(), result);
+    }
+
+    private static Integer estimatedDays(ShoppingItem item, DictionaryView dict, ConsumptionRate history, int household) {
+        boolean useHistory = history != null && history.sampleCount() >= 2;
+        BigDecimal rate = useHistory ? history.dailyRatePerPerson() : dict.dailyRatePerPerson();
+        Unit base = useHistory ? history.baseUnit() : dict.baseUnit();
+        if (rate == null || rate.signum() <= 0 || !canMerge(item.getQuantity(), item.getUnit(), rate, base)) {
+            return null;
+        }
+        BigDecimal quantity = convert(item.getQuantity(), item.getUnit(), base);
+        return quantity.divide(rate.multiply(BigDecimal.valueOf(household)), 0, RoundingMode.CEILING).intValue();
+    }
+
+    private Map<Long, List<ShoppingListResult.Recipe>> contributions(Long userId, List<ShoppingItem> items) {
+        List<ShoppingItemRecipe> links = recipeMapper.selectList(new LambdaQueryWrapper<ShoppingItemRecipe>()
+                .eq(ShoppingItemRecipe::getUserId, userId)
+                .in(ShoppingItemRecipe::getShoppingItemId, items.stream().map(ShoppingItem::getItemId).toList())
+                .orderByAsc(ShoppingItemRecipe::getRecipeId));
+        Map<Long, String> titles = new LinkedHashMap<>();
+        Map<Long, List<ShoppingListResult.Recipe>> result = new LinkedHashMap<>();
+        for (ShoppingItemRecipe link : links) {
+            Long id = link.getRecipeId();
+            if (!titles.containsKey(id)) {
+                RecipePlanCommand cmd = new RecipePlanCommand();
+                cmd.setRecipeId(id);
+                try {
+                    titles.put(id, recipeService.ingredients(userId, cmd).title());
+                } catch (BizException e) {
+                    if (e.getErrorCode() != ErrorCode.RECIPE_NOT_FOUND) {
+                        throw e;
+                    }
+                    titles.put(id, null);
+                }
+            }
+            result.computeIfAbsent(link.getShoppingItemId(), key -> new ArrayList<>())
+                    .add(new ShoppingListResult.Recipe(id, titles.get(id), link.getContributionQuantity()));
+        }
+        return result;
     }
 
     @Override
@@ -297,8 +385,37 @@ public class ShoppingServiceImpl implements ShoppingService {
     }
 
     @Override
+    @Transactional
     public BatchView transfer(Actor actor, ShoppingTransferCommand cmd) {
-        throw new NotImplementedYetException("ShoppingService.transfer");
+        Set<Long> ids = new LinkedHashSet<>(cmd.itemIds());
+        List<ShoppingItem> items = itemMapper.selectList(new LambdaQueryWrapper<ShoppingItem>()
+                .eq(ShoppingItem::getUserId, actor.userId())
+                .in(ShoppingItem::getItemId, ids)
+                .orderByAsc(ShoppingItem::getItemId).last("FOR UPDATE"));
+        if (items.size() != ids.size()) {
+            throw new BizException(ErrorCode.NOT_FOUND);
+        }
+        List<ShoppingBatchCommand.ItemSnapshot> snapshots = new ArrayList<>();
+        for (ShoppingItem item : items) {
+            if (item.getBuyStatus() != ShoppingStatus.BOUGHT || item.getPreEntryBatchId() != null) {
+                throw new BizException(ErrorCode.SHOPPING_TRANSFER_INVALID);
+            }
+            var snapshot = new ShoppingBatchCommand.ItemSnapshot();
+            snapshot.setItemId(item.getItemId());
+            snapshot.setIngredientName(item.getIngredientName());
+            snapshot.setQuantity(item.getQuantity());
+            snapshot.setUnit(item.getUnit());
+            snapshots.add(snapshot);
+        }
+        ShoppingBatchCommand command = new ShoppingBatchCommand();
+        command.setUserId(actor.userId());
+        command.setItems(snapshots);
+        BatchView batch = preEntryService.fromShopping(command);
+        itemMapper.update(null, new LambdaUpdateWrapper<ShoppingItem>()
+                .eq(ShoppingItem::getUserId, actor.userId())
+                .in(ShoppingItem::getItemId, ids)
+                .set(ShoppingItem::getPreEntryBatchId, batch.getBatchId()));
+        return batch;
     }
 
     @Override

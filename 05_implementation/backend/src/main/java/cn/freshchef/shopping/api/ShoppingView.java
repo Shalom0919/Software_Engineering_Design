@@ -8,7 +8,7 @@ import java.math.BigDecimal;
 import lombok.Getter;
 import lombok.Setter;
 
-/** 采购清单项展示视图（API-SHOP-01、02、03、05、09）。 */
+/** 采购清单项变更结果（API-SHOP-02、03、05、09）。 */
 @Getter
 @Setter
 @JsonInclude(JsonInclude.Include.NON_NULL)
