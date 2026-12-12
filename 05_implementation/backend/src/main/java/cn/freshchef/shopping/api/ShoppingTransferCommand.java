@@ -1,14 +1,9 @@
 package cn.freshchef.shopping.api;
 
-import lombok.Getter;
-import lombok.Setter;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import java.util.List;
 
-/**
- * 输入命令。
- *
- * <p>TODO（shopping 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
- */
-@Getter
-@Setter
-public class ShoppingTransferCommand {
+/** 转入预录入批次的已购清单项（API-SHOP-06）。 */
+public record ShoppingTransferCommand(@NotEmpty List<@NotNull Long> itemIds) {
 }

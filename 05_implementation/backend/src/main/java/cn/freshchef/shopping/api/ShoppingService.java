@@ -21,7 +21,7 @@ public interface ShoppingService {
     ShoppingView saveManual(Actor actor, ShoppingCommand cmd);
 
     /** 经 profile、inventory、report、sysadmin 获取人数、耗速、建议和默认保质期；现算 estimatedDays。 */
-    List<ShoppingView> list(Actor actor);
+    ShoppingListResult list(Actor actor, boolean includeStocked);
 
     /** 只同步 TO_BUY/BOUGHT 勾选；已入库或已移除的条目不改动，返回每项是否接受及当前状态。 */
     SyncResult syncChecked(Actor actor, CheckedSyncCommand cmd);

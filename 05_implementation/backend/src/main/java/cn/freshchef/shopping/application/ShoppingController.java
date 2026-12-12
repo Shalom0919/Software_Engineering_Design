@@ -9,7 +9,9 @@ import cn.freshchef.shopping.api.CheckedSyncCommand;
 import cn.freshchef.shopping.api.FromRecipesCommand;
 import cn.freshchef.shopping.api.FromRecipesResult;
 import cn.freshchef.shopping.api.ShoppingCommand;
+import cn.freshchef.shopping.api.ShoppingListResult;
 import cn.freshchef.shopping.api.ShoppingService;
+import cn.freshchef.shopping.api.ShoppingTransferCommand;
 import cn.freshchef.shopping.api.ShoppingUpdateCommand;
 import cn.freshchef.shopping.api.ShoppingView;
 import cn.freshchef.shopping.api.SyncResult;
@@ -22,6 +24,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -38,13 +41,10 @@ public class ShoppingController {
         this.service = service;
     }
 
-    /**
-     * API-SHOP-01 查询采购清单（用户 · I1 · UC-08）。
-     * 依赖 inventory/report 跨模块 DTO，待成员 B、D 补全后实现。
-     */
+    /** API-SHOP-01 查询采购清单。 */
     @GetMapping("/api/v1/shopping/items")
-    public ApiResponse<Object> listItems() {
-        throw new NotImplementedYetException("API-SHOP-01 查询采购清单");
+    public ApiResponse<ShoppingListResult> listItems(@RequestParam(defaultValue = "false") boolean includeStocked) {
+        return ApiResponse.ok(service.list(ActorContext.require(), includeStocked));
     }
 
     /** API-SHOP-02 手动添加清单项。 */
@@ -74,13 +74,10 @@ public class ShoppingController {
         return ApiResponse.ok(service.updateItem(ActorContext.require(), cmd));
     }
 
-    /**
-     * API-SHOP-06 一键转入冰箱（用户 · I1 · UC-08、UC-05）。
-     * 依赖 preentry 的 ShoppingBatchCommand / BatchView 字段，待成员 D 补全后实现。
-     */
+    /** API-SHOP-06 一键转入预录入批次。 */
     @PostMapping("/api/v1/shopping/transfer")
-    public ApiResponse<Object> transfer() {
-        throw new NotImplementedYetException("API-SHOP-06 一键转入冰箱");
+    public ApiResponse<Map<String, Long>> transfer(@Valid @RequestBody ShoppingTransferCommand cmd) {
+        return ApiResponse.ok(Map.of("batchId", service.transfer(ActorContext.require(), cmd).getBatchId()));
     }
 
     /** API-SHOP-07 删除清单项（置 REMOVED 并清理菜谱贡献）。 */

@@ -2,6 +2,8 @@ package cn.freshchef.shopping;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -21,7 +23,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
-/** API-SHOP-02、03、05、07、08、09 与 BatchConfirmed 同步事件监听测试。 */
+/** 采购清单 I1 接口与预录入确认联动测试。 */
 class ShoppingApiTest extends WebTestBase {
 
     @Autowired
@@ -45,6 +47,84 @@ class ShoppingApiTest extends WebTestBase {
         postJson("/api/v1/shopping/items", Map.of("ingredientName", "鸡蛋"), admin)
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value(22001));
+    }
+
+    @Test
+    void listUsesCurrentHouseholdRecipeContributionsAndMonthlyAdvice() throws Exception {
+        String name = uniqueName("shop_list");
+        String token = registerUser(name);
+        String title = uniqueName("番茄汤");
+        long recipeId = createPublishedRecipe(adminToken(Role.CONTENT_ADMIN), title, List.of(
+                Map.of("name", "番茄", "quantity", "2", "unit", "kg", "mainIngredient", true)));
+        postJson("/api/v1/shopping/items/from-recipes", Map.of("recipes", List.of(Map.of("recipeId", recipeId))), token)
+                .andExpect(status().isOk());
+        postJson("/api/v1/shopping/items", Map.of("ingredientName", "未收录食材"), token).andExpect(status().isOk());
+        String month = java.time.YearMonth.now(clock).toString();
+        jdbc.update("INSERT INTO reduce_advice (user_id, applicable_month, category, factor, status) "
+                + "SELECT user_id, ?, 'VEGETABLE', 0.80, 'APPLIED' FROM user_account WHERE username = ?", month, name);
+        mvc.perform(get("/api/v1/shopping/items").header("Authorization", bearer(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.householdSize").value(2))
+                .andExpect(jsonPath("$.data.adviceMonth").value(month))
+                .andExpect(jsonPath("$.data.items[0].recipes[0].title").value(title))
+                .andExpect(jsonPath("$.data.items[0].recipes[0].contributionQuantity").value("2.00"))
+                .andExpect(jsonPath("$.data.items[0].estimatedDays").value(10))
+                .andExpect(jsonPath("$.data.items[0].shelfDays").value(7))
+                .andExpect(jsonPath("$.data.items[0].overstock").value(true))
+                .andExpect(jsonPath("$.data.items[0].advice.defaultChecked").value(true))
+                .andExpect(jsonPath("$.data.items[1].shelfHint").value("缺少保质期参考"))
+                .andExpect(jsonPath("$.data.items[1].overstock").value(false));
+        mvc.perform(patch("/api/v1/profile/household-size").header("Authorization", bearer(token))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"householdSize\":4}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/shopping/items").header("Authorization", bearer(token)))
+                .andExpect(jsonPath("$.data.items[0].estimatedDays").value(5))
+                .andExpect(jsonPath("$.data.items[0].overstock").value(false));
+    }
+
+    @Test
+    void transferLinksOneBatchAndStocksOnlyAfterConfirmation() throws Exception {
+        String token = registerUser(uniqueName("shop_batch"));
+        long id = data(postJson("/api/v1/shopping/items",
+                Map.of("ingredientName", "鸡蛋", "quantity", "6", "unit", "个"), token)).get("itemId").asLong();
+        String transfer = "/api/v1/shopping/transfer";
+        var request = Map.of("itemIds", List.of(id));
+        postJson(transfer, request, token).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value(41002));
+        postJson("/api/v1/shopping/items/sync-checked", Map.of("changes", List.of(
+                Map.of("itemId", id, "checked", true))), token).andExpect(status().isOk());
+        long batchId = data(postJson(transfer, request, token).andExpect(status().isOk())).get("batchId").asLong();
+        postJson(transfer, request, token).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value(41002));
+        mvc.perform(get("/api/v1/shopping/items").header("Authorization", bearer(token)))
+                .andExpect(jsonPath("$.data.items[0].buyStatus").value("BOUGHT"));
+        String batch = "/api/v1/preentry/batches/" + batchId;
+        mvc.perform(get(batch).header("Authorization", bearer(token)))
+                .andExpect(jsonPath("$.data.source").value("SHOPPING_LIST"))
+                .andExpect(jsonPath("$.data.items[0].rawName").value("鸡蛋"))
+                .andExpect(jsonPath("$.data.items[0].quantity").value("6.00"));
+        postJson(batch + "/confirm", Map.of(), token).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.foodCount").value(1));
+        mvc.perform(get("/api/v1/shopping/items").header("Authorization", bearer(token)))
+                .andExpect(jsonPath("$.data.items").isEmpty());
+        mvc.perform(get("/api/v1/shopping/items?includeStocked=true").header("Authorization", bearer(token)))
+                .andExpect(jsonPath("$.data.items[0].buyStatus").value("STOCKED"));
+    }
+
+    @Test
+    void listAndTransferValidateInputAndIsolateUsers() throws Exception {
+        String owner = registerUser(uniqueName("shop_owner"));
+        String other = registerUser(uniqueName("shop_other"));
+        long id = data(postJson("/api/v1/shopping/items", Map.of("ingredientName", "牛奶"), owner)).get("itemId").asLong();
+        String items = "/api/v1/shopping/items";
+        String transfer = "/api/v1/shopping/transfer";
+        mvc.perform(get(items)).andExpect(status().isUnauthorized());
+        mvc.perform(get(items).header("Authorization", bearer(other))).andExpect(jsonPath("$.data.items").isEmpty());
+        mvc.perform(get(items).param("includeStocked", "invalid").header("Authorization", bearer(owner)))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value(10001));
+        postJson(transfer, Map.of("itemIds", List.of(id)), null).andExpect(status().isUnauthorized());
+        postJson(transfer, Map.of("itemIds", List.of()), owner).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(10001));
+        postJson(transfer, Map.of("itemIds", List.of(id)), other).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(10002));
     }
 
     // ---------- API-SHOP-02、05、07 手动添加/单位换算合并/修改/删除/越权 ----------
