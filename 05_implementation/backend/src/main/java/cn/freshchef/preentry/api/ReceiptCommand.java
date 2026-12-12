@@ -1,14 +1,22 @@
 package cn.freshchef.preentry.api;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
-/**
- * 输入命令。
- *
- * <p>TODO（preentry 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
- */
+/** 小票识别建批命令（API-PRE-02，Iteration 2）：与 AI 配菜共用每日额度。 */
 @Getter
 @Setter
 public class ReceiptCommand {
+
+    /** 幂等键。 */
+    @NotBlank
+    @Size(max = 64)
+    private String requestId;
+
+    /** API-FILE-01 返回的对象键，用途为 RECEIPT。 */
+    @NotBlank
+    @Size(max = 255)
+    private String imageKey;
 }

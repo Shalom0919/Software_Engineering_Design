@@ -1,0 +1,25 @@
+{
+  "name": "模拟生鲜订单明细 002（含优惠行，用于验证第一层过滤）",
+  "request": {
+    "method": "GET",
+    "urlPath": "/mock/v1/bills/BILL-2026-002"
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": {
+      "billRef": "BILL-2026-002",
+      "channel": "GROCERY_ORDER",
+      "merchant": "模拟社区团购",
+      "paidAt": "2026-12-09T09:15:00+08:00",
+      "purchaseDate": "2026-12-09",
+      "totalAmount": "20.00",
+      "itemCount": 3,
+      "items": [
+        { "rawName": "牛奶", "quantity": "1000", "unit": "ml", "amount": "8.00" },
+        { "rawName": "鸡蛋", "quantity": "10", "unit": "个", "amount": "12.00" },
+        { "rawName": "优惠", "quantity": "1", "unit": "个", "amount": "-2.00" }
+      ]
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "微信订阅消息成功",
+  "priority": 5,
+  "request": {
+    "method": "POST",
+    "urlPath": "/cgi-bin/message/subscribe/send"
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": {
+      "errcode": 0,
+      "errmsg": "ok",
+      "msgid": 1001
+    }
+  }
+}

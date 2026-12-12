@@ -1,14 +1,22 @@
 package cn.freshchef.integration.api;
 
+import cn.freshchef.common.domain.PreEntrySource;
 import lombok.Getter;
 import lombok.Setter;
 
 /**
- * 查询条件。
- *
- * <p>TODO（integration 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
+ * 条码与账单查询条件（对应概要设计 5.2）。
+ * BARCODE 用 barcode；PAY_BILL / GROCERY_ORDER 列表用 payerRef、days，明细用 billRef。
  */
 @Getter
 @Setter
 public class BillQuery {
+
+    private PreEntrySource source;
+    private String barcode;
+    private String billRef;
+    /** 模拟付款人标识，由 preentry 按用户编号生成。 */
+    private String payerRef;
+    /** 回看天数 1--30。 */
+    private Integer days;
 }

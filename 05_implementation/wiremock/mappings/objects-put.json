@@ -1,0 +1,10 @@
+{
+  "name": "对象存储上传（Mock）",
+  "request": {
+    "method": "PUT",
+    "urlPathPattern": "/mock/v1/objects/.*"
+  },
+  "response": {
+    "status": 200
+  }
+}

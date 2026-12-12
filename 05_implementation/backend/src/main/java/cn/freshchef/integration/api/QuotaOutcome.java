@@ -1,14 +1,7 @@
 package cn.freshchef.integration.api;
 
-import lombok.Getter;
-import lombok.Setter;
-
-/**
- * 输出/内部对象。
- *
- * <p>TODO（integration 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
- */
-@Getter
-@Setter
-public class QuotaOutcome {
+/** 额度结算结果：成功不退，失败退还 1 次（详细设计 6.6）。 */
+public enum QuotaOutcome {
+    SUCCESS,
+    FAILED
 }

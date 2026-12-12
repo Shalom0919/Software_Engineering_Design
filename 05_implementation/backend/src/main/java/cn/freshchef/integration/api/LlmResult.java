@@ -4,11 +4,13 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * 输出/内部对象。
- *
- * <p>TODO（integration 负责人）：字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
+ * 大模型结果：content 为模型返回的 JSON 文本，由调用方按概要设计 5.3 的字段结构校验；
+ * 结构非法时 success 为 false，调用方退还额度并降级。
  */
 @Getter
 @Setter
 public class LlmResult {
+
+    private boolean success;
+    private String content;
 }

@@ -1,0 +1,15 @@
+{
+  "name": "微信 access_token",
+  "request": {
+    "method": "GET",
+    "urlPath": "/cgi-bin/token"
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": {
+      "access_token": "mock-access-token",
+      "expires_in": 7200
+    }
+  }
+}

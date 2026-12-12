@@ -1,0 +1,22 @@
+{
+  "name": "模拟条码：番茄",
+  "request": {
+    "method": "GET",
+    "urlPath": "/mock/v1/barcodes/6901234567891"
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": {
+      "ean13": "6901234567891",
+      "name": "番茄",
+      "brand": "模拟农场",
+      "itemType": "FOOD",
+      "categoryHint": "VEGETABLE",
+      "unit": "g",
+      "netContent": "500",
+      "refPrice": "3.50",
+      "shelfLifeDays": 7
+    }
+  }
+}

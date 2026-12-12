@@ -1,0 +1,24 @@
+{
+  "name": "微信订阅消息被拒收（touser=mock-reject-openid）",
+  "priority": 1,
+  "request": {
+    "method": "POST",
+    "urlPath": "/cgi-bin/message/subscribe/send",
+    "bodyPatterns": [
+      {
+        "matchesJsonPath": {
+          "expression": "$.touser",
+          "equalTo": "mock-reject-openid"
+        }
+      }
+    ]
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": {
+      "errcode": 43101,
+      "errmsg": "user refuse to accept the msg"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "微信订阅消息超时（touser=mock-timeout-openid，延迟 4 秒）",
+  "priority": 2,
+  "request": {
+    "method": "POST",
+    "urlPath": "/cgi-bin/message/subscribe/send",
+    "bodyPatterns": [
+      {
+        "matchesJsonPath": {
+          "expression": "$.touser",
+          "equalTo": "mock-timeout-openid"
+        }
+      }
+    ]
+  },
+  "response": {
+    "status": 200,
+    "fixedDelayMilliseconds": 4000,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": {
+      "errcode": 0,
+      "errmsg": "delayed"
+    }
+  }
+}

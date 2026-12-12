@@ -16,6 +16,7 @@ import cn.freshchef.ledger.api.LedgerService;
 import cn.freshchef.ledger.domain.ExpenseRecord;
 import cn.freshchef.ledger.infrastructure.ExpenseRecordMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -103,6 +104,24 @@ public class LedgerServiceImpl implements LedgerService {
         }
         record(new ExpenseCommand(cmd.userId(), cmd.foodId(), cmd.preEntryItemId(),
                 ItemType.FOOD, cmd.category(), amount, cmd.purchaseDate()));
+    }
+
+    @Override
+    public List<Long> activeUsers(YearMonth month, Long cursor, int size) {
+        if (month == null) {
+            throw new BizException(ErrorCode.PARAM_INVALID, "月份不能为空");
+        }
+        int limit = Math.min(Math.max(size, 1), 500);
+        QueryWrapper<ExpenseRecord> wrapper = new QueryWrapper<ExpenseRecord>()
+                .select("DISTINCT user_id")
+                .ge("purchase_date", month.atDay(1))
+                .le("purchase_date", month.atEndOfMonth())
+                .gt(cursor != null, "user_id", cursor)
+                .orderByAsc("user_id")
+                .last("LIMIT " + limit);
+        return mapper.selectObjs(wrapper).stream()
+                .map(value -> ((Number) value).longValue())
+                .toList();
     }
 
     @Override
