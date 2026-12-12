@@ -1,4 +1,4 @@
-### 鲜厨管家 · 成员 C 已实现的 21 个接口请求示例（VS Code REST Client / IntelliJ HTTP Client 均可直接运行）
+### 鲜厨管家 · 成员 C 的 23 个 I1 接口请求示例（VS Code REST Client / IntelliJ HTTP Client 均可直接运行）
 ### 管理员登录使用内容管理员种子账号 contentadmin / Admin2026（见 ../seed.sql）。
 @base = http://localhost:8080
 @userToken = 把 API-AUTH-01 或 03 返回的 token 粘到这里
@@ -132,7 +132,11 @@ Content-Type: application/json
 DELETE {{base}}/api/v1/admin/recipe/tips/1
 Authorization: Bearer {{contentAdminToken}}
 
-### ==================== shopping 独立接口（需 USER） ====================
+### ==================== shopping 采购清单（需 USER） ====================
+
+### API-SHOP-01 查询清单（设为 true 时也返回已入库项）
+GET {{base}}/api/v1/shopping/items?includeStocked=false
+Authorization: Bearer {{userToken}}
 
 ### API-SHOP-02 手动添加清单项（同名且单位可换算自动合并）
 POST {{base}}/api/v1/shopping/items
@@ -171,6 +175,13 @@ Authorization: Bearer {{userToken}}
 Content-Type: application/json
 
 {"changes": [{"itemId": 1, "checked": true}]}
+
+### API-SHOP-06 一键转入（将 1 换成已勾选的 itemId，用返回的 batchId 到预录入页确认）
+POST {{base}}/api/v1/shopping/transfer
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{"itemIds": [1]}
 
 ### API-SHOP-09 取消计划菜谱（按贡献量回减，归零不自动删除）
 DELETE {{base}}/api/v1/shopping/recipes/1
