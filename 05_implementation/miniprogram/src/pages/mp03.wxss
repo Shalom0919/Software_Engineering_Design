@@ -1,0 +1,37 @@
+.tabs {
+  display: flex;
+  gap: 12rpx;
+  margin-bottom: 24rpx;
+}
+.tabs .pill {
+  flex: 1;
+  text-align: center;
+}
+.warn-box {
+  background: #fff4d6;
+  color: #8a5600;
+  border-radius: 24rpx;
+  padding: 20rpx 24rpx;
+  margin: 20rpx 0;
+  font-size: 26rpx;
+}
+.ok-box {
+  background: #def7e8;
+  color: #00542b;
+  border-radius: 24rpx;
+  padding: 20rpx 24rpx;
+  margin: 20rpx 0;
+  font-size: 26rpx;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin: 14rpx 0;
+}
+.bill-card {
+  background: #f2f5f6;
+  border-radius: 28rpx;
+  padding: 22rpx 26rpx;
+  margin-bottom: 16rpx;
+}

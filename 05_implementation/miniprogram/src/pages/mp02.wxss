@@ -1,0 +1,164 @@
+.zone-grid {
+  display: flex;
+  gap: 16rpx;
+  margin: 24rpx 0;
+}
+.zone-card {
+  flex: 1;
+  background: #f2f5f6;
+  border-radius: 28rpx;
+  padding: 20rpx 16rpx;
+  text-align: center;
+  border: 2rpx solid transparent;
+}
+.zone-card.active {
+  background: #def7e8;
+  border-color: #006334;
+}
+.zone-num {
+  font-size: 40rpx;
+  font-weight: 700;
+}
+.banner-danger {
+  background: #fdecee;
+  color: #a61124;
+  border-radius: 28rpx;
+  padding: 22rpx 26rpx;
+  margin: 20rpx 0;
+}
+.banner-warn {
+  background: #fff4d6;
+  color: #8a5600;
+  border-radius: 24rpx;
+  padding: 18rpx 24rpx;
+  margin: 16rpx 0;
+  font-size: 26rpx;
+}
+.entry-grid {
+  display: flex;
+  gap: 14rpx;
+  margin: 20rpx 0;
+}
+.entry-btn {
+  flex: 1;
+  background: #f2f5f6;
+  border-radius: 24rpx;
+  padding: 20rpx 8rpx;
+  text-align: center;
+  font-size: 25rpx;
+  font-weight: 600;
+}
+.entry-btn.primary {
+  background: #101315;
+  color: #fff;
+}
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin: 18rpx 0;
+}
+.badge {
+  display: inline-block;
+  padding: 6rpx 16rpx;
+  border-radius: 32rpx;
+  font-size: 23rpx;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.badge-NORMAL {
+  background: #def7e8;
+  color: #00542b;
+}
+.badge-NEAR {
+  background: #fff3cc;
+  color: #8a5600;
+}
+.badge-URGENT {
+  background: #fdecee;
+  color: #ae1425;
+}
+.badge-OVERDUE {
+  background: #e5e8ea;
+  color: #464c50;
+}
+.food-card {
+  background: #f2f5f6;
+  border-radius: 28rpx;
+  padding: 22rpx 26rpx;
+  margin-bottom: 16rpx;
+}
+.food-card.overdue {
+  border-left: 8rpx solid #788288;
+}
+.food-card.urgent {
+  border-left: 8rpx solid #d41c31;
+}
+.food-name {
+  font-size: 32rpx;
+  font-weight: 700;
+}
+.battery {
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
+  vertical-align: middle;
+}
+.cell {
+  width: 24rpx;
+  height: 16rpx;
+  border-radius: 4rpx;
+  background: #d4dbde;
+}
+.cell.on {
+  background: #006334;
+}
+.cell.low {
+  background: #d41c31;
+}
+.mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(16, 19, 21, 0.45);
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+}
+.sheet {
+  width: 100%;
+  max-height: 82vh;
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 36rpx 36rpx 0 0;
+  padding: 32rpx 36rpx calc(36rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+.undo-bar {
+  position: fixed;
+  left: 32rpx;
+  right: 32rpx;
+  bottom: calc(24rpx + env(safe-area-inset-bottom));
+  background: #101315;
+  color: #fff;
+  border-radius: 28rpx;
+  padding: 22rpx 28rpx;
+  z-index: 15;
+}
+.undo-btn {
+  color: #7ef0b3;
+  font-weight: 700;
+  padding: 6rpx 12rpx;
+}
+.dot {
+  display: inline-block;
+  min-width: 34rpx;
+  padding: 0 10rpx;
+  height: 34rpx;
+  line-height: 34rpx;
+  border-radius: 17rpx;
+  background: #d41c31;
+  color: #fff;
+  font-size: 22rpx;
+  text-align: center;
+  margin-left: 8rpx;
+}

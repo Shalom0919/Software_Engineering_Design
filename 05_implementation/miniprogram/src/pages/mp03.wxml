@@ -1,0 +1,111 @@
+<view class="screen" style="padding-bottom:calc(190rpx + env(safe-area-inset-bottom))">
+  <view class="tabs">
+    <button class="pill {{mode==='manual'?'active':''}}" data-mode="manual" bindtap="switchMode">手动入库</button>
+    <button class="pill {{mode==='barcode'?'active':''}}" data-mode="barcode" bindtap="switchMode">扫码建批</button>
+    <button class="pill {{mode==='bill'?'active':''}}" data-mode="bill" bindtap="switchMode">同步账单</button>
+  </view>
+
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+
+  <!-- 模式 1：手动入库 -->
+  <block wx:if="{{mode==='manual'}}">
+    <view class="card">
+      <view class="row">
+        食材名称
+        <input class="grow" style="text-align:right" value="{{name}}" placeholder="如 番茄、纯牛奶（1-20字）" bindinput="onName" bindblur="triggerEstimate"/>
+      </view>
+      <picker range="{{categoryLabels}}" value="{{categoryIndex}}" bindchange="onCategory">
+        <view class="row">食材品类<text>{{categoryLabels[categoryIndex]}} ›</text></view>
+      </picker>
+      <view class="row">
+        数量
+        <input class="grow" style="text-align:right" type="digit" value="{{quantity}}" placeholder="大于 0" bindinput="onQuantity" bindblur="triggerEstimate"/>
+      </view>
+      <picker range="{{units}}" value="{{unitIndex}}" bindchange="onUnit">
+        <view class="row">计量单位<text>{{units[unitIndex]}} ›</text></view>
+      </picker>
+      <view class="row">
+        购买金额（选填）
+        <input class="grow" style="text-align:right" type="digit" value="{{price}}" placeholder="元，用于食品账统计" bindinput="onPrice"/>
+      </view>
+    </view>
+
+    <view class="section">存放分区</view>
+    <view class="chips">
+      <button wx:for="{{zones}}" wx:key="key" class="pill {{storageZone===item.key?'active':''}}" data-zone="{{item.key}}" bindtap="onZone">{{item.label}}</button>
+    </view>
+
+    <view class="card field">
+      <picker mode="date" value="{{purchaseDate}}" end="{{today}}" bindchange="onPurchaseDate">
+        <view class="row">购买日期<text>{{purchaseDate}} ›</text></view>
+      </picker>
+      <picker mode="date" value="{{expireDate || today}}" bindchange="onExpireDate">
+        <view class="row">
+          过期日期
+          <text style="color:{{needManualExpire?'#ae1425':'#101315'}}">{{expireDate || '请手动选择'}} ›</text>
+        </view>
+      </picker>
+    </view>
+
+    <view wx:if="{{estimate}}" class="{{estimate.overstock || needManualExpire ? 'warn-box' : 'ok-box'}}">
+      <view style="font-weight:600">{{estimate.overstock ? '防过期提醒' : '耗速与保质期预估'}}</view>
+      <view style="margin-top:6rpx">{{estimate.hint}}</view>
+    </view>
+
+    <view class="fixed">
+      <van-button block round size="large" color="#101315" loading="{{busy}}" bind:click="submitManual">确认入库</van-button>
+    </view>
+  </block>
+
+  <!-- 模式 2：扫码建批 -->
+  <block wx:elif="{{mode==='barcode'}}">
+    <view class="note" style="margin-top:0">扫码结果强制进入预录入批次复核，确认后才会写入冰箱库存与账本。</view>
+    <view class="card" style="padding:28rpx">
+      <view class="field">
+        <van-button block round size="large" color="#101315" loading="{{busy}}" bind:click="scanBarcode">调起相机扫码</van-button>
+      </view>
+      <view class="section" style="margin-top:24rpx">或手动输入 13 位 EAN 条码</view>
+      <view class="flex">
+        <input class="grow" type="number" maxlength="13" value="{{barcode}}" placeholder="如 6901234567890" bindinput="onBarcode"/>
+        <button class="pill active" disabled="{{busy}}" bindtap="importBarcode">查询建批</button>
+      </view>
+      <view class="hint" style="margin-top:16rpx">联调示例条码（WireMock）：</view>
+      <view class="chips">
+        <button wx:for="{{sampleBarcodes}}" wx:key="*this" class="pill" data-code="{{item}}" bindtap="pickSampleBarcode">{{item}}</button>
+      </view>
+    </view>
+
+    <view wx:if="{{barcodeFallback}}" class="warn-box flex">
+      <text class="grow">条码 {{barcode}} 未命中或服务超时，可直接改为手动入库。</text>
+      <button class="pill active" bindtap="fallbackToManual">去手动入库</button>
+    </view>
+  </block>
+
+  <!-- 模式 3：同步账单建批 -->
+  <block wx:else>
+    <view class="chips" style="margin-top:0">
+      <button class="pill {{billChannel==='PAY_BILL'?'active':''}}" data-channel="PAY_BILL" bindtap="switchBillChannel">支付账单</button>
+      <button class="pill {{billChannel==='GROCERY_ORDER'?'active':''}}" data-channel="GROCERY_ORDER" bindtap="switchBillChannel">生鲜订单</button>
+      <button class="pill" bindtap="loadBills">刷新</button>
+    </view>
+    <view class="retry" wx:if="{{loadingBills}}">正在拉取近 7 日可同步账单...</view>
+    <view class="retry" wx:elif="{{bills.length === 0}}">暂无可同步账单，可改用手动入库</view>
+    <view wx:for="{{bills}}" wx:key="billRef" class="bill-card">
+      <view class="flex">
+        <view class="grow">
+          <view style="font-weight:700">{{item.merchant}}</view>
+          <view class="hint">{{item.billRef}} · {{item.itemCount}} 项 · ¥{{item.totalAmount}}</view>
+        </view>
+        <button class="pill {{item.imported?'':'active'}}" disabled="{{busy}}" data-ref="{{item.billRef}}" bindtap="importBill">{{item.imported ? '查看批次' : '导入复核'}}</button>
+      </view>
+    </view>
+  </block>
+
+  <view wx:if="{{createdBatch}}" class="ok-box">
+    <view style="font-weight:700">预录入批次 #{{createdBatch.batchId}}（{{createdBatch.items.length}} 项）</view>
+    <view wx:for="{{createdBatch.items}}" wx:key="preId" style="margin-top:6rpx">
+      · {{item.rawName}}（{{item.quantity}}{{item.unit}} / {{item.itemType === 'FOOD' ? '食材' : '日用品'}}）
+    </view>
+    <view wx:if="{{handoffNote}}" style="margin-top:10rpx">{{handoffNote}}</view>
+  </view>
+</view>

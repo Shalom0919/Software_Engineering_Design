@@ -1,1 +1,186 @@
-<include src="pending.wxml"/>
+<view class="screen" style="padding-bottom:calc(160rpx + env(safe-area-inset-bottom))">
+  <view wx:if="{{error}}" class="error">{{error}} <button class="link" bindtap="loadAll">重试</button></view>
+
+  <view class="flex" wx:if="{{profile && overview}}">
+    <view class="grow">
+      <view class="title">我的冰箱</view>
+      <view class="hint">在库 {{overview.totalCount}} 项 · 每日 {{profile.reminderTime}} 提醒</view>
+    </view>
+    <button class="pill" bindtap="openNotices">通知<text wx:if="{{unreadCount > 0}}" class="dot">{{unreadCount}}</text></button>
+  </view>
+
+  <view class="card field" wx:if="{{profile}}">
+    <view class="row">
+      <view>居家用餐人数<view class="hint">影响耗速估算与配菜份量</view></view>
+      <van-stepper value="{{profile.householdSize}}" min="1" max="10" button-size="36" disable-input async-change disabled="{{busy}}" bind:change="changePeople"/>
+    </view>
+  </view>
+
+  <view class="zone-grid" wx:if="{{overview}}">
+    <view class="zone-card {{filter==='FRIDGE'?'active':''}}" data-filter="FRIDGE" bindtap="setFilter">
+      <view class="zone-num">{{overview.fridgeCount}}</view>
+      <view class="hint">冷藏</view>
+    </view>
+    <view class="zone-card {{filter==='FREEZER'?'active':''}}" data-filter="FREEZER" bindtap="setFilter">
+      <view class="zone-num">{{overview.freezerCount}}</view>
+      <view class="hint">冷冻</view>
+    </view>
+    <view class="zone-card {{filter==='AMBIENT'?'active':''}}" data-filter="AMBIENT" bindtap="setFilter">
+      <view class="zone-num">{{overview.ambientCount}}</view>
+      <view class="hint">常温</view>
+    </view>
+  </view>
+
+  <view class="banner-danger flex" wx:if="{{summary && (summary.urgentCount > 0 || summary.overdueCount > 0 || summary.unreadExpiryNotice)}}">
+    <view class="grow" bindtap="openNotices">
+      <view style="font-weight:700">临期预警：红灯 {{summary.urgentCount}} 项 · 超期 {{summary.overdueCount}} 项</view>
+      <view style="font-size:24rpx;margin-top:4rpx">{{summary.unreadExpiryNotice ? '有今日未读临期提醒，点击查看' : '建议优先食用临期食材并及时清理超期项'}}</view>
+    </view>
+    <button class="pill" style="background:#fff;color:#a61124" bindtap="goMatch">去配菜</button>
+  </view>
+
+  <view class="entry-grid">
+    <button class="entry-btn primary" data-mode="manual" bindtap="goAdd">手动入库</button>
+    <button class="entry-btn" data-mode="barcode" bindtap="goAdd">扫码入库</button>
+    <button class="entry-btn" data-mode="bill" bindtap="goAdd">同步账单</button>
+    <button class="entry-btn" bindtap="tipReceipt">拍小票</button>
+  </view>
+
+  <view class="flex field">
+    <input class="grow" value="{{keyword}}" placeholder="搜索食材名称" bindinput="onSearchInput" bindconfirm="doSearch"/>
+    <button wx:if="{{keyword}}" class="pill" bindtap="clearSearch">清空</button>
+    <button class="pill active" bindtap="doSearch">搜索</button>
+  </view>
+
+  <view class="filter-row">
+    <button wx:for="{{filters}}" wx:key="key" class="pill {{filter===item.key?'active':''}}" data-filter="{{item.key}}" bindtap="setFilter">{{item.label}}</button>
+  </view>
+
+  <view class="banner-warn flex" wx:if="{{overview && overview.staleSeasoningCount > 0}}" data-filter="SEASONING" bindtap="setFilter">
+    <text class="grow">有 {{overview.staleSeasoningCount}} 项常备调料超 14 天未核对，点击核查</text>
+    <text style="font-weight:600">查看 ›</text>
+  </view>
+
+  <block wx:if="{{overdueList.length > 0}}">
+    <view class="section">待清理 · 已超期（{{overdueList.length}}）</view>
+    <view wx:for="{{overdueList}}" wx:key="foodId" class="food-card overdue" data-id="{{item.foodId}}" bindtap="openItem">
+      <view class="flex">
+        <view class="food-name grow">{{item.name}}</view>
+        <view class="badge badge-OVERDUE">{{item.statusText}}</view>
+      </view>
+      <view class="flex hint" style="margin-top:8rpx">
+        <text>{{item.zoneLabel}} · {{item.categoryLabel}} · {{item.qtyText}}</text>
+        <text>到期 {{item.expireDate}}</text>
+      </view>
+    </view>
+  </block>
+
+  <view class="section" wx:if="{{activeList.length > 0}}">{{filter==='OVERDUE'?'已超期食材':'在库食材'}}（{{activeList.length}}）</view>
+  <view wx:for="{{activeList}}" wx:key="foodId" class="food-card {{item.status==='URGENT'?'urgent':(item.status==='OVERDUE'?'overdue':'')}}" data-id="{{item.foodId}}" bindtap="openItem">
+    <view class="flex">
+      <view class="food-name grow">{{item.name}}</view>
+      <view class="badge badge-{{item.status}}">{{item.statusText}}</view>
+    </view>
+    <view class="flex hint" style="margin-top:8rpx">
+      <view wx:if="{{item.isSeasoning}}">
+        {{item.zoneLabel}} · 调料 ·
+        <view class="battery">
+          <view class="cell {{item.batteryBars>=1?(item.batteryBars===1?'low':'on'):''}}"/>
+          <view class="cell {{item.batteryBars>=2?'on':''}}"/>
+          <view class="cell {{item.batteryBars>=3?'on':''}}"/>
+        </view>
+        {{item.batteryLabel}}
+      </view>
+      <text wx:else>{{item.zoneLabel}} · {{item.categoryLabel}} · {{item.qtyText}}</text>
+      <text>到期 {{item.expireDate}}</text>
+    </view>
+  </view>
+
+  <view class="retry" wx:if="{{!error && overview && totalLoaded === 0}}">
+    <view class="hint" style="margin-bottom:24rpx">当前筛选下暂无在库食材</view>
+    <button class="pill active" data-mode="manual" bindtap="goAdd">去手动入库</button>
+  </view>
+</view>
+
+<view class="undo-bar flex" wx:if="{{undo}}">
+  <text class="grow">{{undo.label}}</text>
+  <button class="undo-btn" disabled="{{busy}}" bindtap="revokeUndo">撤销</button>
+  <button class="hint" style="color:#b8c1c6" bindtap="dismissUndo">关闭</button>
+</view>
+
+<view class="mask" wx:if="{{selected}}" bindtap="closeSheet">
+  <view class="sheet" catchtap="noop">
+    <view class="flex">
+      <view class="grow">
+        <view class="title" style="font-size:38rpx">{{selected.name}}</view>
+        <view class="hint">{{selected.zoneLabel}} · {{selected.categoryLabel}} · 剩余 {{selected.qtyText}} · 到期 {{selected.expireDate}}</view>
+      </view>
+      <button class="pill" bindtap="toggleEdit">{{editing ? '返回操作' : '修改'}}</button>
+    </view>
+
+    <view class="error" wx:if="{{sheetError}}">{{sheetError}}</view>
+
+    <block wx:if="{{editing}}">
+      <view class="field"><view class="hint">食材名称</view><input value="{{editName}}" bindinput="onEditName"/></view>
+      <view class="field">
+        <view class="hint">存放分区</view>
+        <view class="filter-row">
+          <button wx:for="{{zoneOptions}}" wx:key="key" class="pill {{editZone===item.key?'active':''}}" data-zone="{{item.key}}" bindtap="onEditZone">{{item.label}}</button>
+        </view>
+      </view>
+      <picker mode="date" value="{{editExpireDate}}" bindchange="onEditExpire">
+        <view class="card field"><view class="row">过期日期<text>{{editExpireDate}} ›</text></view></view>
+      </picker>
+      <view class="field"><view class="hint">购买金额（元）</view><input type="digit" value="{{editPrice}}" bindinput="onEditPrice"/></view>
+      <van-button block round size="large" color="#101315" loading="{{busy}}" bind:click="saveEdit">保存修改</van-button>
+    </block>
+
+    <block wx:elif="{{selected.isSeasoning}}">
+      <view class="section">更新调料余量档位</view>
+      <view class="filter-row">
+        <button wx:for="{{levels}}" wx:key="key" class="pill" data-level="{{item.key}}" disabled="{{busy}}" bindtap="updateLevel">{{item.label}}</button>
+      </view>
+      <view class="flex field">
+        <button class="pill active grow center" disabled="{{busy}}" bindtap="addSeasoningToShopping">加入采购清单</button>
+        <button class="pill grow center" style="color:#ae1425" disabled="{{busy}}" bindtap="discardAll">过期丢弃</button>
+      </view>
+    </block>
+
+    <block wx:else>
+      <view class="section">消耗扣减</view>
+      <view class="filter-row" wx:if="{{consumeUnits.length > 1}}">
+        <button wx:for="{{consumeUnits}}" wx:key="*this" class="pill {{consumeUnit===item?'active':''}}" data-unit="{{item}}" bindtap="pickConsumeUnit">{{item}}</button>
+      </view>
+      <view class="filter-row" wx:if="{{presets.length > 0}}">
+        <button wx:for="{{presets}}" wx:key="label" class="pill" data-val="{{item.value}}" bindtap="pickPreset">{{item.label}}</button>
+      </view>
+      <view class="flex field">
+        <input class="grow" type="digit" value="{{consumeQty}}" placeholder="输入消耗量（{{consumeUnit}}）" bindinput="onConsumeQty"/>
+        <button class="pill active" disabled="{{busy}}" bindtap="consumePart">确认消耗</button>
+      </view>
+      <view class="flex field">
+        <button class="pill grow center" disabled="{{busy}}" bindtap="consumeAll">全部用完</button>
+        <button class="pill grow center" style="color:#ae1425" disabled="{{busy}}" bindtap="discardAll">过期丢弃</button>
+        <button class="pill grow center" bindtap="goMatch">去配菜</button>
+      </view>
+    </block>
+  </view>
+</view>
+
+<view class="mask" wx:if="{{showNotices}}" bindtap="closeNotices">
+  <view class="sheet" catchtap="noop">
+    <view class="flex">
+      <view class="title" style="font-size:36rpx">站内通知（未读 {{unreadCount}}）</view>
+      <button class="pill" bindtap="closeNotices">关闭</button>
+    </view>
+    <view class="retry" wx:if="{{notices.length === 0}}">暂无通知</view>
+    <view wx:for="{{notices}}" wx:key="id" class="food-card field">
+      <view class="flex">
+        <view class="grow" style="font-weight:700">{{item.title}}</view>
+        <button wx:if="{{!item.read}}" class="pill active" data-id="{{item.id}}" bindtap="markNoticeRead">标为已读</button>
+        <text wx:else class="hint">已读</text>
+      </view>
+      <view class="hint" style="margin-top:8rpx">{{item.content}}</view>
+    </view>
+  </view>
+</view>
