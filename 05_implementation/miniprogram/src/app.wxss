@@ -1,0 +1,133 @@
+page {
+  color: #101315;
+  font-size: 30rpx;
+  line-height: 1.55;
+  --button-large-height: 100rpx;
+  --stepper-background-color: #fff;
+}
+.screen {
+  padding: 28rpx 40rpx calc(48rpx + env(safe-area-inset-bottom));
+}
+.title {
+  font-weight: 700;
+  font-size: 44rpx;
+  overflow-wrap: anywhere;
+}
+.section {
+  font-weight: 600;
+  color: #51565b;
+  margin: 36rpx 0 16rpx;
+  font-size: 28rpx;
+}
+.card {
+  background: #f2f5f6;
+  border-radius: 36rpx;
+  padding: 4rpx 28rpx;
+}
+.row,
+.flex {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+.row {
+  min-height: 106rpx;
+  padding: 16rpx 0;
+  box-sizing: border-box;
+}
+.row + .row {
+  border-top: 1px solid #dde2e4;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.hint,
+.error,
+.note {
+  font-size: 25rpx;
+  color: #545c61;
+}
+.error {
+  color: #ae1425;
+  margin: 10rpx 0;
+}
+.note {
+  background: #def7e8;
+  color: #00542b;
+  border-radius: 28rpx;
+  padding: 24rpx;
+  margin: 32rpx 0;
+}
+button {
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  line-height: inherit;
+  color: inherit;
+}
+button::after {
+  border: 0;
+}
+.pill {
+  background: #f2f5f6;
+  padding: 16rpx 24rpx;
+  font-size: 26rpx;
+  font-weight: 600;
+  border-radius: 48rpx;
+}
+.card .pill {
+  background: white;
+}
+button.active,
+.card .active {
+  background: #101315;
+  color: white;
+}
+input {
+  height: 88rpx;
+  box-sizing: border-box;
+  padding: 0 22rpx;
+  border-radius: 20rpx;
+  background: white;
+  border: 1px solid #bac3c6;
+}
+.field {
+  margin: 20rpx 0;
+}
+.center {
+  text-align: center;
+}
+.link {
+  color: #005730;
+  font-weight: 600;
+  padding: 22rpx 0;
+  font-size: 28rpx;
+}
+.retry {
+  margin: 100rpx 40rpx;
+  text-align: center;
+}
+.fixed {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 24rpx 40rpx calc(24rpx + env(safe-area-inset-bottom));
+  background: white;
+  border-top: 1px solid #e3e7e8;
+}
+.avatar {
+  display: block;
+  width: 110rpx;
+  height: 110rpx;
+  line-height: 110rpx;
+  border-radius: 50%;
+  background: #101315;
+  text-align: center;
+  color: white;
+  font-size: 44rpx;
+  font-weight: bold;
+}

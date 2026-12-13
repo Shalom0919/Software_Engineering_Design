@@ -232,6 +232,17 @@ class AuthApiTest extends WebTestBase {
     }
 
     @Test
+    void firstWechatLoginCanSubscribeWithoutRebinding() throws Exception {
+        wechatReturns(uniqueName("openid"));
+        String token = data(postJson("/api/v1/auth/wechat-login", Map.of("jsCode", "first"), null))
+                .get("token").asText();
+        postJson("/api/v1/notify/subscriptions",
+                Map.of("templateId", "EXPIRY_REMINDER", "requestId", "first-grant", "accepted", true), token)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.remainingCount").value(1));
+    }
+
+    @Test
     void wechatOutageReturns90001() throws Exception {
         when(wechatGateway.exchangeCode(anyString())).thenThrow(new BizException(ErrorCode.WECHAT_UNAVAILABLE));
         postJson("/api/v1/auth/wechat-login", Map.of("jsCode", "code"), null)

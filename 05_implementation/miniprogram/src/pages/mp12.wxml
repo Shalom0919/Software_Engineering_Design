@@ -1,0 +1,24 @@
+<view class="screen" style="padding-bottom:calc(190rpx + env(safe-area-inset-bottom))">
+  <view wx:if="{{!ready}}" class="retry">{{error || '正在加载'}}<button wx:if="{{error}}" bindtap="onLoad">重试</button></view>
+  <block wx:else>
+    <view class="section" style="margin-top:0">基础资料</view>
+    <view class="card">
+      <view class="row"><text class="hint">头像仅保存在本机</text><button class="pill flex" open-type="chooseAvatar" bindchooseavatar="avatar"><image wx:if="{{avatar}}" src="{{avatar}}" class="avatar"/>选择头像</button></view>
+      <view class="row">用户昵称<input class="grow" style="text-align:right" value="{{nickname}}" bindinput="nick" placeholder="2 至 12 字" focus="{{!!nickError}}"/></view>
+      <view class="error" wx:if="{{nickError}}">{{nickError}}</view>
+      <view class="row">当前居家人数<van-stepper value="{{householdSize}}" min="1" max="10" button-size="36" disable-input bind:change="people"/></view>
+      <picker mode="time" value="{{reminderTime}}" bindchange="time"><view class="row">每日提醒时间<text>{{reminderTime}}　◷</text></view></picker>
+    </view>
+    <view class="section flex">忌口与过敏原<text class="hint">已选 {{allergies.length}} 项</text></view>
+    <view class="card" style="padding:28rpx">
+      <view class="hint">菜谱匹配会排除选中的食材。再次点击可取消。</view>
+      <view class="flex field" style="flex-wrap:wrap;justify-content:flex-start">
+        <button wx:for="{{tags}}" wx:key="name" class="pill {{item.active?'active':''}}" data-tag="{{item.name}}" bindtap="toggle">{{item.name}}</button>
+      </view>
+      <view class="flex"><input class="grow" value="{{custom}}" placeholder="自定义忌口（1 至 10 字）" bindinput="edit" focus="{{!!customError}}"/><button class="pill" bindtap="toggle">添加</button></view>
+      <view class="error" wx:if="{{customError}}">{{customError}}</view>
+    </view>
+    <view class="note">修改人数后，入库和采购清单会按新人数重新估算消耗天数。</view>
+    <view class="fixed"><view class="error">{{error}}</view><van-button block round size="large" color="#101315" loading="{{busy}}" bind:click="save">保存偏好设置</van-button></view>
+  </block>
+</view>

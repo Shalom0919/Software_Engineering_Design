@@ -1,0 +1,60 @@
+.login,
+.body {
+  display: flex;
+  flex-direction: column;
+}
+.login {
+  min-height: 100vh;
+}
+.hero {
+  position: relative;
+  height: 34vh;
+  min-height: 350rpx;
+}
+.hero image {
+  width: 100%;
+  height: 100%;
+}
+.hero::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(transparent 58%, white);
+}
+.body {
+  flex: 1;
+  padding: 0 44rpx calc(44rpx + env(safe-area-inset-bottom));
+  margin-top: -30rpx;
+  position: relative;
+}
+.brand image {
+  width: 88rpx;
+  height: 88rpx;
+}
+.brand .title {
+  font-size: 52rpx;
+  line-height: 1.2;
+}
+.tabs {
+  background: #f2f5f6;
+  padding: 6rpx;
+  border-radius: 24rpx;
+  margin: 34rpx 0 28rpx;
+}
+.tabs button {
+  flex: 1;
+  line-height: 78rpx;
+  color: #535961;
+  font-size: 27rpx;
+}
+.tabs .on {
+  color: #101315;
+  background: white;
+  box-shadow: 0 1px 3px #10131520;
+  border-radius: 20rpx;
+  font-weight: 600;
+}
+.bottom {
+  margin-top: auto;
+  padding-top: 28rpx;
+}

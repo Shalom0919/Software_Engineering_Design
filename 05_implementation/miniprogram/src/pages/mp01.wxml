@@ -1,0 +1,37 @@
+<view class="login">
+  <view class="hero"><image src="/assets/login_hero.jpg" mode="aspectFill"/></view>
+  <view class="body">
+    <view class="flex brand"><image src="/assets/logo.svg"/><view class="grow"><view class="title">鲜厨管家</view><view class="hint">冰箱管理 · 临期提醒 · 买菜规划</view></view></view>
+    <block wx:if="{{!step}}">
+      <view class="flex tabs">
+        <button class="{{mode==='wechat'?'on':''}}" data-mode="wechat" bindtap="changeMode">微信登录</button>
+        <button class="{{mode!=='wechat'?'on':''}}" data-mode="login" bindtap="changeMode">账号密码</button>
+      </view>
+      <block wx:if="{{mode!=='wechat'}}">
+        <input class="field" placeholder="用户名（4 至 16 位）" value="{{username}}" focus="{{focus==='username'}}" data-key="username" bindinput="edit"/>
+        <input class="field" placeholder="密码（8 至 20 位）" password value="{{password}}" focus="{{focus==='password'}}" data-key="password" bindinput="edit" bindconfirm="submit"/>
+        <input wx:if="{{mode==='register'}}" class="field" placeholder="昵称（选填，默认使用用户名）" value="{{nickname}}" focus="{{focus==='nickname'}}" data-key="nickname" bindinput="edit"/>
+      </block>
+      <view class="error" wx:if="{{error}}">{{error}}</view>
+      <van-button wx:if="{{mode==='wechat'}}" block round size="large" color="#007229" icon="wechat" loading="{{busy}}" bind:click="submit">微信一键登录</van-button>
+      <van-button wx:else block round size="large" color="#101315" disabled="{{mode==='login' && countdown>0}}" loading="{{busy}}" bind:click="submit">{{mode==='register'?'注册并登录':countdown?countdown+' 秒后重试':'登录'}}</van-button>
+      <view wx:if="{{mode==='wechat'}}" class="field hint center">首次登录自动建号，可在账号安全中补设密码</view>
+      <button wx:else class="link" data-mode="{{mode==='login'?'register':'login'}}" bindtap="changeMode">{{mode==='login'?'注册新账号':'已有账号，返回登录'}}</button>
+      <view class="bottom center">
+        <navigator class="link" open-type="switchTab" url="/pages/mp09">先逛逛公开菜谱　›</navigator>
+        <view class="hint">管理员请使用电脑端管理工作台</view>
+      </view>
+    </block>
+    <block wx:else>
+      <view class="flex"><text>{{step}} / 3</text><button class="link" disabled="{{busy}}" bindtap="finish">跳过</button></view>
+      <view wx:if="{{step===1}}">
+        <view class="flex">家里几人用餐？<van-stepper value="{{size}}" min="1" max="10" disable-input bind:change="people"/></view>
+        <view class="note">手动、扫码或导入账单添加食材。账单内容经你确认后才会入库。</view>
+      </view>
+      <view class="note" wx:elif="{{step===2}}">绿色表示正常，黄色表示接近临期，红色表示临期，灰色表示已过期。你可以在“我的”设置每日提醒时间。</view>
+      <view class="note" wx:else>在“今晚吃什么”里优先选用临期食材，把缺少的食材加入采购清单。</view>
+      <view class="error">{{error}}</view>
+      <van-button block round color="#101315" loading="{{busy}}" bind:click="next">{{step===3?'开始使用':'下一步'}}</van-button>
+    </block>
+  </view>
+</view>

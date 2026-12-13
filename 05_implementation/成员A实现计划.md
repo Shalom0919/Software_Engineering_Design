@@ -2,7 +2,7 @@
 
 编制于 2026-12-10（D1）。范围与日期以 [实现任务清单](实现任务清单.md) 为准，本文件只排 A 的顺序、记依赖和待定事项。
 
-## 1. 现状
+## 1. 开工时的状态（12-10）
 
 - 骨架可用：`./mvnw test` 13 个测试通过（本机 JDK 21）。
 - A 的 23 个接口全部是 501；相关 DTO 大多是空类；`ActorResolver` 一律按未登录处理。
@@ -82,8 +82,19 @@ P0 链路里属于 A 的只有 API-AUTH-01、03 和种子数据，第 2、4 步�
 - 测试不依赖 Redis（本仓库约定）：会话读写收在一个具体类里，测试中 mock，不另建接口。
 - `AccessInterceptor` 的 TODO 写路径与角色不符返回 20009，但错误码表里 20009 只用于登录接口，管理端越权是 22001。现有 `@RequireRoles` 已返回 22001，建议不加前缀判断。
 
-## 6. 待团队确认
+## 6. 前端联调（12-13）
 
-1. **前端用什么做。** 概要设计写的是原生小程序（TypeScript + Vant Weapp）和 Vue 3 + Element Plus 工作台；任务清单写“在可点击原型基础上接入真实接口”，原型是纯 HTML。建议按概要设计做，原型只作版式参照。
-2. **前端公共部分没有指定负责人。** B、C、D 的页面都依赖它，建议 A 在 D2 搭好。
-3. **部署机器、域名、微信 AppID 是否有。** 没有就用本机 Docker Compose 演示，微信走 WireMock，并在答辩材料里说明。
+本机使用 Node.js 24。先按 [后端说明](backend/README.md) 启动本地依赖和 8080 服务。以下命令均从 `05_implementation/` 开始。
+
+### 小程序
+
+在 `miniprogram/` 执行 `npm ci` 和 `npm run typecheck`。微信开发者工具导入该目录，执行“工具 → 构建 npm”，再编译。仅在本机调试时开启“不校验合法域名”。账号密码注册后可以跳过引导，切到“我的”验证偏好、人数、账号安全和退出登录。
+
+- 原生 TypeScript + Vant Weapp。页面在 `src/pages/mp编号`，mp02、05、08、09、11 仅有导航占位，交由 B、C、D 替换。个人头像只保存在本机，按用户编号区分。
+- [api.ts](miniprogram/src/api.ts) 统一处理请求、令牌和登录失效。调用 `request('/profile/household-size', 'PATCH', { householdSize: 3 })` 时，小程序以 POST 携带 `?_method=PATCH`，Spring 仅在此路径还原 PATCH。其他客户端直接使用 PATCH。
+- 本地使用游客 AppID 和 WireMock。真机联调需配置正式 AppID、HTTPS 域名、微信网关和有效订阅模板。模拟环境按临时登录码生成 OpenID，不能验证同一微信跨次登录。授权登记和实际推送需分开验证，推送由 B 接入。
+- 偏好页已校验昵称和忌口的长度、空白、尖括号及标签数量，团队敏感词表尚未确定。
+
+### 管理工作台
+
+在 `admin/` 执行 `npm ci` 和 `npm run dev`，打开 Vite 显示的地址。使用 [种子账号](seed.sql) 中的 `sysadmin` 验证账号筛选、封禁与解封、参数阈值、字典维护和审计查询。内容管理员只显示独立菜单，admin04 待 C 接入。执行 `npm run build` 做类型检查和生产构建，部署见 [Nginx 编排说明](deploy/README.md)。

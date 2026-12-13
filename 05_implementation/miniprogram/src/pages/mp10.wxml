@@ -1,0 +1,28 @@
+<view class="screen">
+  <view wx:if="{{error}}" class="error">{{error}}<button class="link" bindtap="onShow">重新加载</button></view>
+  <block wx:if="{{profile}}">
+    <view class="flex">
+      <image wx:if="{{avatar}}" class="avatar" src="{{avatar}}" mode="aspectFill"/>
+      <view wx:else class="avatar">{{initial}}</view>
+      <view class="grow"><view class="title">{{profile.nickname}}</view><view class="hint">{{security.wechatBound?'已绑定微信':'微信未绑定'}} · {{security.passwordSet?'已设密码':'未设密码'}}</view></view>
+      <navigator class="pill" url="/pages/mp12">编辑资料</navigator>
+    </view>
+    <navigator class="card flex field" style="padding:24rpx 28rpx" open-type="switchTab" url="/pages/mp02">在库食材 <text>{{total}} 项　›</text></navigator>
+    <view class="section">居家与提醒</view>
+    <view class="card">
+      <view class="row"><view>居家用餐人数<view class="hint">影响耗速与配菜份量</view></view>
+        <van-stepper value="{{profile.householdSize}}" min="1" max="10" button-size="36" disable-input async-change disabled="{{busy}}" bind:change="change"/>
+      </view>
+      <navigator class="row" url="/pages/mp12">忌口与过敏<text class="hint" style="max-width:58%;overflow-wrap:anywhere">{{allergies || '无'}}　›</text></navigator>
+      <navigator class="row" url="/pages/mp12">每日临期提醒<text class="hint">{{profile.reminderTime}}　›</text></navigator>
+      <view class="row"><view>微信订阅消息<view class="hint">每次授权可收 1 条，余 {{remainingCount}} 次</view></view>
+        <button class="pill active" disabled="{{busy}}" bindtap="grant">授权一次</button></view>
+    </view>
+    <view class="section">记录与管理</view>
+    <view class="card">
+      <navigator class="row" url="/pages/mp11">月度消费与损耗报告<van-icon name="arrow"/></navigator>
+      <navigator class="row" url="/pages/mp13">账号安全<text class="hint">密码与微信绑定　›</text></navigator>
+    </view>
+    <button class="link field" disabled="{{busy}}" bindtap="logout">退出登录</button>
+  </block>
+</view>

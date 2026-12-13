@@ -1,0 +1,19 @@
+{
+  "pages": ["pages/mp01","pages/mp02","pages/mp05","pages/mp08","pages/mp09","pages/mp10","pages/mp11","pages/mp12","pages/mp13"],
+  "window": {"navigationBarTitleText":"鲜厨管家","navigationBarBackgroundColor":"#ffffff"},
+  "usingComponents": {
+    "van-button":"@vant/weapp/button/index",
+    "van-stepper":"@vant/weapp/stepper/index",
+    "van-icon":"@vant/weapp/icon/index"
+  },
+  "tabBar": {
+    "color":"#535a5e","selectedColor":"#006334",
+    "list":[
+      {"pagePath":"pages/mp02","text":"冰箱"},
+      {"pagePath":"pages/mp05","text":"今晚吃什么"},
+      {"pagePath":"pages/mp08","text":"采购清单"},
+      {"pagePath":"pages/mp09","text":"发现"},
+      {"pagePath":"pages/mp10","text":"我的"}
+    ]
+  }
+}

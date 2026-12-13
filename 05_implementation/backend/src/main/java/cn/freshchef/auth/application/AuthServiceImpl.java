@@ -142,6 +142,7 @@ public class AuthServiceImpl implements AuthService {
                 row = newAccount(null, null, openId);
                 String nickname = "微信用户" + (1000 + RANDOM.nextInt(9000));
                 profileService.initialize(row.getUserId(), nickname);
+                events.publish(new RecipientBound(row.getUserId(), openId));
                 audit(row.getUserId(), "REGISTER_WECHAT", target(row), true);
                 v.setNickname(nickname);
             } else {

@@ -86,6 +86,19 @@ class ProfileApiTest extends WebTestBase {
     }
 
     @Test
+    void miniProgramUsesTheSameHouseholdPatch() throws Exception {
+        String url = "/api/v1/profile/household-size?_method=PATCH";
+        String token = registerUser(uniqueName("wxhouse"));
+        postJson(url, Map.of("householdSize", 6), token)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.householdSize").value(6));
+        postJson(url, Map.of("householdSize", 11), token).andExpect(jsonPath("$.code").value(10001));
+        postJson(url, Map.of("householdSize", 3), null).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/profile").header("Authorization", bearer(token)))
+                .andExpect(jsonPath("$.data.householdSize").value(6));
+    }
+
+    @Test
     void findDueReturnsUsersWhoseReminderTimeHasPassed() throws Exception {
         registerUser(uniqueName("due"));
         List<ReminderTarget> due = profileService.findDue(LocalDate.now(), LocalTime.of(9, 0), null).list();
