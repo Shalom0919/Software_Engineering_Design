@@ -5,6 +5,7 @@ import cn.freshchef.common.api.BizException;
 import cn.freshchef.common.api.ErrorCode;
 import cn.freshchef.common.domain.PushResult;
 import cn.freshchef.common.event.RecipientBound;
+import cn.freshchef.integration.api.WechatGateway;
 import cn.freshchef.notify.api.ExpiryMessage;
 import cn.freshchef.notify.api.GrantCommand;
 import cn.freshchef.notify.api.NotificationPage;
@@ -22,33 +23,44 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.context.event.EventListener;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** 站内通知、微信订阅授权与每日临期推送服务（详细设计 4.5.1、6.5）。 */
 @Service
 public class NotificationServiceImpl implements NotificationService {
 
     public static final String EXPIRY_TEMPLATE_ID = "EXPIRY_REMINDER";
+    private static final int MAX_RETRIES = 2;
+    private static final long RETRY_BUDGET_MS = 5_000L;
 
     private final NotificationMapper notificationMapper;
     private final MsgSubscriptionMapper subscriptionMapper;
     private final PushLogMapper pushLogMapper;
+    private final WechatGateway wechatGateway;
+    private final TransactionTemplate transactionTemplate;
     private final Clock clock;
     private final Set<String> grantRequests = ConcurrentHashMap.newKeySet();
 
     public NotificationServiceImpl(NotificationMapper notificationMapper,
                                    MsgSubscriptionMapper subscriptionMapper,
                                    PushLogMapper pushLogMapper,
+                                   WechatGateway wechatGateway,
+                                   TransactionTemplate transactionTemplate,
                                    Clock clock) {
         this.notificationMapper = notificationMapper;
         this.subscriptionMapper = subscriptionMapper;
         this.pushLogMapper = pushLogMapper;
+        this.wechatGateway = wechatGateway;
+        this.transactionTemplate = transactionTemplate;
         this.clock = clock;
     }
 
@@ -88,7 +100,6 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     @Override
-    @Transactional
     public void notifyExpiry(ExpiryMessage cmd) {
         if (cmd == null || cmd.userId() == null || cmd.businessDate() == null || cmd.urgentCount() <= 0) {
             return;
@@ -103,34 +114,59 @@ public class NotificationServiceImpl implements NotificationService {
         MsgSubscription sub = subscriptionMapper.selectOne(new LambdaQueryWrapper<MsgSubscription>()
                 .eq(MsgSubscription::getUserId, cmd.userId())
                 .eq(MsgSubscription::getTemplateId, EXPIRY_TEMPLATE_ID));
-        boolean hasQuota = sub != null && sub.getRemainingCount() != null && sub.getRemainingCount() > 0;
+        boolean hasQuota = sub != null
+                && sub.getOpenId() != null && !sub.getOpenId().isBlank()
+                && sub.getRemainingCount() != null && sub.getRemainingCount() > 0;
 
-        LocalDateTime now = LocalDateTime.now(clock);
-        PushLog log = new PushLog();
-        log.setUserId(cmd.userId());
-        log.setBusinessDate(cmd.businessDate());
+        // 外部推送在数据库事务外执行：首次失败后 5 秒预算内最多重试 2 次（详细设计 6.5）
+        PushResult result;
+        int attempts;
         if (hasQuota) {
-            // WechatGateway 订阅消息发送方法待 integration 补齐，当前按发送失败不扣次数并转站内处理（详细设计 6.5）
-            log.setResult(PushResult.FAILED);
-            log.setAttempts(1);
-            log.setProviderCode("CHANNEL_NOT_READY");
+            Map<String, String> payload = buildTemplateData(cmd);
+            attempts = 1;
+            result = sendOnce(sub.getOpenId(), sub.getTemplateId(), payload);
+            long retryDeadline = clock.millis() + RETRY_BUDGET_MS;
+            while (result == PushResult.FAILED && attempts <= MAX_RETRIES && clock.millis() < retryDeadline) {
+                attempts++;
+                result = sendOnce(sub.getOpenId(), sub.getTemplateId(), payload);
+            }
         } else {
-            log.setResult(PushResult.NO_QUOTA);
-            log.setAttempts(0);
-        }
-        log.setCompletedAt(now);
-        try {
-            pushLogMapper.insert(log);
-        } catch (DuplicateKeyException e) {
-            return;
+            result = PushResult.NO_QUOTA;
+            attempts = 0;
         }
 
-        String summary = buildExpiryContent(cmd);
-        saveResult(new ResultMessage(
-                cmd.userId(),
-                "EXPIRY:" + cmd.businessDate(),
-                "今日有 " + cmd.urgentCount() + " 项临期食材待处理",
-                summary));
+        final PushResult finalResult = result;
+        final int finalAttempts = attempts;
+        transactionTemplate.executeWithoutResult(status -> {
+            LocalDateTime now = LocalDateTime.now(clock);
+            PushLog log = new PushLog();
+            log.setUserId(cmd.userId());
+            log.setBusinessDate(cmd.businessDate());
+            log.setResult(finalResult);
+            log.setAttempts(finalAttempts);
+            log.setCompletedAt(now);
+            try {
+                pushLogMapper.insert(log);
+            } catch (DuplicateKeyException e) {
+                return;
+            }
+
+            if (finalResult == PushResult.SUCCESS) {
+                subscriptionMapper.update(null, new LambdaUpdateWrapper<MsgSubscription>()
+                        .eq(MsgSubscription::getId, sub.getId())
+                        .gt(MsgSubscription::getRemainingCount, 0)
+                        .setSql("remaining_count = remaining_count - 1")
+                        .set(MsgSubscription::getUpdatedAt, now));
+                return;
+            }
+
+            String summary = buildExpiryContent(cmd);
+            saveResult(new ResultMessage(
+                    cmd.userId(),
+                    "EXPIRY:" + cmd.businessDate(),
+                    "今日有 " + cmd.urgentCount() + " 项临期食材待处理",
+                    summary));
+        });
     }
 
     @Override
@@ -234,6 +270,38 @@ public class NotificationServiceImpl implements NotificationService {
             return new SubscriptionView(any.get(0).getTemplateId(), any.get(0).getRemainingCount());
         }
         return new SubscriptionView(EXPIRY_TEMPLATE_ID, 0);
+    }
+
+    private PushResult sendOnce(String openId, String templateId, Map<String, String> payload) {
+        try {
+            PushResult result = wechatGateway.sendSubscribe(openId, templateId, payload);
+            return result == null ? PushResult.FAILED : result;
+        } catch (RuntimeException e) {
+            return PushResult.FAILED;
+        }
+    }
+
+    private static Map<String, String> buildTemplateData(ExpiryMessage cmd) {
+        Map<String, String> data = new LinkedHashMap<>();
+        data.put("thing1", buildWechatFoodTitle(cmd));
+        data.put("date2", cmd.businessDate().toString());
+        data.put("thing3", "请优先食用避免浪费");
+        return data;
+    }
+
+    private static String buildWechatFoodTitle(ExpiryMessage cmd) {
+        List<String> names = cmd.foodNames() == null ? List.of() : cmd.foodNames();
+        if (names.isEmpty()) {
+            return "临期食材 " + cmd.urgentCount() + " 项";
+        }
+        String first = names.get(0);
+        if (cmd.urgentCount() == 1) {
+            return first.length() <= 20 ? first : first.substring(0, 20);
+        }
+        String suffix = "等 " + cmd.urgentCount() + " 项";
+        int maxFirst = Math.max(1, 20 - suffix.length());
+        String head = first.length() <= maxFirst ? first : first.substring(0, maxFirst);
+        return head + suffix;
     }
 
     private static String buildExpiryContent(ExpiryMessage cmd) {
