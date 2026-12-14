@@ -1,0 +1,12 @@
+@import "../recipe.wxss";
+.dot { width: 13rpx; height: 13rpx; border-radius: 50%; background: #49a475; }
+.dot.URGENT { background: #d32144; }
+.dot.NEAR { background: #e1a127; }
+.dish { margin-bottom: 24rpx; }
+.hero .photo { height: 346rpx; }
+.hero .name { font-size: 38rpx; }
+.info { padding: 22rpx 26rpx; }
+.small { display: flex; align-items: center; background: #eff3f5; padding: 16rpx; }
+.small .photo { height: 138rpx; width: 138rpx; border-radius: 24rpx; }
+.small .info { padding: 0 8rpx 0 24rpx; }
+.info .hint { margin-top: 8rpx; }

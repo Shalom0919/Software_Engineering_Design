@@ -1,0 +1,9 @@
+@import "../recipe.wxss";
+.search { margin-top: 34rpx; }
+.search input { border-radius: 48rpx; background: #edf1f3; border: none; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26rpx 20rpx; }
+.photo { height: 232rpx; }
+.caption { padding: 16rpx 18rpx; }
+.badge { margin-left: 12rpx; }
+.tip { margin-bottom: 20rpx; padding: 26rpx; }
+.tip .hint { margin-top: 10rpx; }

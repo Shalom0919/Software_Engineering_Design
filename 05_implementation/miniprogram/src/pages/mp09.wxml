@@ -1,5 +1,42 @@
-<view class="retry">
-  <view class="title">{{title}}</view>
-  <view class="section">此页正在接入，暂未开放</view>
-  <navigator class="link" open-type="switchTab" url="/pages/mp10">前往个人中心</navigator>
+<view class="screen">
+  <view class="title">发现</view>
+  <view class="hint">公开菜谱与保鲜常识</view>
+  <view class="flex search">
+    <input class="grow" placeholder="搜索菜名或食材，如：豆腐" confirm-type="search" value="{{keyword}}" bindinput="input" bindconfirm="search" />
+    <button class="pill active" bindtap="search" disabled="{{busy}}">搜索</button>
+  </view>
+  <scroll-view scroll-x class="chips">
+    <view class="chip {{!tag?'chosen':''}}" bindtap="choose">全部</view>
+    <view wx:for="{{tags}}" wx:key="*this" class="chip {{tag===item?'chosen':''}}" data-tag="{{item}}" bindtap="choose">{{item}}</view>
+  </scroll-view>
+  <view wx:if="{{error}}" class="error" bindtap="search">{{error}} · 点击重试</view>
+  <view wx:elif="{{busy}}" class="hint">正在加载…</view>
+  <view wx:elif="{{fallback}}" class="empty">暂无相关菜谱{{list.length ? '，看看这些精选菜谱' : ''}}</view>
+  <view wx:elif="{{!total}}" class="empty">暂无公开菜谱</view>
+  <view class="grid">
+    <navigator wx:for="{{list}}" wx:key="recipeId" url="/pages/mp06?id={{item.recipeId}}" class="dish">
+      <view class="photo"><image src="{{item.image}}" mode="aspectFill" lazy-load/><text class="duration">{{item.cookTimeMinutes}} 分钟</text></view>
+      <view class="caption">
+        <view class="name">{{item.title}}</view>
+        <view class="hint">{{item.source==='OFFICIAL'?'官方菜谱':'用户投稿'}}<text wx:if="{{item.featured}}" class="badge">精选</text></view>
+      </view>
+    </navigator>
+  </view>
+  <button wx:if="{{!fallback && list.length < total}}" class="link" bindtap="more">更多菜谱</button>
+  <view class="section">保鲜常识</view>
+  <view class="error" bindtap="onShow" wx:if="{{tipError}}">{{tipError}} · 点击重试</view>
+  <view class="hint" wx:elif="{{!tipTotal}}">暂无保鲜常识</view>
+  <view wx:for="{{tips}}" wx:key="tipId" class="card tip" data-id="{{item.tipId}}" bindtap="read">
+    <view class="flex"><text class="name">{{item.title}}</text><text>›</text></view>
+    <view class="hint">{{item.summary}}</view>
+  </view>
+  <button wx:if="{{tips.length < tipTotal}}" class="link" bindtap="moreTips">更多常识</button>
 </view>
+<block wx:if="{{current}}">
+  <view class="shade" bindtap="close"></view>
+  <view class="sheet">
+    <view class="name">{{current.title}}</view>
+    <scroll-view scroll-y><text selectable>{{current.content}}</text></scroll-view>
+    <button class="action" bindtap="close">知道了</button>
+  </view>
+</block>

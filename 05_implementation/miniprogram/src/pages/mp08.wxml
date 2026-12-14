@@ -1,5 +1,65 @@
-<view class="retry">
-  <view class="title">{{title}}</view>
-  <view class="section">此页正在接入，暂未开放</view>
-  <navigator class="link" open-type="switchTab" url="/pages/mp10">前往个人中心</navigator>
+<view class="screen shopping">
+  <view class="flex">
+    <view class="grow">
+      <view class="title">采购清单</view>
+      <view class="hint" wx:if="{{offline}}">显示本机缓存 · 勾选待同步</view>
+      <view class="hint" wx:else>{{busy?'同步中…':'已缓存本地 · 弱网可勾选'}}</view>
+    </view>
+    <text>{{list.householdSize}} 人</text>
+    <van-stepper value="{{list.householdSize}}" min="1" max="10" disable-input async-change disabled="{{busy || offline}}" bind:change="resize"/>
+  </view>
+  <view class="error" wx:if="{{error}}" bindtap="refresh">{{error}} · 点击重新同步</view>
+  <view class="flex entry">
+    <input class="grow" placeholder="食材名" value="{{name}}" maxlength="64" data-field="name" bindinput="input"/>
+    <input class="qty" placeholder="适量" value="{{qty}}" type="digit" data-field="qty" bindinput="input"/>
+    <picker range="{{units}}" bindchange="pick" data-field="unit">{{unit}} ▾</picker>
+    <button class="pill active" disabled="{{offline || busy}}" bindtap="add">添加</button>
+  </view>
+  <view class="error" wx:if="{{formError}}">{{formError}}</view>
+  <view class="flex quick">
+    常备调料
+    <button wx:for="{{quick}}" wx:key="*this" data-quick="{{item}}" disabled="{{busy || offline}}" bindtap="add">＋{{item}}</button>
+  </view>
+  <view wx:if="{{!list.items.length && !busy}}" class="empty">
+    <view>{{offline?'没有可用缓存':'还没有待购食材'}}</view>
+    <navigator class="link" url="/pages/mp09" open-type="switchTab">从菜谱选购 ›</navigator>
+  </view>
+  <view class="card" wx:if="{{list.items.length}}">
+    <view wx:for="{{list.items}}" wx:key="itemId" class="purchase">
+      <view class="flex">
+        <button class="flex grow check" data-index="{{index}}" bindtap="toggle" disabled="{{busy || !!item.batch}}">
+          <text class="box {{item.buyStatus==='BOUGHT'?'checked':''}}">{{item.buyStatus==='BOUGHT'?'✓':''}}</text>
+          <text class="grow name">{{item.ingredientName}}</text>
+        </button>
+        <button class="pill" data-index="{{index}}" bindtap="edit" disabled="{{busy || offline || !!item.batch}}">{{item.quantity ? item.quantity + item.unit : '适量'}} {{item.batch?'':'›'}}</button>
+        <button class="remove" wx:if="{{!item.batch}}" data-index="{{index}}" bindtap="remove" disabled="{{busy || offline}}" aria-label="移除">×</button>
+      </view>
+      <view class="meta">
+        <view class="hint" wx:if="{{item.batch}}">预录入批次 {{item.batch}} · 待复核</view>
+        <view class="hint" wx:elif="{{item.recipes.length}}">
+          来自菜谱
+          <button class="source" wx:for="{{item.recipes}}" wx:for-item="dish" wx:key="recipeId" data-id="{{dish.recipeId}}" data-title="{{dish.title || '已下架菜谱'}}" disabled="{{offline || busy}}" bindtap="cancelRecipe">{{dish.title || '已下架菜谱'}} ×</button>
+        </view>
+        <view class="hint" wx:else>手动添加</view>
+        <view class="notice warn" wx:if="{{item.overstock}}">{{list.householdSize}} 人约需 {{item.estimatedDays}} 天吃完，超过参考保质期 {{item.shelfDays}} 天，建议少买。</view>
+        <view class="hint" wx:elif="{{item.shelfHint}}">{{item.shelfHint}}</view>
+        <button wx:if="{{item.advice && item.advice.status!=='IGNORED' && item.quantity && !item.batch}}" class="notice advice" disabled="{{offline || busy}}" data-index="{{index}}" bindtap="reduce">{{item.reduced?'☑ 已少买两成，点击恢复':(item.advice.defaultChecked?'已采纳月报建议':'☐ 建议少买两成') + ' · 调至 ' + item.suggested + item.unit}}</button>
+      </view>
+    </view>
+  </view>
+  <view class="fixed">
+    <button class="action" loading="{{busy}}" disabled="{{!count || busy || offline}}" bindtap="transfer">{{count?'已买到 ' + count + ' 项 · 转入预录入':'勾选已买到的食材'}}</button>
+  </view>
 </view>
+<block wx:if="{{editId}}">
+  <view class="shade" bindtap="close"></view>
+  <view class="sheet">
+    <view class="flex"><text class="name">修改采购量</text><button class="link" bindtap="close">取消</button></view>
+    <view class="flex field">
+      <input class="grow" type="digit" value="{{editQty}}" bindinput="input" data-field="editQty" placeholder="待购数量"/>
+      <picker range="{{units}}" bindchange="pick" data-field="editUnit">{{editUnit}} ▾</picker>
+    </view>
+    <view class="error" wx:if="{{editError}}">{{editError}}</view>
+    <button class="action" disabled="{{busy || offline}}" bindtap="update">保存数量</button>
+  </view>
+</block>

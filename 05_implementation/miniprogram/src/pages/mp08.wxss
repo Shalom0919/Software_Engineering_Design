@@ -1,0 +1,17 @@
+@import "../recipe.wxss";
+.shopping { padding-bottom: calc(185rpx + env(safe-area-inset-bottom)); }
+.entry { margin-top: 32rpx; }
+.qty { width: 130rpx; }
+.quick { background: #edf1f3; border-radius: 22rpx; padding: 22rpx 18rpx; margin: 22rpx 0 34rpx; font-size: 25rpx; }
+.purchase { padding: 30rpx 0; }
+.purchase + .purchase { border-top: 1rpx solid var(--divider); }
+.check { text-align: left; }
+.box { line-height: 38rpx; width: 38rpx; height: 38rpx; border: 3rpx solid #9ca5a3; border-radius: 9rpx; text-align: center; }
+.checked { background: #006334; color: white; border-color: #006334; }
+.remove { padding: 0 12rpx; font-size: 42rpx; color: #9b2630; }
+.meta { margin: 14rpx 0 0 60rpx; }
+.source { display: inline-block; color: #006334; margin-left: 12rpx; vertical-align: middle; }
+.notice { padding: 16rpx; margin-top: 14rpx; border-radius: 18rpx; font-size: 25rpx; text-align: left; }
+.advice { background: #e9f3ff; color: #174987; }
+.action[disabled] { color: #62696b; background: #e4e8eb; }
+.purchase button[disabled] { background: transparent; color: #545c61; }

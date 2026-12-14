@@ -5,6 +5,7 @@ import Accounts from './Accounts.vue'
 import Configs from './Configs.vue'
 import Dictionary from './Dictionary.vue'
 import Audit from './Audit.vue'
+import Content from './Content.vue'
 
 const username = ref(''),
   password = ref(''),
@@ -107,7 +108,7 @@ async function logout() {
             <Audit :key="auditRefresh" />
           </template>
         </template>
-        <section v-else class="panel"><el-empty :description="content[page] + '页面待接入'" /></section>
+        <Content v-else :key="page" :tips="page === 1" />
       </div>
     </main>
   </div>

@@ -1,5 +1,5 @@
 {
-  "pages": ["pages/mp01","pages/mp02","pages/mp03","pages/mp05","pages/mp08","pages/mp09","pages/mp10","pages/mp11","pages/mp12","pages/mp13"],
+  "pages": ["pages/mp01","pages/mp02","pages/mp03","pages/mp05","pages/mp06","pages/mp08","pages/mp09","pages/mp10","pages/mp11","pages/mp12","pages/mp13"],
   "window": {"navigationBarTitleText":"鲜厨管家","navigationBarBackgroundColor":"#ffffff","navigationBarTextStyle":"black"},
   "usingComponents": {
     "van-button":"@vant/weapp/button/index",

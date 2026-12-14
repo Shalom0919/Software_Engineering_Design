@@ -1,5 +1,44 @@
-<view class="retry">
-  <view class="title">{{title}}</view>
-  <view class="section">此页正在接入，暂未开放</view>
-  <navigator class="link" open-type="switchTab" url="/pages/mp10">前往个人中心</navigator>
+<view class="screen">
+  <view class="flex">
+    <view class="grow"><view class="title">今晚吃什么</view>
+      <view class="hint">在库 {{foods.length}} 项{{foods.length && allergies ? ' · 已过滤忌口：' + allergies : ''}}</view>
+    </view>
+    <button class="pill" wx:if="{{foods.length}}" bindtap="expand">从冰箱选 ({{count}})</button>
+  </view>
+  <view wx:if="{{error}}" class="error" bindtap="onShow">{{error}} · 点击重试</view>
+  <block wx:if="{{foods.length}}">
+    <view class="flex"><text class="section">选择想用的食材，可多选</text><button wx:if="{{count}}" class="link" bindtap="toggle">清空</button></view>
+    <scroll-view class="chips" scroll-x>
+      <view wx:for="{{foods}}" wx:key="foodId" class="chip {{item.picked?'chosen':''}}" bindtap="toggle" data-id="{{item.foodId}}">
+        <view class="dot {{item.status}}"></view>{{item.name}}
+      </view>
+    </scroll-view>
+    <view class="hint" wx:if="{{partial && total}}">没有一道菜能用齐所选食材，优先显示匹配较多的菜。</view>
+  </block>
+  <navigator wx:elif="{{!busy && !error}}" class="note" url="/pages/mp03">冰箱还没有可用食材，去入库 ›</navigator>
+  <view class="section">{{foods.length?'优先推荐':'热门家常菜'}} · {{total}} 道</view>
+  <navigator wx:for="{{cards}}" wx:key="recipeId" class="dish {{index ? 'small' : 'hero'}}" url="/pages/mp06?id={{item.recipeId}}">
+    <view class="photo"><image mode="aspectFill" src="{{item.image}}"/><text wx:if="{{!index}}" class="duration">{{item.cookTimeMinutes}} 分钟</text></view>
+    <view class="info grow">
+      <view class="flex"><text class="name grow">{{item.title}}</text><text class="hint" wx:if="{{index}}">{{item.cookTimeMinutes}} 分钟</text></view>
+      <view wx:if="{{foods.length}}"><text wx:if="{{item.urgent}}" class="badge urgent">临期 · {{item.urgent}}</text> <text class="badge">主料匹配 {{item.rate}}%</text></view>
+      <view wx:if="{{foods.length}}" class="hint">{{item.lack ? '缺 ' + item.lack : '主料齐全'}}</view>
+    </view>
+  </navigator>
+  <view wx:if="{{busy}}" class="empty">正在找菜谱…</view>
+  <navigator wx:elif="{{!total && !error}}" class="empty" open-type="switchTab" url="/pages/mp09">暂无匹配菜谱，去发现看看 ›</navigator>
+  <button wx:elif="{{cards.length < total}}" class="link" bindtap="more">加载更多</button>
 </view>
+<block wx:if="{{expanded}}">
+  <view class="shade" bindtap="expand"></view>
+  <view class="sheet">
+    <view class="flex"><text class="name">冰箱食材 · 已选 {{count}} 项</text><button class="link" bindtap="toggle">清空</button></view>
+    <scroll-view scroll-y>
+      <view class="row" wx:for="{{foods}}" wx:key="foodId" bindtap="toggle" data-id="{{item.foodId}}">
+        <view class="dot {{item.status}}"></view><view class="grow">{{item.name}} · {{item.quantity}}{{item.unit}}<view class="hint">{{item.expireDate}} 到期</view></view>
+        <text class="badge" wx:if="{{item.picked}}">已选</text>
+      </view>
+    </scroll-view>
+    <button class="action" bindtap="expand">查看推荐</button>
+  </view>
+</block>

@@ -1,0 +1,50 @@
+<view wx:if="{{error}}" class="retry error" bindtap="retry">{{error}} · 点击重试</view>
+<view wx:if="{{!recipe && busy}}" class="empty">正在加载菜谱…</view>
+<block wx:if="{{recipe}}">
+  <swiper class="cover" indicator-dots="{{images.length>1}}">
+    <swiper-item wx:for="{{images}}" wx:key="index"><image src="{{item}}" mode="aspectFill"/></swiper-item>
+  </swiper>
+  <view class="screen details">
+    <view class="title">{{recipe.title}}</view>
+    <view class="hint">{{recipe.source==='OFFICIAL'?'官方菜谱':recipe.authorNickname}} · {{recipe.cookTimeMinutes}} 分钟{{tags ? ' · ' + tags : ''}}</view>
+    <view class="flex heading">
+      <text class="name">用料明细</text><text class="grow hint">{{servings}} 人份</text>
+      <van-stepper value="{{servings}}" min="1" max="10" disable-input async-change disabled="{{busy}}" bind:change="resize"/>
+    </view>
+    <view class="row" wx:for="{{recipe.ingredients}}" wx:key="index">
+      <text class="grow">{{item.name}}</text><text class="hint">{{item.quantity ? item.quantity + item.unit : '适量'}}</text>
+      <text class="badge urgent" wx:if="{{item.stockState==='HAVE_URGENT'}}">有 · 临期</text>
+      <text class="badge warn" wx:elif="{{item.stockState==='MISSING'}}">缺料</text>
+      <text class="badge" wx:elif="{{item.stockState==='HAVE'}}">冰箱有</text>
+    </view>
+    <view class="heading name">做法步骤</view>
+    <view class="step" wx:for="{{recipe.steps}}" wx:key="index"><text>{{index+1}}</text><view class="grow">{{item}}</view></view>
+  </view>
+  <view class="fixed flex">
+    <button class="action light grow" disabled="{{busy}}" bindtap="add">加入采购清单</button>
+    <button class="action cook" disabled="{{busy}}" bindtap="preview">做完了，扣减库存</button>
+  </view>
+</block>
+<block wx:if="{{plan}}">
+  <view class="shade" bindtap="close"></view>
+  <view class="sheet">
+    <view class="flex"><text class="name">扣减预览</text><button class="link" bindtap="close">取消</button></view>
+    <view class="hint">优先使用先到期的批次。数量改为 0 可跳过该项。</view>
+    <scroll-view scroll-y>
+      <view class="row" wx:for="{{plan.lines}}" wx:key="index">
+        <view class="grow">{{item.foodName}}
+          <view class="hint">{{item.expireDate}} 到期</view>
+          <view class="hint" wx:if="{{!item.unitMismatch}}">可用 {{item.availableQuantity}}{{item.unit}}</view>
+        </view>
+        <text wx:if="{{item.unitMismatch}}" class="badge warn">单位不同，请去冰箱手动扣减</text>
+        <block wx:else>
+          <input value="{{item.deductQuantity}}" data-index="{{index}}" type="digit" bindinput="edit" disabled="{{busy}}"/>{{item.unit}}
+        </block>
+      </view>
+      <view class="hint" wx:if="{{skipped}}">无库存或按适量使用，已跳过：{{skipped}}</view>
+    </scroll-view>
+    <view class="error" wx:if="{{planError}}">{{planError}}</view>
+    <button wx:if="{{plan.lines.length}}" class="action" bindtap="confirm" loading="{{busy}}">确认扣减</button>
+    <button wx:else class="action" bindtap="close">暂无可扣减库存，返回菜谱</button>
+  </view>
+</block>
