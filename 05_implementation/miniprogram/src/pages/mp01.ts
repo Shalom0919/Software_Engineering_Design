@@ -8,7 +8,6 @@ Page({
     nickname: '',
     busy: false,
     error: '',
-    focus: '',
     countdown: 0,
     step: 0,
     size: 2,
@@ -29,12 +28,12 @@ Page({
   },
   changeMode(e: WechatMiniprogram.TouchEvent) {
     if (this.data.busy) return
-    this.setData({ mode: e.currentTarget.dataset.mode, password: '', error: '', focus: '' })
+    this.setData({ mode: e.currentTarget.dataset.mode, password: '', error: '' })
   },
   edit(e: WechatMiniprogram.Input) {
     const key = e.currentTarget.dataset.key
     if (key === 'username') clearInterval(this.timer)
-    this.setData({ [key]: e.detail.value, error: '', focus: '', ...(key === 'username' ? { countdown: 0 } : {}) })
+    this.setData({ [key]: e.detail.value, error: '', ...(key === 'username' ? { countdown: 0 } : {}) })
   },
   locked(text: string) {
     const match = text.match(/(\d\d):(\d\d)/)
@@ -58,13 +57,11 @@ Page({
       nickname = this.data.nickname.trim()
     const register = mode === 'register'
     if (mode !== 'wechat') {
-      const fields = {
-        username: usernameError(username),
-        password: passwordError(password, register),
-        nickname: register && nickname ? nicknameError(nickname) : '',
-      }
-      const bad = Object.entries(fields).find(([, error]) => error)
-      if (bad) return this.setData({ focus: bad[0], error: bad[1] })
+      const error =
+        usernameError(username) ||
+        passwordError(password, register) ||
+        (register && nickname ? nicknameError(nickname) : '')
+      if (error) return this.setData({ error })
     }
     this.setData({ busy: true, error: '' })
     try {

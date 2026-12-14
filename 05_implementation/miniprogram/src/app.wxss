@@ -1,9 +1,20 @@
 page {
   color: #101315;
+  background: #f7f9fa;
   font-size: 30rpx;
   line-height: 1.55;
   --button-large-height: 100rpx;
   --stepper-background-color: #fff;
+  --surface-card: #ffffff;
+  --surface-subtle: #f2f5f6;
+  --surface-glass: rgba(255, 255, 255, 0.84);
+  --surface-glass-dark: rgba(16, 19, 21, 0.86);
+  --divider: rgba(16, 19, 21, 0.07);
+  --radius-card: 32rpx;
+  --radius-control: 22rpx;
+  --radius-pill: 999rpx;
+  --shadow-card: 0 0 0 1px rgba(0, 0, 0, 0.045), 0 2rpx 6rpx rgba(0, 0, 0, 0.04), 0 8rpx 20rpx -6rpx rgba(0, 0, 0, 0.05);
+  --shadow-float: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 14rpx 36rpx -8rpx rgba(0, 0, 0, 0.14);
 }
 .screen {
   padding: 28rpx 40rpx calc(48rpx + env(safe-area-inset-bottom));
@@ -20,9 +31,10 @@ page {
   font-size: 28rpx;
 }
 .card {
-  background: #f2f5f6;
-  border-radius: 36rpx;
-  padding: 4rpx 28rpx;
+  background: var(--surface-card);
+  border-radius: var(--radius-card);
+  padding: 6rpx 28rpx;
+  box-shadow: var(--shadow-card);
 }
 .row,
 .flex {
@@ -36,8 +48,11 @@ page {
   padding: 16rpx 0;
   box-sizing: border-box;
 }
-.row + .row {
-  border-top: 1px solid #dde2e4;
+.row + .row,
+.card > .row + picker .row,
+.card > picker + .row,
+.card > picker + picker .row {
+  border-top: 1rpx solid var(--divider);
 }
 .grow {
   flex: 1;
@@ -54,11 +69,12 @@ page {
   margin: 10rpx 0;
 }
 .note {
-  background: #def7e8;
+  background: rgba(222, 247, 232, 0.82);
   color: #00542b;
   border-radius: 28rpx;
   padding: 24rpx;
   margin: 32rpx 0;
+  box-shadow: 0 0 0 1px rgba(0, 99, 52, 0.08);
 }
 button {
   background: transparent;
@@ -72,27 +88,41 @@ button::after {
   border: 0;
 }
 .pill {
-  background: #f2f5f6;
+  background: var(--surface-card);
   padding: 16rpx 24rpx;
   font-size: 26rpx;
   font-weight: 600;
-  border-radius: 48rpx;
+  border-radius: var(--radius-pill);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.05), 0 2rpx 6rpx rgba(0, 0, 0, 0.04);
+  transition: transform 140ms ease-out, opacity 140ms ease-out;
+}
+.pill:active {
+  transform: scale(0.96);
+  opacity: 0.85;
 }
 .card .pill {
-  background: white;
+  background: var(--surface-subtle);
+  box-shadow: none;
 }
 button.active,
 .card .active {
   background: #101315;
   color: white;
+  box-shadow: 0 4rpx 12rpx -2rpx rgba(16, 19, 21, 0.22);
 }
 input {
   height: 88rpx;
   box-sizing: border-box;
   padding: 0 22rpx;
-  border-radius: 20rpx;
-  background: white;
-  border: 1px solid #bac3c6;
+  border-radius: var(--radius-control);
+  background: var(--surface-card);
+  border: 1rpx solid rgba(16, 19, 21, 0.12);
+  box-shadow: 0 1rpx 2rpx rgba(0, 0, 0, 0.03);
+}
+.card input {
+  background: var(--surface-subtle);
+  border-color: rgba(16, 19, 21, 0.08);
+  box-shadow: none;
 }
 .field {
   margin: 20rpx 0;
@@ -107,8 +137,15 @@ input {
   font-size: 28rpx;
 }
 .retry {
-  margin: 100rpx 40rpx;
+  margin: 64rpx 36rpx;
+  padding: 52rpx 36rpx;
   text-align: center;
+  background: var(--surface-card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+.screen .retry {
+  margin: 48rpx 0;
 }
 .fixed {
   position: fixed;
@@ -116,8 +153,11 @@ input {
   left: 0;
   right: 0;
   padding: 24rpx 40rpx calc(24rpx + env(safe-area-inset-bottom));
-  background: white;
-  border-top: 1px solid #e3e7e8;
+  background: var(--surface-glass);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border-top: 1rpx solid var(--divider);
+  box-shadow: 0 -8rpx 24rpx -10rpx rgba(0, 0, 0, 0.08);
 }
 .avatar {
   display: block;
@@ -130,4 +170,6 @@ input {
   color: white;
   font-size: 44rpx;
   font-weight: bold;
+  outline: 1px solid rgba(0, 0, 0, 0.1);
+  outline-offset: -1px;
 }

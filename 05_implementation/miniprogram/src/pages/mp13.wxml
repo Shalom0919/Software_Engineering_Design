@@ -10,9 +10,9 @@
     </view>
     <view class="section">{{security.passwordSet?'修改登录密码':'补设用户名与密码'}}</view>
     <view class="card" style="padding:28rpx">
-      <label wx:if="{{security.passwordSet}}">原密码<input class="field" password data-key="oldPassword" bindinput="edit" focus="{{focus==='oldPassword'}}" placeholder="输入当前密码"/></label>
-      <label wx:else>登录用户名<input class="field" data-key="username" bindinput="edit" focus="{{focus==='username'}}" placeholder="4 至 16 位字母、数字或下划线"/></label>
-      <label>新密码<input class="field" password data-key="newPassword" bindinput="edit" focus="{{focus==='newPassword'}}" placeholder="8 至 20 位，含大小写字母与数字"/></label>
+      <label wx:if="{{security.passwordSet}}">原密码<input class="field" password data-key="oldPassword" bindinput="edit" placeholder="输入当前密码"/></label>
+      <label wx:else>登录用户名<input class="field" data-key="username" bindinput="edit" placeholder="4 至 16 位字母、数字或下划线"/></label>
+      <label>新密码<input class="field" password data-key="newPassword" bindinput="edit" placeholder="8 至 20 位，含大小写字母与数字"/></label>
       <view class="hint field">保存后，所有设备都需要重新登录。</view>
       <view class="error" wx:if="{{error}}">{{error}}</view>
       <van-button block round size="large" color="#101315" loading="{{busy}}" bind:click="save">保存密码设置</van-button>

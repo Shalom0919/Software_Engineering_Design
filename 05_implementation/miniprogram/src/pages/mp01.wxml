@@ -8,9 +8,9 @@
         <button class="{{mode!=='wechat'?'on':''}}" data-mode="login" bindtap="changeMode">账号密码</button>
       </view>
       <block wx:if="{{mode!=='wechat'}}">
-        <input class="field" placeholder="用户名（4 至 16 位）" value="{{username}}" focus="{{focus==='username'}}" data-key="username" bindinput="edit"/>
-        <input class="field" placeholder="密码（8 至 20 位）" password value="{{password}}" focus="{{focus==='password'}}" data-key="password" bindinput="edit" bindconfirm="submit"/>
-        <input wx:if="{{mode==='register'}}" class="field" placeholder="昵称（选填，默认使用用户名）" value="{{nickname}}" focus="{{focus==='nickname'}}" data-key="nickname" bindinput="edit"/>
+        <input class="field" placeholder="用户名（4 至 16 位）" value="{{username}}" data-key="username" bindinput="edit"/>
+        <input class="field" placeholder="密码（8 至 20 位）" password value="{{password}}" data-key="password" bindinput="edit" bindconfirm="submit"/>
+        <input wx:if="{{mode==='register'}}" class="field" placeholder="昵称（选填，默认使用用户名）" value="{{nickname}}" data-key="nickname" bindinput="edit"/>
       </block>
       <view class="error" wx:if="{{error}}">{{error}}</view>
       <van-button wx:if="{{mode==='wechat'}}" block round size="large" color="#007229" icon="wechat" loading="{{busy}}" bind:click="submit">微信一键登录</van-button>

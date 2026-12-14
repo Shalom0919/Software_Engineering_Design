@@ -1,1 +1,5 @@
-<include src="pending.wxml"/>
+<view class="retry">
+  <view class="title">{{title}}</view>
+  <view class="section">此页正在接入，暂未开放</view>
+  <navigator class="link" open-type="switchTab" url="/pages/mp10">前往个人中心</navigator>
+</view>

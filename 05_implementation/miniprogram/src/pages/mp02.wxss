@@ -5,15 +5,21 @@
 }
 .zone-card {
   flex: 1;
-  background: #f2f5f6;
+  background: var(--surface-card);
   border-radius: 28rpx;
   padding: 20rpx 16rpx;
   text-align: center;
   border: 2rpx solid transparent;
+  box-shadow: var(--shadow-card);
+  transition: transform 140ms ease-out;
+}
+.zone-card:active {
+  transform: scale(0.96);
 }
 .zone-card.active {
-  background: #def7e8;
+  background: rgba(222, 247, 232, 0.92);
   border-color: #006334;
+  box-shadow: 0 8rpx 18rpx -6rpx rgba(0, 99, 52, 0.18);
 }
 .zone-num {
   font-size: 40rpx;
@@ -25,6 +31,7 @@
   border-radius: 28rpx;
   padding: 22rpx 26rpx;
   margin: 20rpx 0;
+  box-shadow: 0 0 0 1px rgba(166, 17, 36, 0.1);
 }
 .banner-warn {
   background: #fff4d6;
@@ -33,6 +40,7 @@
   padding: 18rpx 24rpx;
   margin: 16rpx 0;
   font-size: 26rpx;
+  box-shadow: 0 0 0 1px rgba(138, 86, 0, 0.1);
 }
 .entry-grid {
   display: flex;
@@ -41,16 +49,22 @@
 }
 .entry-btn {
   flex: 1;
-  background: #f2f5f6;
+  background: var(--surface-card);
   border-radius: 24rpx;
   padding: 20rpx 8rpx;
   text-align: center;
   font-size: 25rpx;
   font-weight: 600;
+  box-shadow: var(--shadow-card);
+  transition: transform 140ms ease-out;
+}
+.entry-btn:active {
+  transform: scale(0.96);
 }
 .entry-btn.primary {
   background: #101315;
   color: #fff;
+  box-shadow: 0 6rpx 16rpx -4rpx rgba(16, 19, 21, 0.28);
 }
 .filter-row {
   display: flex;
@@ -83,10 +97,16 @@
   color: #464c50;
 }
 .food-card {
-  background: #f2f5f6;
+  background: var(--surface-card);
   border-radius: 28rpx;
-  padding: 22rpx 26rpx;
+  padding: 24rpx 28rpx;
   margin-bottom: 16rpx;
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  transition: transform 140ms ease-out;
+}
+.food-card:active {
+  transform: scale(0.98);
 }
 .food-card.overdue {
   border-left: 8rpx solid #788288;
@@ -119,7 +139,9 @@
 .mask {
   position: fixed;
   inset: 0;
-  background: rgba(16, 19, 21, 0.45);
+  background: rgba(16, 19, 21, 0.36);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   z-index: 20;
   display: flex;
   align-items: flex-end;
@@ -128,21 +150,41 @@
   width: 100%;
   max-height: 82vh;
   overflow-y: auto;
-  background: #fff;
-  border-radius: 36rpx 36rpx 0 0;
-  padding: 32rpx 36rpx calc(36rpx + env(safe-area-inset-bottom));
+  background: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border-radius: 40rpx 40rpx 0 0;
+  padding: 20rpx 36rpx calc(36rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
+  box-shadow: 0 -12rpx 40rpx -8rpx rgba(0, 0, 0, 0.16), 0 0 0 1px rgba(255, 255, 255, 0.65) inset;
+}
+.sheet::before {
+  content: "";
+  display: block;
+  width: 72rpx;
+  height: 8rpx;
+  border-radius: 999rpx;
+  background: rgba(16, 19, 21, 0.16);
+  margin: 0 auto 20rpx;
+}
+.sheet .retry {
+  margin: 32rpx 0;
+  background: var(--surface-subtle);
+  box-shadow: none;
 }
 .undo-bar {
   position: fixed;
   left: 32rpx;
   right: 32rpx;
   bottom: calc(24rpx + env(safe-area-inset-bottom));
-  background: #101315;
+  background: var(--surface-glass-dark);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
   color: #fff;
-  border-radius: 28rpx;
+  border-radius: 32rpx;
   padding: 22rpx 28rpx;
   z-index: 15;
+  box-shadow: var(--shadow-float);
 }
 .undo-btn {
   color: #7ef0b3;

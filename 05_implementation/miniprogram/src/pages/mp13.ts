@@ -7,7 +7,6 @@ Page({
     oldPassword: '',
     newPassword: '',
     error: '',
-    focus: '',
     busy: false,
   },
   async onLoad() {
@@ -19,7 +18,7 @@ Page({
     }
   },
   edit(e: WechatMiniprogram.Input) {
-    this.setData({ [e.currentTarget.dataset.key]: e.detail.value, error: '', focus: '' })
+    this.setData({ [e.currentTarget.dataset.key]: e.detail.value, error: '' })
   },
   async bindWechat() {
     const { busy, security } = this.data
@@ -52,8 +51,8 @@ Page({
     const { busy, security, username, oldPassword, newPassword } = this.data
     if (busy || !security) return
     const error = security.passwordSet ? passwordError(oldPassword, false) : usernameError(username.trim())
-    if (error) return this.setData({ error, focus: security.passwordSet ? 'oldPassword' : 'username' })
-    if (passwordError(newPassword)) return this.setData({ error: passwordError(newPassword), focus: 'newPassword' })
+    if (error) return this.setData({ error })
+    if (passwordError(newPassword)) return this.setData({ error: passwordError(newPassword) })
     this.setData({ busy: true, error: '' })
     try {
       await request(

@@ -19,13 +19,18 @@
   position: absolute;
   inset: 0;
   content: "";
-  background: linear-gradient(transparent 58%, white);
+  background: linear-gradient(transparent 52%, #f7f9fa);
 }
 .body {
   flex: 1;
-  padding: 0 44rpx calc(44rpx + env(safe-area-inset-bottom));
-  margin-top: -30rpx;
+  padding: 40rpx 36rpx calc(44rpx + env(safe-area-inset-bottom));
+  margin: -48rpx 24rpx 0;
   position: relative;
+  background: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  border-radius: 40rpx 40rpx 0 0;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.72) inset, 0 -10rpx 32rpx -8rpx rgba(0, 0, 0, 0.08);
 }
 .brand image {
   width: 88rpx;
@@ -36,9 +41,9 @@
   line-height: 1.2;
 }
 .tabs {
-  background: #f2f5f6;
+  background: rgba(16, 19, 21, 0.06);
   padding: 6rpx;
-  border-radius: 24rpx;
+  border-radius: 26rpx;
   margin: 34rpx 0 28rpx;
 }
 .tabs button {
@@ -50,7 +55,7 @@
 .tabs .on {
   color: #101315;
   background: white;
-  box-shadow: 0 1px 3px #10131520;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04);
   border-radius: 20rpx;
   font-weight: 600;
 }
