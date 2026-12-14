@@ -13,11 +13,11 @@ import org.apache.ibatis.annotations.Update;
 @Mapper
 public interface FoodItemMapper extends BaseMapper<FoodItem> {
 
-    /** 条件扣减库存，防止余量为负；余量归零时转入指定终态（CONSUMED/DISCARDED）。 */
+    /** MySQL 单表 UPDATE 按从左到右的顺序赋值，先用原库存判断是否归零，再扣减数量。 */
     @Update("""
             UPDATE food_item
-            SET quantity = quantity - #{deduct},
-                status = CASE WHEN quantity - #{deduct} = 0 THEN #{zeroStatus} ELSE status END,
+            SET status = CASE WHEN quantity = #{deduct} THEN #{zeroStatus} ELSE status END,
+                quantity = quantity - #{deduct},
                 updated_at = #{now}
             WHERE food_id = #{foodId}
               AND user_id = #{userId}

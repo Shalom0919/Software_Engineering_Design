@@ -105,6 +105,13 @@ class RecipeApiTest extends WebTestBase {
                         .header("Authorization", bearer(admin)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.list[0].ingredients[0].name").value("西红柿"))
+                .andExpect(jsonPath("$.data.list[0].ingredients[2].mainIngredient").value(false))
+                .andExpect(jsonPath("$.data.list[0].steps[0]").value("番茄切块，鸡蛋打散"))
+                .andExpect(jsonPath("$.data.list[0].tags[0]").value("快手菜"))
+                .andExpect(jsonPath("$.data.list[0].servings").value(2))
+                .andExpect(jsonPath("$.data.list[0].cookTimeMinutes").value(15))
+                .andExpect(jsonPath("$.data.list[0].imageUrls[0]").value("recipe/1/tomato_egg.jpg"))
                 .andExpect(jsonPath("$.data.list[0].recipeId").value(recipeId));
 
         // 修改官方菜谱（版本号递增为 1，直接发布）
@@ -236,9 +243,15 @@ class RecipeApiTest extends WebTestBase {
                 .andExpect(jsonPath("$.code").value(10002));
         mvc.perform(get("/api/v1/admin/recipe/tips")
                         .param("keyword", tipTitle)
+                        .header("Authorization", bearer(admin)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.list[0].content").value("保持干燥冷藏"));
+        mvc.perform(get("/api/v1/admin/recipe/tips")
+                        .param("keyword", tipTitle)
                         .param("published", "false")
                         .header("Authorization", bearer(admin)))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.list[0].content").value("保持干燥冷藏"))
                 .andExpect(jsonPath("$.data.total").value(1));
 
         // 参数错误：标题太短
@@ -362,6 +375,25 @@ class RecipeApiTest extends WebTestBase {
     }
 
     // ---------- API-RCP-06 扣减预览（FEFO & 单位不匹配）& API-RCP-07 确认扣减（幂等 & 事务回滚） ----------
+
+    @Test
+    void halfDeductionKeepsFoodAvailableUntilTheFinalPortion() throws Exception {
+        String admin = adminToken(Role.CONTENT_ADMIN);
+        String token = registerUser(uniqueName("rcp_half"));
+        String egg = uniqueName("鸡蛋");
+        long recipeId = createPublishedRecipe(admin, uniqueName("炖蛋"), 15, 2, List.of(
+                Map.of("name", egg, "quantity", "3.00", "unit", "个", "mainIngredient", true)));
+        LocalDate today = LocalDate.now(clock);
+        long foodId = addInventoryFood(token, egg, "EGG_DAIRY", "6", "个", today, today.plusDays(30));
+        String path = "/api/v1/recipe/recipes/" + recipeId + "/deduction";
+        for (int n = 1; n <= 2; n++) {
+            postJson(path, Map.of("operationId", "half-" + n,
+                    "lines", List.of(Map.of("foodId", foodId, "quantity", "3.00", "unit", "个"))), token)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.foods[0].remainingQuantity").value(n == 1 ? "3.00" : "0.00"))
+                    .andExpect(jsonPath("$.data.foods[0].status").value(n == 1 ? "NORMAL" : "CONSUMED"));
+        }
+    }
 
     @Test
     void deductionPreviewFefoAndConfirmAtomicityIdempotency() throws Exception {

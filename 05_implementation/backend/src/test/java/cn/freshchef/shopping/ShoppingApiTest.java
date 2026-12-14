@@ -275,7 +275,7 @@ class ShoppingApiTest extends WebTestBase {
     @Test
     void addFromRecipesDeductsStockMergesUnitsRecordsContributionsAndRevertsOnCancel() throws Exception {
         String admin = adminToken(Role.CONTENT_ADMIN);
-        String user = uniqueName("shop_from_rcp");
+        String user = uniqueName("shop_rcp");
         String token = registerUser(user);
         LocalDate today = LocalDate.now(clock);
 

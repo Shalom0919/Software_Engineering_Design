@@ -148,7 +148,7 @@
 
 对应：UC-07、UC-11a、UC-12。RecipeController：公开浏览、保鲜常识、匹配与按菜谱扣减（API-RCP-01～07）；AdminRecipeController：官方菜谱、上下架与精选、保鲜常识维护（API-RCP-08～15）。用户投稿的审核入口在 community（API-COMM-07、08），由其调用本服务的 audit。
 
-\method{Page<RecipeView> browse(RecipeQuery query)}{匿名只返回 PUBLISHED；详情、搜索和保鲜常识同样过滤发布状态。}
+\method{Page<RecipeView> browse(RecipeQuery query)}{公开浏览仅返回 PUBLISHED。内容管理员列表按页批量加载原始配料，连同标签、基准份数、耗时、步骤与配图键回填编辑表单。管理端保鲜常识列表同时返回完整正文，公开接口仍按发布状态过滤。}
 
 \method{List<MatchView> match(Long userId, MatchQuery query)}{先过滤忌口，再计算食材命中与黄/红加权，返回缺料及评分依据。}
 

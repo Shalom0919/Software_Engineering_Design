@@ -899,6 +899,12 @@
 \hspace*{0.9em}\texttt{source}\,/\allowbreak\,\texttt{auditStatus} & 返回 & 枚举 & — & 来源与审核状态\\
 \hspace*{0.9em}\texttt{featured} & 返回 & 布尔 & — & 是否精选\\
 \hspace*{0.9em}\texttt{authorId} & 返回 & 整数 & — & 作者编号\\
+\hspace*{0.9em}\texttt{tags} & 返回 & 字符串数组 & — & 分类标签，供编辑回填\\
+\hspace*{0.9em}\texttt{servings} & 返回 & 整数 & — & 基准份数\\
+\hspace*{0.9em}\texttt{cookTimeMinutes} & 返回 & 整数 & — & 烹饪时长（分钟）\\
+\hspace*{0.9em}\texttt{ingredients} & 返回 & 数组 & — & 原始配料，用量不缩放，结构同 API-RCP-09\\
+\hspace*{0.9em}\texttt{steps} & 返回 & 字符串数组 & — & 有序做法步骤\\
+\hspace*{0.9em}\texttt{imageUrls} & 返回 & 字符串数组 & — & 原图对象键，编辑提交时对应 \codename{imageKeys}\\
 \hspace*{0.9em}\texttt{version} & 返回 & 整数 & — & 乐观锁版本号\\
 \hspace*{0.9em}\texttt{updatedAt} & 返回 & 时间点 & — & 更新时间\\
 \bottomrule\end{longtable}\addtocounter{table}{-1}}
@@ -962,7 +968,7 @@
 \texttt{published} & 查询 & 布尔 & 否 & 发布状态\\
 \texttt{page}\,/\allowbreak\,\texttt{size} & 查询 & 整数 & 否 & 分页参数，见 3.1.1 节\\
 \midrule
-\texttt{list[]} & 返回 & 数组 & — & 元素字段：\codename{tipId}、\codename{title}、\codename{dictId}、\codename{dictName}、\codename{published}、\codename{updatedAt}；另返回总条数 \codename{total}\\
+\texttt{list[]} & 返回 & 数组 & — & 元素字段：\codename{tipId}、\codename{title}、\codename{dictId}、\codename{dictName}、\codename{content}（编辑用完整正文）、\codename{published}、\codename{updatedAt}；另返回总条数 \codename{total}\\
 \bottomrule\end{longtable}\addtocounter{table}{-1}}
 \apirule{保鲜常识由内容管理员维护（U17）。}
 

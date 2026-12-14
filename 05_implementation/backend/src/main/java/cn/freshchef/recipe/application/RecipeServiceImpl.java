@@ -44,7 +44,6 @@ import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -110,10 +109,23 @@ public class RecipeServiceImpl implements RecipeService {
         var page = recipeMapper.selectPage(
                 new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(query.getPage(), query.getSize()),
                 wrapper);
+        Map<Long, List<RecipeIngredient>> ingredients = query.isAdminView()
+                ? ingredientsByRecipe(page.getRecords()) : Map.of();
         List<RecipeView> list = page.getRecords().stream()
-                .map(r -> query.isAdminView() ? toAdminCard(r) : toPublicCard(r))
+                .map(r -> query.isAdminView()
+                        ? toAdminCard(r, ingredients.getOrDefault(r.getRecipeId(), List.of())) : toPublicCard(r))
                 .toList();
         return Page.of(list, page.getTotal());
+    }
+
+    private Map<Long, List<RecipeIngredient>> ingredientsByRecipe(List<Recipe> recipes) {
+        if (recipes.isEmpty()) {
+            return Map.of();
+        }
+        return ingredientMapper.selectList(new LambdaQueryWrapper<RecipeIngredient>()
+                        .in(RecipeIngredient::getRecipeId, recipes.stream().map(Recipe::getRecipeId).toList())
+                        .orderByAsc(RecipeIngredient::getId))
+                .stream().collect(Collectors.groupingBy(RecipeIngredient::getRecipeId));
     }
 
     @Override
@@ -151,13 +163,7 @@ public class RecipeServiceImpl implements RecipeService {
             return List.of();
         }
 
-        List<Long> recipeIds = published.stream().map(Recipe::getRecipeId).toList();
-        Map<Long, List<RecipeIngredient>> ingByRecipe = ingredientMapper.selectList(
-                        new LambdaQueryWrapper<RecipeIngredient>()
-                                .in(RecipeIngredient::getRecipeId, recipeIds)
-                                .orderByAsc(RecipeIngredient::getId))
-                .stream()
-                .collect(Collectors.groupingBy(RecipeIngredient::getRecipeId, LinkedHashMap::new, Collectors.toList()));
+        Map<Long, List<RecipeIngredient>> ingByRecipe = ingredientsByRecipe(published);
 
         // 去重所选食材键，避免同名多批次导致 ALL 判定重复计数
         List<FoodSnapshot> distinctSelected = new ArrayList<>();
@@ -503,8 +509,8 @@ public class RecipeServiceImpl implements RecipeService {
         String kw = trimToNull(query.getKeyword());
         LambdaQueryWrapper<FreshnessTip> wrapper = new LambdaQueryWrapper<FreshnessTip>()
                 .like(kw != null, FreshnessTip::getTitle, kw)
-                .eq(query.isAdminView() ? query.getPublished() != null : true,
-                        FreshnessTip::getPublished, query.isAdminView() ? query.getPublished() : true)
+                .eq(!query.isAdminView() || query.getPublished() != null,
+                        FreshnessTip::getPublished, query.isAdminView() ? query.getPublished() : Boolean.TRUE)
                 .orderByDesc(FreshnessTip::getUpdatedAt, FreshnessTip::getId);
         var page = tipMapper.selectPage(
                 new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(query.getPage(), query.getSize()),
@@ -807,8 +813,15 @@ public class RecipeServiceImpl implements RecipeService {
         return v;
     }
 
-    private static RecipeView toAdminCard(Recipe r) {
+    private static RecipeView toAdminCard(Recipe r, List<RecipeIngredient> ingredients) {
         RecipeView v = new RecipeView();
+        v.setTags(r.getTags());
+        v.setCookTimeMinutes(r.getCookTimeMinutes());
+        v.setServings(r.getServings());
+        v.setSteps(r.getSteps());
+        v.setImageUrls(r.getImageKeys());
+        v.setIngredients(ingredients.stream().map(i -> new RecipeView.IngredientView(
+                i.getName(), i.getMainIngredient(), i.getQuantity(), i.getUnit(), null)).toList());
         v.setRecipeId(r.getRecipeId());
         v.setTitle(r.getTitle());
         v.setSource(r.getSource());
@@ -839,12 +852,9 @@ public class RecipeServiceImpl implements RecipeService {
     }
 
     private static TipView toAdminTipCard(FreshnessTip t) {
-        TipView v = new TipView();
-        v.setTipId(t.getId());
-        v.setTitle(t.getTitle());
+        TipView v = toTipDetail(t);
         v.setDictId(t.getDictId());
         v.setPublished(Boolean.TRUE.equals(t.getPublished()));
-        v.setUpdatedAt(t.getUpdatedAt());
         return v;
     }
 
