@@ -20,13 +20,14 @@
   \label{fig:arch_overall}
 \end{figure}
 
-各层核心职责与组件交互路径如下：
+\begingroup\sloppy
+分层隔离与关键交互边界如下（各组件技术选型详见表 \ref{tab:techstack}）：
 \begin{enumerate}[label=（\arabic*）]
-  \item \textbf{客户端表现层}：分为面向普通注册用户与游客的微信小程序客户端（原生框架 + TypeScript + Vant Weapp，内置本地离线采购清单缓存）以及面向内容管理员与系统管理员的 Web 后台管理工作台（Vue 3 + Vite + Element Plus）。两类客户端严格按接口前缀（\codename{/api/v1/{模块}} 与 \codename{/api/v1/admin/{模块}}）与角色权限隔离访问。
-  \item \textbf{接入代理与横切中间件层}：所有公网流量统一经 Nginx 执行 HTTPS（TLS 1.2 及以上）终止与反向代理，并托管管理工作台静态资源。进入后端应用后，请求依次经过\textbf{鉴权与匿名白名单中间件}（校验 \codename{Authorization: Bearer} 随机令牌、账号封禁/锁定状态及角色权限，仅放行 U29 规定之匿名端点）和\textbf{日志与统一响应中间件}（生成并透传 \codename{traceId}、记录访问审计日志、封装 \codename{{code, message, data, traceId}} 统一响应体）。图片类文件统一经 \codename{/api/v1/common/files} 入口校验真实文件魔数与大小后，通过 \codename{common} 定义的 \codename{FileStore} 端口写入腾讯云 COS，业务接口仅接收并保存对象键（U30）。
-  \item \textbf{后端模块化单体应用层}：包含四大业务子系统（12 个业务模块）以及 \codename{notify}、\codename{common}、\codename{integration} 三个横切与基础设施模块。控制器（Controller）负责参数校验与身份上下文注入，服务层负责业务编排与事务边界控制。所有外部系统调用均收敛于 \codename{integration} 模块，通过端口与适配器模式封装 \codename{WechatGateway}、\codename{BillGateway}、\codename{LlmGateway} 及 COS 适配器，并借助 Resilience4j 实现超时熔断、重试与降级。外部结果在架构层面\textbf{仅允许流向 \codename{auth}、\codename{preentry}、\codename{aichef} 与 \codename{notify}} 四个模块，严禁绕过预录入层直接写入 \codename{food_item}，从结构上固化核心约束 C4。
-  \item \textbf{数据存储与外部服务层}：MySQL 8.0 持久化 24 张业务与审计表；Redis 7.0 托管登录会话令牌及 AI 每日额度计数；腾讯云 COS 托管小票原图、菜谱成品图与审计冷归档。外部微信开放平台、条码/支付账单服务与多模态大模型服务均通过独立 WireMock 或真实上游配置按环境无缝切换。
+  \item \textbf{双端入口隔离}：小程序端（普通用户/游客）与 Web 管理工作台（内容/系统管理员）按接口前缀（\codename{/api/v1/} 与 \codename{/api/v1/admin/}）及角色严格隔离。
+  \item \textbf{横切中间件与文件收口}：Nginx 统一终止 HTTPS（TLS 1.2+）；应用内依次经鉴权/匿名白名单中间件（校验 Redis 随机令牌与封禁状态，仅放行 U29 匿名端点）和日志/统一响应中间件（透传 \codename{traceId} 与统一响应体）。图片统一经 \codename{/api/v1/common/files} 校验魔数与大小后通过 \codename{FileStore} 端口写入 COS，业务接口仅存对象键（U30）。
+  \item \textbf{外部网关收敛与容错}：全部外部调用收敛于 \codename{integration}（\codename{WechatGateway}、\codename{BillGateway}、\codename{LlmGateway} 及 COS 适配器），采用超时与重试容错封装（预留 Resilience4j 熔断扩展）。外部结果在架构层面\textbf{仅允许流向 \codename{auth}、\codename{preentry}、\codename{aichef} 与 \codename{notify}}，严禁绕过预录入层直接写入 \codename{food_item}（C4）。
 \end{enumerate}
+\endgroup
 
 \subsubsection{技术栈选型}
 依据分析规约 4.2 节与设计基线 D1、D2、D5，系统前后端、中间件与测试运维技术栈汇总见表 \ref{tab:techstack}。
@@ -50,7 +51,7 @@
 \hline
 对象存储 & 腾讯云 COS & 托管小票识别原图（按策略 30 天清理）、用户原创菜谱配图及超期审计日志冷归档。 \\
 \hline
-容错与外部模拟 & Resilience4j；WireMock（独立部署） & 统一实现微信/账单 3 s、大模型 8 s 硬超时、重试 2 次与熔断降级；WireMock 独立模拟上游并支持故障延时注入。 \\
+容错与外部模拟 & 超时与重试容错封装（预留 Resilience4j 熔断扩展）；WireMock（独立部署） & 统一执行微信/账单 3 s、大模型 8 s 硬超时与推送重试 2 次降级；WireMock 独立模拟上游并支持故障延时注入。 \\
 \hline
 小程序客户端 & 微信原生框架 + TypeScript + Vant Weapp & 直接调用微信 \codename{code2Session} 登录、一次性订阅消息授权、相机扫码拍照与本地弱网离线存储能力。 \\
 \hline

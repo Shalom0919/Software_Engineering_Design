@@ -11,6 +11,38 @@
   \item \textbf{首次登录的 3 步新手指引（需求规约 6.4）}：用户首次登录进入冰箱首页（\codename{mp02}）时，依次以三张全屏卡片介绍“入库（手动、账单、扫码、拍小票）”“临期颜色与提醒”“今晚吃什么与采购清单”，每张卡片右上角均有“跳过”，末张卡片“开始使用”进入首页。是否已看过只记在小程序本地存储（键 \codename{onboardingDone}），不上传服务端、不占用接口与数据库；换设备或清除缓存后会再展示一次。
 \end{enumerate}
 
+关键页面表单控件的前端输入格式与范围约束统一汇总见表 \ref{tab:form_constraints}（后端接口层执行同等校验，详见《详细设计规约》第 5 章）。
+
+\begin{table}[H]
+\centering
+\caption{关键页面表单控件输入约束汇总表}
+\label{tab:form_constraints}
+\footnotesize
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\textwidth}{|p{2.5cm}|p{2.2cm}|X|}
+\hline
+\rowcolor{HeaderBg}
+\textbf{控件/字段} & \textbf{所属页面} & \textbf{前端格式与范围约束} \\
+\hline
+用户名 & \codename{mp01}、\codename{mp13} & 4 至 16 位字母、数字或下划线（\codename{[A-Za-z0-9\_]\{4,16\}}），必填。 \\
+\hline
+登录密码 & \codename{mp01}、\codename{mp13} & 8 至 20 位，须同时包含大写字母、小写字母与数字。 \\
+\hline
+昵称 / 居家人数 & \codename{mp12}、\codename{mp02} & 昵称 2 至 12 字；居家人数 1 至 10 整数（新建账号默认 2 人）。 \\
+\hline
+自定义忌口 & \codename{mp12} & 单条 1 至 10 字，命中敏感词或重复项即时拦截。 \\
+\hline
+食材名称 / 数量 / 金额 & \codename{mp03}、\codename{mp04} & 名称 1 至 20 字；数量 $(0, 99999]$（连续称量/计件最多 2 位小数）；金额 $[0, 99999]$（精确到 0.01 元）。 \\
+\hline
+原创菜谱标题 & \codename{mp15} & 2 至 30 字，必填；步骤不少于 1 步。 \\
+\hline
+图片上传（小票/菜谱） & \codename{mp04}、\codename{mp15} & 仅允许 JPG/PNG（前端后缀过滤 + 后端魔数校验）；小票单张 $\le 5\text{ MB}$；菜谱配图 $\le 3$ 张、单张 $\le 5\text{ MB}$。 \\
+\hline
+封禁 / 驳回 / 下架原因 & 管理工作台 & 必填，长度不少于 5 字，提交时同步写入不可篡改审计日志。 \\
+\hline
+\end{tabularx}
+\end{table}
+
 \subsubsection{关键弹窗与交互反馈清单}
 系统全部核心业务弹窗、异常提示及与第 3、7 章的对应关系见表 \ref{tab:popups}。
 

@@ -75,7 +75,7 @@ UC-01 & 注册与账号登录 & I1 & \codename{auth} & 调 \codename{profile}（
 \hline
 UC-02 & 居家人数与饮食偏好设置 & I1 & \codename{profile} & 独立写入 \codename{user_profile}；变更人数后由 \codename{inventory}/\codename{shopping} 查询时实时重算 $T_{\text{est}}$。 \\
 \hline
-UC-03 & 账号风控、系统参数与字典管理 & I1 & \codename{sysadmin} & 调 \codename{auth}（封禁吊销会话、解封清零失败计数），同事务写 \codename{common} 审计日志并提交后刷 Redis。 \\
+UC-03 & 账号风控、系统参数与字典管理 & I1 & \codename{sysadmin} & 调 \codename{auth}（封禁吊销会话、解封清零失败计数），同事务写 \codename{common} 审计日志。 \\
 \hline
 UC-04 & 食材入库与消耗状态管理 & I1 & \codename{inventory} & 调 \codename{profile}（人数）、\codename{sysadmin}（字典保质期与基准耗速）、\codename{ledger}（入库记食品账及补录联动）。 \\
 \hline
@@ -145,9 +145,43 @@ UC-12 & 菜谱内容审核与举报处理 & I1 / I2 & \codename{community} & I1 
 \end{tabularx}
 \end{table}
 
-\subsubsection{四个业务子系统设计类图与分析类去向}
+\subsubsection{软件体系结构总图（子系统间关联与依赖）}
+在表 \ref{tab:call_dir} 模块调用方向约束基础上，图 \ref{fig:sw_arch_subsystems} 给出顶层软件体系结构总图，展示 4 个业务子系统与 3 个横切基础设施包（\codename{notify}、\codename{common}、\codename{integration}）之间的关联与依赖关系。
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth,height=0.52\textheight,keepaspectratio]{figures/sw_arch_subsystems.png}
+  \caption{鲜厨管家软件体系结构总图（子系统间关联与依赖）}
+  \label{fig:sw_arch_subsystems}
+\end{figure}
+
+{\sloppy 从面向对象类关系收敛维度看，全系统全部\textbf{聚合}（\codename{FoodItem o-- ConsumptionLog}）、\textbf{组合}（\codename{PreEntryBatch *-- PreEntryItem}、\codename{Recipe *-- RecipeIngredient}、\codename{ShoppingItem *-- ShoppingItemRecipe}）与\textbf{继承}（\codename{User <|-- RegisteredUser / ContentAdmin / SystemAdmin}）关系均严格收敛在各自所属子系统内部，以保障子系统高内聚；跨子系统仅存在受控的单向/双向\textbf{关联}（经各子系统公开 \codename{api} 服务接口访问）以及面向 \codename{common} 公共端口、\codename{integration} 外部网关和三条同步领域事件（\codename{X10}、\codename{X24}、\codename{X02a}）的\textbf{依赖}，全局无循环依赖。\par}
+
+\subsubsection{四个业务子系统设计类图与基础设施类演化}
 \begingroup\sloppy
-参照概要设计粒度规范，本节按 4 个业务子系统分别给出设计类图（图 \ref{fig:cls_sub1} 至图 \ref{fig:cls_sub4}），每张图表达该子系统内控制器、公开服务接口、核心领域实体类的一句话职责及跨模块接口协作关系；具体编程语言类型、数据访问类（Mapper）与方法签名详见《详细设计规约》第 3、4 章。分析规约中的全部 17 个分析类在设计阶段的去向均可逐一追溯：15 个领域实体类直接落位于对应业务模块（其中 \codename{RegisteredUser} 的个人偏好拆分为 \codename{UserProfile}，\codename{PreEntryItem} 增设批次头 \codename{PreEntryBatch}，\codename{Recipe} 拆出 \codename{RecipeIngredient} 并按 U17 独立建 \codename{FreshnessTip}），2 个外部服务分析类 \codename{WechatAuthService} 与 \codename{LLMService} 映射为 \codename{integration} 模块的 \codename{WechatGateway} 与 \codename{LlmGateway}。
+参照概要设计粒度规范，图 \ref{fig:cls_sub1} 至图 \ref{fig:cls_sub4} 按 4 个业务子系统给出设计类图：前端统一经各子系统 \codename{<<boundary / Controller>>} 控制器访问，跨子系统统一经模块 \codename{<<public api>>} 服务接口访问，内部实体、实现类与物理表结构对外隐藏。需求分析规约中的全部 17 个分析类均已完整落位（15 个领域实体类落位于 4 个业务子系统，2 个外部服务类映射为 \codename{integration} 下的 \codename{WechatGateway} 与 \codename{LlmGateway}），逐类去向与物理建表映射见 6.1 节表 \ref{tab:class_table_map}，此处不再重复展开。除 17 个分析类外，概要设计阶段补充的四类基础设施类演化映射见表 \ref{tab:infra_classes}。
+
+\begin{table}[H]
+\centering
+\caption{概要设计阶段补充的四类基础设施类演化映射表}
+\label{tab:infra_classes}
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{|p{2.6cm}|p{3.8cm}|X|}
+\hline
+\rowcolor{HeaderBg}
+\textbf{基础设施类别} & \textbf{架构角色与落点} & \textbf{核心职责与本规约对应位置} \\
+\hline
+界面类（Boundary/UI） & 15 个小程序页 + 5 个管理工作台页 & 承接表单输入校验、交互弹窗与视图渲染，不直接访问数据库（见第 4 章）。 \\
+\hline
+控制类（Controller） & 各业务模块对外 HTTP 控制器 & 路由分发、身份上下文提取、参数校验与统一响应封装，对外隐藏内部服务实现（见 2.2、3.1 节）。 \\
+\hline
+通用数据库访问类 & MyBatis-Plus 通用 \codename{BaseMapper} + 只追加 \codename{AuditLogMapper} & 封装单表 CRUD、乐观锁与分页查询；每表仅由所属模块 Mapper 写入，审计表独立只追加（见 6.1 节）。 \\
+\hline
+常量与配置类 & \codename{common.domain} 枚举 + \codename{SystemConfig} / \codename{ConfigReader} & 静态业务枚举常量统一收敛于 \codename{common.domain}；动态可热配风控与预警阈值收敛于 \codename{system\_config} 表并由 \codename{ConfigReader} 只读暴露。 \\
+\hline
+\end{tabularx}
+\end{table}
 
 \paragraph{（1）用户与权限管理子系统设计类图}
 本子系统包含 \codename{auth}、\codename{profile} 与 \codename{sysadmin} 三个模块，如图 \ref{fig:cls_sub1} 所示。抽象基类 \codename{User} 派生 \codename{RegisteredUser}、\codename{ContentAdmin} 与 \codename{SystemAdmin} 三个身份子类，对应物理单表继承 \codename{user_account}（U8）；\codename{AuthController} 经 \codename{AuthService} 完成认证与会话吊销，注册时调用 \codename{ProfileService} 初始化 \codename{UserProfile}；\codename{SystemAdminService} 维护 \codename{SystemConfig} 与 \codename{FoodDictItem}，同时实现 \codename{common} 的 \codename{ConfigReader} 端口供全系统只读读取动态参数。

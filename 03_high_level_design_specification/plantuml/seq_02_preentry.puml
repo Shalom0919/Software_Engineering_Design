@@ -13,8 +13,8 @@ participant "common\n(事件总线)" as Bus
 participant "shopping" as Shop
 
 == 阶段一：外部导入或采购转入生成预录入批次（强制隔离） ==
-alt 条码 / 支付账单 / 生鲜订单 / 小票识别
-  Client -> Pre : API-PRE-01 创建外部预录入批次
+alt 条码 / 支付账单 / 生鲜订单（API-PRE-01）或小票识别（API-PRE-02）
+  Client -> Pre : API-PRE-01（条码/账单）或 API-PRE-02（小票识别）创建预录入批次
   Pre -> Ext : 调用条码/账单（3s）或小票识别（8s）
   Ext --> Pre : 原始商品明细与总额（可选）
 else 采购清单一键转入（U6）

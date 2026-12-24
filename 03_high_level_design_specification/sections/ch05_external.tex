@@ -1,7 +1,7 @@
 % 负责人：李泽远（初稿由文档组依据需求规约第 3 章、分析规约 4.3 与基线 D3、U2、U4、U16、U30 整理；2026-12-09 团队代为评审确认后，李泽远复核修订）
 \section{外部接口设计}\label{sec:external}
 
-系统依赖四类外部服务。所有外部调用都只由 \codename{integration} 模块发起：微信、条码账单与大模型三类上游分别封装为 \codename{WechatGateway}、\codename{BillGateway} 与 \codename{LlmGateway}，对象存储由 \codename{integration} 实现 \codename{common} 定义的 \codename{FileStore} 端口（D3、U30）。外部返回的业务数据只能流向 \codename{auth}、\codename{preentry}、\codename{aichef} 与 \codename{notify}，不直接写入库存（2.2 节表 \ref{tab:call_dir}）。各网关通过配置在真实上游与独立部署的 WireMock 之间切换，超时、重试与熔断由 Resilience4j 统一执行，超时值放在应用配置文件（U10）。表 \ref{tab:external_overview} 汇总四类接口，5.1 至 5.4 节逐一说明用途、协议、请求方式、数据格式与接入要求。外部报文均为 JSON，下文以字段表描述，不贴报文示例。
+系统依赖四类外部服务。所有外部调用都只由 \codename{integration} 模块发起：微信、条码账单与大模型三类上游分别封装为 \codename{WechatGateway}、\codename{BillGateway} 与 \codename{LlmGateway}，对象存储由 \codename{integration} 实现 \codename{common} 定义的 \codename{FileStore} 端口（D3、U30）。外部返回的业务数据只能流向 \codename{auth}、\codename{preentry}、\codename{aichef} 与 \codename{notify}，不直接写入库存（2.2 节表 \ref{tab:call_dir}）。各网关通过配置在真实上游与独立部署的 WireMock 之间切换，采用超时与重试容错封装（预留 Resilience4j 熔断扩展），超时值放在应用配置文件（U10）。表 \ref{tab:external_overview} 汇总四类接口，5.1 至 5.4 节聚焦协议、端点、超时、降级与字段映射（业务背景详见《需求规约》第 3、4 章）。外部报文均为 JSON，下文以字段表描述，不贴报文示例。
 
 {\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.12}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{6.1cm}@{}}
@@ -111,18 +111,7 @@
 }
 
 \subsubsection{真实接入的边界与后续扩展}
-
-用户买菜扫码付款或下单后直接同步清单、省去逐条手录，是本模块要达到的效果，本期以上述 WireMock 模拟实现。真实环境下按目前了解的情况，存在以下限制，实际对接前需再核实各平台的最新规定：
-
-\begin{enumerate}[label=（\arabic*）]
-  \item 微信支付、支付宝不向第三方应用开放读取用户账单的接口，用户只能自行导出账单文件；导出内容只有商户、金额与时间，没有商品明细，只能用于粗略记账，不能直接生成食材清单。
-  \item 扫码付款只完成支付动作，不会把购买的商品条目传给小程序。
-  \item 生鲜电商与外卖平台的订单明细通常只在各自应用内查看，没有面向个人用户的订单查询接口，也无法取得个人授权。
-\end{enumerate}
-
-因此本规约保留“账单与订单同步”的网关抽象（\codename{BillGateway}）：上游换成真实接口时只替换网关实现，预录入、三层校验与双轨记账不受影响；同时提供小票识别（5.3 节，Iteration 2）与条码扫描两条不依赖平台授权的替代路径，覆盖免手录的主要场景。
-
-后续可按来源扩展、不改变预录入主流程的做法有两种，本期不实现：（a）导入电子发票文件（PDF 或 XML），发票含商品名称、数量与金额，转换为预录入条目；（b）导入用户自行导出的支付账单文件，仅用于补记日用与食品的总支出。两者实现时均在 \codename{pre_entry_batch.source} 增加一种来源枚举，经现有接口建批，仍须通过预录入隔离与人工确认才能入库记账。
+{\sloppy 受商业授权限制（详见《需求规约》第 3 章），支付平台与生鲜电商暂不向个人应用开放商品明细查询接口，故本期保留 \codename{BillGateway} 网关抽象并用 WireMock 模拟，同时以小票识别（5.3 节）与条码扫描覆盖免手录场景。后续如需扩展电子发票（PDF/XML）或个人导出账单文件，仅需在 \codename{pre\_entry\_batch.source} 增加来源枚举并复用现有预录入隔离与双轨记账流程，不改动上游接口契约。\par}
 
 \subsection{大模型接口}\label{sec:llm}
 

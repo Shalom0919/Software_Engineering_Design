@@ -36,26 +36,20 @@
 \end{enumerate}
 
 \subsection{术语与符号}\label{sec:terms}
-表 \ref{tab:terms} 列出了本规约正文中统一使用的领域术语、缩写与数学符号（均与需求规约及需求分析规约保持一致）。
+通用业务术语及核心数学符号（如 $K_{\max}$、$T_{\text{lock}}$、$D$、$N_{\text{over}}$、$T_{\text{est}}$、$\bar{v}_i$ 等）沿用《鲜厨管家需求规约》与《鲜厨管家需求分析规约》，本节不再重复。表 \ref{tab:terms} 仅列出本规约新增或重点使用的架构与工程术语。
 
 \begin{table}[H]
 \centering
-\caption{概要设计规约术语与符号表}
+\caption{概要设计规约新增架构与工程术语表}
 \label{tab:terms}
 \small
-\renewcommand{\arraystretch}{1.22}
+\renewcommand{\arraystretch}{1.18}
 \begin{tabularx}{\textwidth}{|p{3.6cm}|X|}
 \hline
 \rowcolor{HeaderBg}
-\textbf{术语或符号} & \textbf{含义说明} \\
+\textbf{术语或缩写} & \textbf{含义说明} \\
 \hline
 I1 / I2 & Iteration 1（基础闭环与账单分账版本）/ Iteration 2（多模态大模型与社区共创版本）。 \\
-\hline
-$K_{\max}$、$T_{\text{lock}}$ & 密码连续输错最大允许次数（默认 5 次，可配 3 至 10 次）与自动锁定时长（默认 15 分钟，可配 5 至 120 分钟）。 \\
-\hline
-$D$、$N_{\text{over}}$ & 食材剩余保质期天数（过期日期减当前东八区自然日）与已超期天数（$D < 0$ 时取 $-D$）。 \\
-\hline
-$T_{\text{est}}$、$\bar{v}_i$ & 按当前居家人数估算的食材预计消耗天数与历史人均日消耗速率（查询采购清单或入库时现算，不落库）。 \\
 \hline
 预录入（隔离区） & 所有条码、账单、小票及采购清单转入的外部或批量结果必须先进入 \codename{pre_entry_batch} / \codename{pre_entry_item} 完成防幻觉校验与人工复核，禁止直接写入冰箱库存表。 \\
 \hline
@@ -65,7 +59,7 @@ J1 至 J4 & 系统内置的四个定时任务：J1 临期迁移（00:05）、J2 
 \hline
 RBAC & 基于角色的访问控制（Role-Based Access Control），本系统严格隔离游客、普通注册用户、内容管理员与系统管理员四类角色权限。 \\
 \hline
-WireMock / COS & 独立部署的外部接口模拟服务（模拟条码账单、微信、大模型）/ 腾讯云对象存储（Cloud Object Storage，托管图片与冷归档）。 \\
+WireMock / COS & 独立部署的外部接口模拟服务（模拟条码账单、微信、大模型）/ 腾讯云对象存储（托管图片与审计冷归档）。 \\
 \hline
 P95 / TPS & 第 95 百分位接口响应时间 / 每秒事务处理数（Transactions Per Second），用于 JMeter 压测验收。 \\
 \hline

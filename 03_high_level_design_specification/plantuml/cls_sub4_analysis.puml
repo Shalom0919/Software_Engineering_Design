@@ -8,10 +8,10 @@ skinparam ranksep 38
 skinparam linetype ortho
 
 package "ledger 模块" as p_ledg {
-  class LedgerController {
+  class LedgerController <<boundary / Controller>> {
     提供消费账单与按日明细查询入口
   }
-  interface LedgerService {
+  interface LedgerService <<public api>> {
     食品与日用双轨记账及按月汇总接口
   }
   class ExpenseRecord {
@@ -22,10 +22,10 @@ package "ledger 模块" as p_ledg {
 }
 
 package "report 模块" as p_rpt {
-  class ReportController {
+  class ReportController <<boundary / Controller>> {
     处理月报快照、归档查询与建议采纳
   }
-  interface ReportService {
+  interface ReportService <<public api>> {
     月度消费损耗核算与减量建议生成
   }
   class MonthlyReport {
@@ -41,10 +41,10 @@ package "report 模块" as p_rpt {
 }
 
 package "community 模块" as p_comm {
-  class CommunityController {
+  class CommunityController <<boundary / Controller>> {
     处理收藏、投稿、举报与内容审核
   }
-  interface CommunityService {
+  interface CommunityService <<public api>> {
     收藏快照管理、投稿审核与举报处置
   }
   class RecipeFavorite {
@@ -69,7 +69,7 @@ package "跨模块协作接口" as p_ext {
     读取 AI 菜品内容以生成收藏快照
   }
   interface NotifyService <<notify>> {
-    向作者推送审核与举报处理站内通知
+    向举报人推送工单处理结果通知（X28；作者通知由 recipe 经事件 X24 触发）
   }
 }
 

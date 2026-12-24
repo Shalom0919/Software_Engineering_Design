@@ -13,7 +13,7 @@ participant "Redis" as Redis
 alt 账号密码登录（API-AUTH-01）
   Client -> Auth : POST /api/v1/auth/login (username, password)
   Auth -> Common : getConfig(maxLoginAttempts, lockDurationMinutes)
-  Common --> Auth : 返回 K_max, T_lock（优先读 Redis 热缓存）
+  Common --> Auth : 返回 K_max, T_lock（读取 system_config 表）
   Auth -> Auth : 读取 user_account 并校验入口角色、BANNED 与 LOCKED
   alt 账号已封禁或仍在锁定期
     Auth -> Common : appendAudit(LOGIN_BLOCKED, FAIL)

@@ -44,7 +44,7 @@
           <mxGeometry x="355" y="330" width="205" height="106" as="geometry"/>
         </mxCell>
 
-        <mxCell id="sv_redis" value="Docker 容器：Redis 7.0&#10;登录会话随机令牌&#10;SystemConfig 热缓存&#10;AI 每日额度计数" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fontFamily=Microsoft YaHei;fontSize=11.5;fillColor=#ECFDF5;strokeColor=#047857;fontColor=#1E293B;" vertex="1" parent="1">
+        <mxCell id="sv_redis" value="Docker 容器：Redis 7.0&#10;登录会话随机令牌&#10;AI 每日额度计数" style="rounded=1;arcSize=8;whiteSpace=wrap;html=0;fontFamily=Microsoft YaHei;fontSize=11.5;fillColor=#ECFDF5;strokeColor=#047857;fontColor=#1E293B;" vertex="1" parent="1">
           <mxGeometry x="580" y="330" width="205" height="106" as="geometry"/>
         </mxCell>
 

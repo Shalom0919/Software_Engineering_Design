@@ -29,14 +29,21 @@ loop 遍历当日未提醒的到点用户
     Exp -> Ntf : dispatchDailyUrgent(userId, today, urgentList)
     Ntf -> Ntf : 查询 msg_subscription 剩余授权次数（U2）
     alt remaining_count > 0
-      loop 最多尝试 3 次（首次 3s 超时 + 5s 内重试 2 次）
-        Ntf -> Wechat : sendSubscribeMessage(openId, templateId, summary)
-        Wechat --> Ntf : 成功 / 拒收 / 超时失败
-      end
+      Ntf -> Wechat : sendSubscribeMessage(openId, templateId, summary)（首调 3s 超时）
       alt 推送成功
         Ntf -> Ntf : 扣减 1 次 remaining_count 并写 push_log(SUCCESS)
-      else 拒收或重试仍失败
-        Ntf -> Ntf : 不扣次数，写 push_log(FAILED) 并写站内 notification 兜底
+      else 用户拒收（不重试）
+        Ntf -> Ntf : 不扣次数，写 push_log(NO_QUOTA) 并写站内 notification 兜底
+      else 网络/服务超时失败
+        loop 5s 内最多重试 2 次
+          Ntf -> Wechat : sendSubscribeMessage 重试
+          Wechat --> Ntf : 成功 / 失败
+        end
+        alt 重试成功
+          Ntf -> Ntf : 扣减 1 次 remaining_count 并写 push_log(SUCCESS)
+        else 重试仍失败
+          Ntf -> Ntf : 不扣次数，写 push_log(FAILED) 并写站内 notification 兜底
+        end
       end
     else remaining_count == 0
       Ntf -> Ntf : 写 push_log(NO_QUOTA) 并写站内 notification（点亮首页红点）

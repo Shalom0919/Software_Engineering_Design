@@ -8,10 +8,10 @@ skinparam ranksep 38
 skinparam linetype ortho
 
 package "auth 模块" as p_auth {
-  class AuthController {
+  class AuthController <<boundary / Controller>> {
     处理登录、注册、绑定与登出请求
   }
-  interface AuthService {
+  interface AuthService <<public api>> {
     账号认证、锁定恢复与会话吊销接口
   }
   abstract class User {
@@ -34,10 +34,10 @@ package "auth 模块" as p_auth {
 }
 
 package "profile 模块" as p_profile {
-  class ProfileController {
+  class ProfileController <<boundary / Controller>> {
     处理居家人数与饮食偏好请求
   }
-  interface ProfileService {
+  interface ProfileService <<public api>> {
     个人偏好读写与人数变更接口
   }
   class UserProfile {
@@ -48,10 +48,10 @@ package "profile 模块" as p_profile {
 }
 
 package "sysadmin 模块" as p_sysadmin {
-  class SystemAdminController {
+  class SystemAdminController <<boundary / Controller>> {
     处理风控、参数、字典与审计查询
   }
-  interface SystemAdminService {
+  interface SystemAdminService <<public api>> {
     封禁解封、参数热配与字典维护接口
   }
   class SystemConfig {

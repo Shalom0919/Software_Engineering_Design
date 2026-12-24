@@ -8,10 +8,10 @@ skinparam ranksep 38
 skinparam linetype ortho
 
 package "preentry 模块" as p_pre {
-  class PreEntryController {
+  class PreEntryController <<boundary / Controller>> {
     处理扫码、账单、小票预录入与确认
   }
-  interface PreEntryService {
+  interface PreEntryService <<public api>> {
     三层防幻觉校验与双轨分流落库接口
   }
   class PreEntryBatch {
@@ -27,10 +27,10 @@ package "preentry 模块" as p_pre {
 }
 
 package "inventory 模块" as p_inv {
-  class InventoryController {
+  class InventoryController <<boundary / Controller>> {
     处理手动入库、编辑、消耗与丢弃请求
   }
-  interface InventoryService {
+  interface InventoryService <<public api>> {
     库存台账、状态迁移与流水记录接口
   }
   class FoodItem {
@@ -46,10 +46,10 @@ package "inventory 模块" as p_inv {
 }
 
 package "expiry 模块" as p_exp {
-  class ExpiryController {
-    提供预警列表与手动触发检查入口
+  class ExpiryController <<boundary / Controller>> {
+    提供临期预警汇总查询入口（API-EXP-01）
   }
-  interface ExpiryService {
+  interface ExpiryService <<public api>> {
     J1 批量状态迁移与 J2 到点提醒编排
   }
   ExpiryController --> ExpiryService

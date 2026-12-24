@@ -1,0 +1,95 @@
+@startuml
+!include style.iuml
+scale 2400 width
+top to bottom direction
+skinparam packageStyle rectangle
+skinparam nodesep 34
+skinparam ranksep 46
+skinparam linetype ortho
+
+package "1. 用户与权限管理子系统\n(auth / profile / sysadmin)" as sub1 {
+  class "对外入口门面\n<<boundary / Controller>>" as s1_ctrl {
+    AuthController / ProfileController / SystemAdminController
+  }
+  interface "公开服务接口\n<<public api>>" as s1_api {
+    AuthService / ProfileService / SystemAdminService
+  }
+  s1_ctrl --> s1_api
+}
+
+package "2. 冰箱库存与临期预警子系统\n(preentry / inventory / expiry)" as sub2 {
+  class "对外入口门面\n<<boundary / Controller>>" as s2_ctrl {
+    PreEntryController / InventoryController / ExpiryController
+  }
+  interface "公开服务接口\n<<public api>>" as s2_api {
+    PreEntryService / InventoryService / ExpiryService
+  }
+  s2_ctrl --> s2_api
+}
+
+package "3. 菜谱规划与采购清单子系统\n(recipe / shopping / aichef)" as sub3 {
+  class "对外入口门面\n<<boundary / Controller>>" as s3_ctrl {
+    RecipeController / ShoppingController / AiChefController
+  }
+  interface "公开服务接口\n<<public api>>" as s3_api {
+    RecipeService / ShoppingService / AiChefService
+  }
+  s3_ctrl --> s3_api
+}
+
+package "4. 消费损耗分析与社区子系统\n(ledger / report / community)" as sub4 {
+  class "对外入口门面\n<<boundary / Controller>>" as s4_ctrl {
+    LedgerController / ReportController / CommunityController
+  }
+  interface "公开服务接口\n<<public api>>" as s4_api {
+    LedgerService / ReportService / CommunityService
+  }
+  s4_ctrl --> s4_api
+}
+
+package "notify 通知模块" as p_notify {
+  interface "NotifyService\n<<public api>>" as ntf_api {
+    订阅授权 / 推送重试 / 站内通知
+  }
+}
+
+package "common 横切基础设施" as p_common {
+  interface "公共端口与事件总线\n<<common>>" as com_api {
+    ConfigReader / FileStore / Audit / DomainEventBus
+  }
+}
+
+package "integration 外部网关" as p_integ {
+  interface "外部适配网关\n<<integration>>" as int_api {
+    WechatGateway / BillGateway / LlmGateway / COS
+  }
+}
+
+' 跨子系统业务关联（实线箭头，严格依据表 U24）
+sub2 --> sub1 : profile / sysadmin
+sub2 --> sub4 : ledger
+sub2 --> p_notify : expiry->notify
+sub3 --> sub2 : inventory / preentry
+sub3 --> sub1 : profile / sysadmin
+sub3 --> sub4 : shopping->report
+sub4 --> sub3 : community->recipe,aichef
+sub4 --> sub2 : report->inventory
+sub4 --> p_notify : community->notify
+
+' 横切依赖与外部网关依赖（虚线箭头）
+sub1 ..> p_common : 依赖公共端口
+sub2 ..> p_common : 依赖公共端口
+sub3 ..> p_common : 依赖公共端口
+sub4 ..> p_common : 依赖公共端口
+
+sub1 ..> p_integ : auth->Wechat
+sub2 ..> p_integ : preentry->Bill/Llm
+sub3 ..> p_integ : aichef->Llm
+p_notify ..> p_integ : 订阅消息推送
+
+' 同步领域事件解耦（经 common 事件总线，无反向调用环）
+sub2 ..> sub3 : 事件 X10 (preentry=>shopping)
+sub3 ..> p_notify : 事件 X24 (recipe=>notify)
+sub1 ..> p_notify : 事件 X02a (auth=>notify)
+
+@enduml

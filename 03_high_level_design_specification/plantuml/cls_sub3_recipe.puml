@@ -8,10 +8,10 @@ skinparam ranksep 38
 skinparam linetype ortho
 
 package "recipe 模块" as p_rcp {
-  class RecipeController {
+  class RecipeController <<boundary / Controller>> {
     处理公开菜谱、保鲜常识与匹配扣减
   }
-  interface RecipeService {
+  interface RecipeService <<public api>> {
     临期加权匹配、拆解原料与常识维护
   }
   class Recipe {
@@ -30,10 +30,10 @@ package "recipe 模块" as p_rcp {
 }
 
 package "shopping 模块" as p_shop {
-  class ShoppingController {
+  class ShoppingController <<boundary / Controller>> {
     处理选菜清单、离线同步与一键入库
   }
-  interface ShoppingService {
+  interface ShoppingService <<public api>> {
     清单合并、双防浪费提示与批次转入
   }
   class ShoppingItem {
@@ -48,10 +48,10 @@ package "shopping 模块" as p_shop {
 }
 
 package "aichef 模块" as p_ai {
-  class AiChefController {
+  class AiChefController <<boundary / Controller>> {
     处理 AI 配菜生成、历史查询与反馈
   }
-  interface AiChefService {
+  interface AiChefService <<public api>> {
     日额度预占、脱敏调用、降级与留存
   }
   class AIRecipeRecord {
