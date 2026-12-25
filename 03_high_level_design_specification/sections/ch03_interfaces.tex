@@ -179,10 +179,10 @@
 \texttt{batchId}\,/\allowbreak\,\texttt{total\allowbreak Reviewed} & 路径/\allowbreak 体 & 整数/\allowbreak 布尔 & 是/\allowbreak 否 & 批次编号（兼幂等键）；带总额偏差告警时 \texttt{total\allowbreak Reviewed} 必为 true\\
 \midrule
 \texttt{batchId}\,/\allowbreak\,\texttt{confirmed\allowbreak At} & 返回 & 整数/时间点 & — & 批次编号与确认时间\\
-\texttt{food\allowbreak Count}\,/\allowbreak\,\texttt{non\allowbreak Food\allowbreak Count} & 返回 & 整数 & — & 入冰箱食材条数与仅记日用账条数\\
-\texttt{foodIds}\,/\allowbreak\,\texttt{expense\allowbreak Ids} & 返回 & 数组 & — & 新建库存编号与双轨账单编号集合\\
+\texttt{foodCount}\,/\allowbreak\,\texttt{nonFoodCount} & 返回 & 整数 & — & 已确认的食材与日用品条数，均含零金额条目\\
+\texttt{foodIds}\,/\allowbreak\,\texttt{expenseIds} & 返回 & 数组 & — & 入库编号和实际生成的账单编号，两组长度可不同\\
 \bottomrule\end{longtable}\addtocounter{table}{-1}}
-\apirule{单事务内：\codename{FOOD} 经 \texttt{inventory} 入库并记食品账，\texttt{NON\_\allowbreak FOOD} 经 \codename{ledger} 仅记日用账；来源为 \texttt{SHOPPING\_\allowbreak LIST} 时发同步事件由 \texttt{shopping} 置 \codename{STOCKED}（U6）；任一步失败整批回滚。重复确认按条目编号查回原库存和账单编号，不重复写入。专有业务码：31001 尚有待复核项或未核对总额。}
+\apirule{食材入库，日用品不入库。金额为正时分别记食品账和日用账。采购来源确认后由 X10 将对应清单项置为 STOCKED（U6）。同一事务内任一步失败整批回滚。重复确认按条目编号查回结果。仍有待复核项或总额告警未核对时返回 31001。}
 
 \subsubsection{菜谱规划与采购清单子系统接口}\label{sec:api-recipe}
 \textbf{前后端数据流转}：小程序今晚吃什么页（\codename{mp05}）、菜谱详情页（\codename{mp06}）、AI 配菜页（\codename{mp07}）、采购清单页（\codename{mp08}）、发现页（\codename{mp09}）及管理端内容维护页的请求进入 \texttt{Recipe\allowbreak Controller}/\texttt{Admin\allowbreak Recipe\allowbreak Controller}、\texttt{Shopping\allowbreak Controller} 与 \texttt{Ai\allowbreak Chef\allowbreak Controller}；服务层读写 \codename{recipe}、\texttt{recipe\_\allowbreak ingredient}、\texttt{freshness\_\allowbreak tip}、\texttt{shopping\_\allowbreak item}、\texttt{shopping\_\allowbreak item\_\allowbreak recipe}、\texttt{ai\_\allowbreak recipe\_\allowbreak record} 并跨模块查询库存、偏好与减量建议，返回匹配榜单、扣减预览或预录入批次号。典型代表接口如下：
@@ -194,10 +194,10 @@
 \texttt{foodIds}\,/\allowbreak\,\texttt{max\allowbreak Minutes} & 请求体 & 数组/整数 & 否 & 所选在库食材（不限个数，空则取全部有效库存）与最长烹饪时长\\
 \texttt{page}\,/\allowbreak\,\texttt{size} & 查询 & 整数 & 否 & 分页参数（见 3.1.1 节）\\
 \midrule
-\texttt{match\allowbreak Mode}\,/\allowbreak\,\texttt{total} & 返回 & 枚举/整数 & — & \codename{ALL}（含全部所选）或 \codename{PARTIAL}（按命中数降序）与总条数\\
+\texttt{match\allowbreak Mode}\,/\allowbreak\,\texttt{total} & 返回 & 枚举/整数 & — & \codename{ALL} 表示覆盖全部手选食材，未手选时表示主料齐全；否则为 \codename{PARTIAL}。总数按分页前的结果计算。\\
 \texttt{list[]} & 返回 & 数组 & — & 推荐菜谱：\texttt{recipe\allowbreak Id}、\codename{title}、\texttt{cover\allowbreak Url}、\texttt{cook\allowbreak Time\allowbreak Minutes}、\codename{score}、\codename{hitRate}、\texttt{urgent\allowbreak Hits}、\codename{missing}\\
 \bottomrule\end{longtable}\addtocounter{table}{-1}}
-\apirule{先过滤个人忌口，再计算主料命中率（黄/红临期食材权重 $\times 1.5$）；超期与终态不参与匹配；AI 配菜超时降级直接复用本接口。}
+\apirule{排除含忌口的菜谱，库存排除超期与终态批次。命中率 \codename{hitRate} 按命中主料数除以主料总数计算。排序分数 \codename{score} 对黄、红临期命中按 1.5 计权，可大于 1。AI 配菜降级时复用匹配逻辑。}
 
 \apihead{API-SHOP-06}{一键转入冰箱}{POST}{\texttt{/\allowbreak api/\allowbreak v1/\allowbreak shopping/\allowbreak transfer}}{用户}{需登录}{I1}{UC-08、UC-05}
 {\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
@@ -230,7 +230,7 @@
 
 \subsection{子系统间调用}\label{sec:cross-calls}
 
-表 \ref{tab:cross_calls} 按提供方分组，调用方通过公开服务接口访问。X02a、X10、X24 由发布方通过 common 的 DomainEventPublisher 同步投递，监听失败时事务回滚。方法签名见《详细设计规约》第 4 章。
+表 \ref{tab:cross_calls} 按提供方分组，调用方通过公开服务接口访问。X02a、X10、X24（I2 投稿审核） 由发布方通过 common 的 DomainEventPublisher 同步投递，监听失败时事务回滚。方法签名见《详细设计规约》第 4 章。
 
 {\scriptsize\setlength{\tabcolsep}{2.2pt}\renewcommand{\arraystretch}{1.1}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{2.95cm}>{\raggedright\arraybackslash}p{3.35cm}>{\raggedright\arraybackslash}p{2.65cm}>{\raggedright\arraybackslash}p{2.35cm}>{\raggedright\arraybackslash}p{3.6cm}@{}}
@@ -246,16 +246,16 @@ X03 & \texttt{Profile\allowbreak Service.\allowbreak get\allowbreak Owned(\allow
 X04 & \texttt{System\allowbreak Admin\allowbreak Service.\allowbreak match(\allowbreak )} & \texttt{raw\allowbreak Name:\allowbreak String(\allowbreak 1.\allowbreak .\allowbreak 40)} & \texttt{Optional<\allowbreak Dictionary\allowbreak View>}（品类、默认分区、保质期、耗速） & \texttt{inventory}（API-INV-03/04） & 读 \texttt{food\_\allowbreak dict\_\allowbreak item}（未命中返回空）。\\
 X08 & \texttt{System\allowbreak Admin\allowbreak Service.\allowbreak match(\allowbreak )} & \texttt{raw\allowbreak Name:\allowbreak String(\allowbreak 1.\allowbreak .\allowbreak 40)} & \texttt{Optional<\allowbreak Dictionary\allowbreak View>} & \texttt{preentry}（PRE-01、02 及 X17） & 同 X04，建批请求内完成分类（U18）。\\
 X11 & Profile\allowbreak Service.\allowbreak find\allowbreak Due() & day: Local\allowbreak Date、time: Local\allowbreak Time、cursor: Long（首次 null） & Page<Reminder\allowbreak Target> & Expiry\allowbreak Service.\allowbreak remind\allowbreak Due & 按用户编号分页查已到提醒时间的用户。\\
-X15 & \texttt{Profile\allowbreak Service.\allowbreak get\allowbreak Owned(\allowbreak )} & \texttt{user\allowbreak Id:\allowbreak Long(\allowbreak >0)} & \texttt{Profile\allowbreak View}（忌口集合与居家人数） & \codename{recipe}（API-RCP-02/05/06） & 同 X03。\\
-X19 & \texttt{Profile\allowbreak Service.\allowbreak get\allowbreak Owned(\allowbreak )} & \texttt{user\allowbreak Id:\allowbreak Long(\allowbreak >0)} & \texttt{Profile\allowbreak View}（居家人数） & \texttt{shopping}（API-SHOP-01/03） & 同 X03。\\
-X20 & \texttt{System\allowbreak Admin\allowbreak Service.\allowbreak match(\allowbreak )} & \texttt{raw\allowbreak Name:\allowbreak String(\allowbreak 1.\allowbreak .\allowbreak 40)} & \texttt{Optional<\allowbreak Dictionary\allowbreak View>}（默认分区与保质期 $T_{\text{shelf}}$） & \texttt{shopping}（SHOP-01、02、03） & 同 X04，缺失时提示“缺少保质期参考”（U27）。\\
+X15 & Profile\allowbreak Service.get\allowbreak Owned() & userId: Long & ProfileView（昵称、忌口、居家人数） & recipe（RCP-02、05、06 及 SHOP-03 取用料） & 详情按需读作者昵称。登录用户未指定份数时取居家人数。\\
+X19 & Profile\allowbreak Service.get\allowbreak Owned() & userId: Long & ProfileView（居家人数） & shopping（SHOP-01） & 查询清单时取当前居家人数。\\
+X20 & System\allowbreak Admin\allowbreak Service.match() & rawName: String（1 至 40 字） & Optional<\allowbreak Dictionary\allowbreak View> & shopping（SHOP-01、02、03） & 查询保质期（U27），手填或导入无编号配料时按名称查词条。\\
 X22 & \texttt{Profile\allowbreak Service.\allowbreak get\allowbreak Owned(\allowbreak )} & \texttt{user\allowbreak Id:\allowbreak Long(\allowbreak >0)} & \texttt{Profile\allowbreak View}（居家人数与忌口） & \codename{aichef}（API-AI-01） & 同 X03，服务端读取不信任请求体。\\
 \midrule
 \multicolumn{6}{@{}l}{\textbf{\color{PrimaryBlue}（2）冰箱库存与临期预警子系统对外接口}}\\
 X10 & Pre\allowbreak Entry\allowbreak Service.\allowbreak confirm 发布 Batch\allowbreak Confirmed & batch\allowbreak Id、user\allowbreak Id: Long，source\allowbreak Item\allowbreak Ids: List<Long> & 无 & 购物批次确认成功 & Shopping\allowbreak Service.\allowbreak on\allowbreak Batch\allowbreak Confirmed(event) 将已确认来源项置为 STOCKED。\\
 X13 & Inventory\allowbreak Service.\allowbreak list\allowbreak Available() & user\allowbreak Id: Long & List<Food\allowbreak Snapshot> & recipe（RCP-02、05、06） & 读取非终态批次，菜谱侧排除超期。\\
 X14 & \texttt{Inventory\allowbreak Service.\allowbreak consume\allowbreak Plan(\allowbreak )} & \texttt{actor:\allowbreak Actor}、\texttt{plan:\allowbreak Deduction\allowbreak Plan}（含 \texttt{operation\allowbreak Id} 与扣减行） & \texttt{List<\allowbreak Flow\allowbreak View>}（流水编号与最新余量） & \codename{recipe}（API-RCP-07） & 单事务逐批条件扣减 \texttt{food\_\allowbreak item} 并写 \texttt{consumption\_\allowbreak log}。\\
-X16 & \texttt{Inventory\allowbreak Service.\allowbreak list\allowbreak Available(\allowbreak )} 与 \texttt{aggregate\allowbreak Flows(\allowbreak )} & \texttt{user\allowbreak Id:\allowbreak Long(\allowbreak >0)}、\texttt{month:\allowbreak Year\allowbreak Month}（可选） & \texttt{List<\allowbreak Food\allowbreak Snapshot>} 与 \texttt{Flow\allowbreak Aggregate}（在库量与人均日耗速） & \texttt{shopping}（API-SHOP-01/03） & 读 \texttt{food\_\allowbreak item} 与 \texttt{consumption\_\allowbreak log}。\\
+X16 & Inventory\allowbreak Service.\allowbreak list\allowbreak Available() / aggregate\allowbreak Flows() & 前者传 userId: Long，后者另传 month: YearMonth & List<Food\allowbreak Snapshot> / Flow\allowbreak Aggregate & shopping（SHOP-03 / SHOP-01） & 加清单时查可用库存，展示清单时取耗速。\\
 X17 & \texttt{Pre\allowbreak Entry\allowbreak Service.\allowbreak from\allowbreak Shopping(\allowbreak )} & \texttt{cmd:\allowbreak Shopping\allowbreak Batch\allowbreak Command}（用户、来源清单项快照列表） & \texttt{Batch\allowbreak View}（\texttt{SHOPPING\_\allowbreak LIST} 批次） & \texttt{shopping}（API-SHOP-06） & 调 X08 匹配字典并写 \texttt{pre\_\allowbreak entry\_\allowbreak batch/\allowbreak item}。\\
 X21 & \texttt{Inventory\allowbreak Service.\allowbreak list\allowbreak Available(\allowbreak )} 与 \texttt{consume\allowbreak Plan(\allowbreak )} & 同 X13 / X14 & 同 X13 / X14 & \codename{aichef}（API-AI-01/06/07） & 同 X13 / X14。\\
 X25 & Inventory\allowbreak Service.\allowbreak aggregate\allowbreak Flows() & user\allowbreak Id: Long、month: Year\allowbreak Month & Flow\allowbreak Aggregate & report（RPT-01、03、J3） & 汇总消耗、丢弃、损耗金额和预警份数。\\
@@ -267,9 +267,9 @@ X26 & \texttt{Recipe\allowbreak Service.\allowbreak submit(\allowbreak )} / \cod
 X27 & \texttt{Ai\allowbreak Chef\allowbreak Service.\allowbreak ingredients(\allowbreak )}（及菜品快照读取） & \texttt{user\allowbreak Id:\allowbreak Long(\allowbreak >0)}、\texttt{record\allowbreak Id:\allowbreak Long(\allowbreak >0)}、\texttt{dish\allowbreak Key:\allowbreak String(\allowbreak 1.\allowbreak .\allowbreak 64)} & \texttt{List<\allowbreak Ingredient\allowbreak View>} / 菜品快照 & \texttt{community}（API-COMM-01） & 读 \texttt{ai\_\allowbreak recipe\_\allowbreak record}（供收藏独立快照 U14）。\\
 \midrule
 \multicolumn{6}{@{}l}{\textbf{\color{PrimaryBlue}（4）消费损耗分析与社区子系统对外接口}}\\
-X05 & Ledger\allowbreak Service.\allowbreak record() & cmd: Expense\allowbreak Command & Expense\allowbreak View & Inventory\allowbreak Service.\allowbreak add\allowbreak Manual、accept\allowbreak Confirmed & 按食材或条目编号防重。\\
+X05 & Ledger\allowbreak Service.\allowbreak record() & cmd: Expense\allowbreak Command & ExpenseView & Inventory\allowbreak Service.\allowbreak addManual、accept\allowbreak Confirmed & 金额为正时记食品账，按食材或条目编号防重。\\
  & Ledger\allowbreak Service.\allowbreak revise\allowbreak Food\allowbreak Amount() & cmd: Food\allowbreak Amount\allowbreak Command & void & Inventory\allowbreak Service.\allowbreak update & 按食材编号修改或补建食品账，保留购买日期。\\
-X09 & Ledger\allowbreak Service.\allowbreak record() & cmd: Expense\allowbreak Command & Expense\allowbreak View & Pre\allowbreak Entry\allowbreak Service.\allowbreak confirm & 日用品仅记账。\\
+X09 & Ledger\allowbreak Service.\allowbreak record() & cmd: Expense\allowbreak Command & ExpenseView & Pre\allowbreak Entry\allowbreak Service.\allowbreak confirm & 日用品金额为正时记账。\\
 X32 & Ledger\allowbreak Service.\allowbreak confirmed\allowbreak Expense\allowbreak Ids() & user\allowbreak Id: Long、pre\allowbreak Ids: List<Long> & List<Long> & Pre\allowbreak Entry\allowbreak Service.\allowbreak confirm & 重复确认按条目顺序恢复账单编号。\\
 X18 & \texttt{Report\allowbreak Service.\allowbreak advice(\allowbreak )} & \texttt{user\allowbreak Id:\allowbreak Long(\allowbreak >0)}、\texttt{month:\allowbreak Year\allowbreak Month} & \texttt{List<\allowbreak Advice\allowbreak View>}（仅 \texttt{SUGGESTED}/\codename{APPLIED}） & \texttt{shopping}（API-SHOP-01） & 读 \texttt{reduce\_\allowbreak advice}（U22）。\\
 \midrule
@@ -314,7 +314,7 @@ Inventory\allowbreak Service & Food\allowbreak Item & 当天日期、分区、�
 \texttt{Inventory\allowbreak Service} & \texttt{Consumption\allowbreak Log} & 核销数量、人数快照、折算损耗金额、预警快照 & 流水记录 & 每次消耗或丢弃写一条流水，供耗速与月报统计。\\
 Pre\allowbreak Entry\allowbreak Controller & Pre\allowbreak Entry\allowbreak Service.\allowbreak import\allowbreak Bill / confirm 等 & Actor、导入或确认命令 & Batch\allowbreak View / Confirmation\allowbreak View & PRE-01 至 09，详设 4.2.2。\\
 \texttt{Pre\allowbreak Entry\allowbreak Service} & \texttt{Pre\allowbreak Entry\allowbreak Batch}/\texttt{Pre\allowbreak Entry\allowbreak Item} & 外部候选明细、字典分类结果 & 批次与条目实体 & 三层防幻觉校验（过滤、总额偏差、标黄，U5）。\\
-Pre\allowbreak Entry\allowbreak Service & Inventory\allowbreak Service.\allowbreak accept\allowbreak Confirmed & cmd: Confirmed\allowbreak Food & Food\allowbreak View & 食品入库经 X05 记账。\\
+Pre\allowbreak Entry\allowbreak Service & Inventory\allowbreak Service.\allowbreak accept\allowbreak Confirmed & cmd: Confirmed\allowbreak Food & FoodView & 食品入库，金额为正时经 X05 记账。\\
 Pre\allowbreak Entry\allowbreak Service & Inventory\allowbreak Service.\allowbreak confirmed\allowbreak Food\allowbreak Ids & user\allowbreak Id: Long、pre\allowbreak Ids: List<Long> & List<Long> & 重试时取原库存编号，与 X32 一并返回。\\
 \texttt{Expiry\allowbreak Controller} & \texttt{Expiry\allowbreak Service.\allowbreak summarize(\allowbreak )} & \codename{Actor} & \texttt{Expiry\allowbreak Summary} & API-EXP-01（黄/红/灰分组汇总）。\\
 Expiry\allowbreak Service & Inventory\allowbreak Service.\allowbreak transit\allowbreak Batch / list\allowbreak Urgent\allowbreak Names & today: Local\allowbreak Date，J2 另传 userId: Long & Batch\allowbreak Progress 或红色食材名列表 & J1 更新状态，J2 重算后筛选红色项并调 X12。\\
@@ -322,7 +322,7 @@ Expiry\allowbreak Service & Inventory\allowbreak Service.\allowbreak transit\all
 \multicolumn{5}{@{}l}{\textbf{\color{PrimaryBlue}菜谱规划与采购清单子系统}}\\
 Recipe\allowbreak Controller & Recipe\allowbreak Service.\allowbreak browse / match / preview\allowbreak Deduction / consume\allowbreak Recipe 等 & 查询条件或扣减命令 & 按编号见详设 5.3 & RCP-01 至 07，详设 4.3.1。\\
 Admin\allowbreak Recipe\allowbreak Controller & Recipe\allowbreak Service.\allowbreak save\allowbreak Official / change\allowbreak Status / save\allowbreak Tip 等 & 管理员身份及内容维护命令 & 菜谱、常识或编号 & RCP-08 至 15，校验内容管理员角色。\\
-\texttt{Recipe\allowbreak Service} & \codename{Recipe}/\texttt{Recipe\allowbreak Ingredient} & 目标份数 \texttt{servings(\allowbreak 1.\allowbreak .\allowbreak 10)} & 缩放后配料清单 & 主料按“人数 $\div$ 基准份数”缩放，适量不缩放（U26）。\\
+\texttt{Recipe\allowbreak Service} & \codename{Recipe}/\texttt{Recipe\allowbreak Ingredient} & 目标份数 \texttt{servings(\allowbreak 1.\allowbreak .\allowbreak 10)} & 缩放后配料清单 & 定量配料按“人数 $\div$ 基准份数”缩放，适量不缩放（U26）。\\
 Shopping\allowbreak Controller & Shopping\allowbreak Service.\allowbreak list / transfer / sync\allowbreak Checked 等 & 清单项、勾选数组等 & 清单、批次或同步结果 & SHOP-01 至 09，详设 4.3.2。\\
 \texttt{Shopping\allowbreak Service} & \texttt{Recipe\allowbreak Service.\allowbreak ingredients(\allowbreak )} & \texttt{user\allowbreak Id:\allowbreak Long}、\texttt{Recipe\allowbreak Plan\allowbreak Command} & \texttt{Ingredient\allowbreak Plan} & 选菜与缺料加清单，写 \texttt{Shopping\allowbreak Item\allowbreak Recipe}（U20）。\\
 \texttt{Shopping\allowbreak Service} & \texttt{Ai\allowbreak Chef\allowbreak Service.\allowbreak ingredients(\allowbreak )} & \texttt{user\allowbreak Id:\allowbreak Long}、\texttt{record\allowbreak Id:\allowbreak Long}、\texttt{dish\allowbreak Key:\allowbreak String} & \texttt{List<\allowbreak Ingredient\allowbreak View>} & API-SHOP-04，来源记 \texttt{AI\_\allowbreak PLAN}。\\
@@ -356,11 +356,11 @@ Admin\allowbreak Community\allowbreak Controller & Community\allowbreak Service.
 \hline
 Inventory\allowbreak Service & 计算日期差，按分区阈值判定状态 & 排除终态，负数表示已超期。\\
 \hline
-Pre\allowbreak Entry\allowbreak Service & 过滤无效行，核对批次总额，逐项分类 & 总额偏差超过 5\% 时提示核对。低置信度或未命中字典时条目标黄。\\
+Pre\allowbreak Entry\allowbreak Service & 过滤无效行，逐项匹配字典，核对批次总额 & 缺字典、食材缺分区或过期日、识别置信度低于 0.85 时标黄。总额告警单独处理。\\
 \hline
 Inventory\allowbreak Service & 换算单位，扣减余量，分摊份数和金额 & 最后一次核销归集份数尾差，浪费金额仅计丢弃部分。\\
 \hline
-Report\allowbreak Service & 查询先读归档，无归档时实时汇总。J3 固化快照并生成减量建议 & 份数损耗率超过 20\% 且流转至少 3 份，或食品支出为正且金额浪费率超过 20\%，生成次月 0.8 倍建议。\\
+Report\allowbreak Service & 查询先读归档，无归档时实时汇总。J3 固化快照并生成减量建议 & 份数损耗率超过 20\% 且流转至少 3 份，或该品类支出为正且金额浪费率超过 20\%，生成次月 0.8 倍建议。\\
 \hline
 \end{tabularx}
 \end{table}

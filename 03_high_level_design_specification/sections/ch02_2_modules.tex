@@ -155,7 +155,7 @@ UC-12 & 菜谱内容审核与举报处理 & I1 / I2 & \codename{community} & I1 
   \label{fig:sw_arch_subsystems}
 \end{figure}
 
-{\sloppy 本系统的\textbf{聚合}（\codename{FoodItem o-- ConsumptionLog}）、\textbf{组合}（\codename{PreEntryBatch *-- PreEntryItem}、\codename{Recipe *-- RecipeIngredient}、\codename{ShoppingItem *-- ShoppingItemRecipe}）与\textbf{继承}（\codename{User <|-- RegisteredUser / ContentAdmin / SystemAdmin}）关系均在子系统内部；跨子系统仅存在受控的单向/双向\textbf{关联}（经各子系统公开 \codename{api} 服务接口访问）以及面向 \codename{common} 公共端口、\codename{integration} 外部网关和三条同步领域事件（\codename{X10}、\codename{X24}、\codename{X02a}）的\textbf{依赖}，各模块的直接调用不构成环。\par}
+聚合（食材与流转记录）、组合（批次与条目、菜谱与配料、清单项与菜谱贡献）和继承（用户与三类角色）均在各子系统内部实现。跨子系统调用只访问公开服务。例如库存入库调用账本记账，月报查询调用库存汇总流水。两条路径分属不同模块，因此图中的双向箭头不构成模块间的循环调用。同步事件由公共端口投递，发布方不依赖监听方。
 
 \subsubsection{四个业务子系统设计类图与基础设施类演化}
 \begingroup\sloppy
@@ -204,7 +204,7 @@ UC-12 & 菜谱内容审核与举报处理 & I1 / I2 & \codename{community} & I1 
 \end{figure}
 
 \paragraph{（3）菜谱规划与采购清单子系统设计类图}
-本子系统包含 \codename{recipe}、\codename{shopping} 与 \codename{aichef} 三个模块，如图 \ref{fig:cls_sub3} 所示。\codename{RecipeService} 管理 \codename{Recipe}、\codename{RecipeIngredient} 与独立保鲜常识 \codename{FreshnessTip}（U17），提供无上限食材多选的临期加权匹配、原料拆解及按公开菜谱扣减库存编排；\codename{ShoppingService} 统一承接各类加入清单入口，维护 \codename{ShoppingItem} 与多对多贡献表 \codename{ShoppingItemRecipe}（U20），查询时现算人数耗速提示并叠加 \codename{ReportService} 减量建议，一键入库时调用 \codename{PreEntryService} 生成预录入批次；\codename{AiChefService} 负责脱敏调用 \codename{LlmGateway}、持久化保存 \codename{AIRecipeRecord}，超时 8 s 自动降级调用 \codename{RecipeService}。
+本子系统包含 \codename{recipe}、\codename{shopping} 与 \codename{aichef} 三个模块，如图 \ref{fig:cls_sub3} 所示。\codename{RecipeService} 管理 \codename{Recipe}、\codename{RecipeIngredient} 与独立保鲜常识 \codename{FreshnessTip}（U17），提供无上限食材多选的临期加权匹配、原料拆解及按公开菜谱扣减库存编排；\codename{ShoppingService} 统一承接各类加入清单入口，维护 \codename{ShoppingItem} 与多对多贡献表 \codename{ShoppingItemRecipe}（U20），查询时现算人数耗速提示并叠加 \codename{ReportService} 减量建议，已购转入时调用 \codename{PreEntryService} 生成预录入批次；\codename{AiChefService} 在 I2 中负责脱敏调用 \codename{LlmGateway}、持久化保存 \codename{AIRecipeRecord}，超时 8 s 自动降级调用 \codename{RecipeService}。
 
 \begin{figure}[H]
   \centering
@@ -214,7 +214,7 @@ UC-12 & 菜谱内容审核与举报处理 & I1 / I2 & \codename{community} & I1 
 \end{figure}
 
 \paragraph{（4）消费损耗分析与社区子系统设计类图}
-本子系统包含 \codename{ledger}、\codename{report} 与 \codename{community} 三个模块，如图 \ref{fig:cls_sub4} 所示。\codename{LedgerService} 独立管理双轨消费账单 \codename{ExpenseRecord}，同时支撑自然月汇总与按日食品/日用消费明细查询；\codename{ReportService} 汇总 \codename{LedgerService} 账单与 \codename{InventoryService} 流转流水，生成 \codename{MonthlyReport}（含跨月金额浪费率说明 R3）与 \codename{ReduceAdvice}；\codename{CommunityService} 管理 \codename{RecipeFavorite}（区分公开菜谱与 AI 菜品独立快照，U14）与 \codename{ReportTicket}，审核及举报下架时调用 \codename{RecipeService} 更新菜谱状态并经 \codename{NotificationService} 发送站内通知。
+本子系统包含 \codename{ledger}、\codename{report} 与 \codename{community} 三个模块，如图 \ref{fig:cls_sub4} 所示。\codename{LedgerService} 独立管理双轨消费账单 \codename{ExpenseRecord}，同时支撑自然月汇总与按日食品/日用消费明细查询；\codename{ReportService} 汇总 \codename{LedgerService} 账单与 \codename{InventoryService} 流转流水，查询时优先读月报快照，归档时生成 \codename{MonthlyReport} 与次月 \codename{ReduceAdvice}（R3）。I2 的 \codename{CommunityService} 管理 \codename{RecipeFavorite}（区分公开菜谱与 AI 菜品独立快照，U14）与 \codename{ReportTicket}，审核及举报下架时调用 \codename{RecipeService} 更新菜谱状态并经 \codename{NotificationService} 发送站内通知。
 
 \begin{figure}[H]
   \centering

@@ -17,10 +17,13 @@ R --> F
 A <-down-> F
 F -left-> U
 legend bottom
-  **业务调用**　实线由调用方指向服务提供方，双向线表示不同模块分别调用。各模块方向见表 5。
-  **公共服务 common**　各模块经 ConfigReader、FileStore、DomainEventPublisher 等端口访问。
-  **通知 notify**　临期提醒与举报处理调用 NotificationService，订阅消息经 integration 发送。
-  **外部网关 integration**　认证访问微信，预录入访问账单及识别服务，AI 配菜访问模型服务。
-  **同步事件**　X02a 认证 → 通知　　X10 预录入 → 清单　　X24 菜谱 → 通知
+  实线指向服务提供方。双向箭头表示两个子系统中不同模块之间的调用，详见表 5。
+  |= 横切模块 |= 调用方 |= 公开入口与职责 |
+  | **common** | 各业务模块 | ConfigReader 读取配置，FileStore 存取文件 |
+  | **notify** | expiry、community | NotificationService 发送临期提醒与举报结果 |
+  | **integration** | auth、notify | WechatGateway 登录与订阅推送 |
+  | | preentry、aichef | BillGateway 读取账单，LlmGateway 识别小票与配菜 |
+  **同步事件**　经 common 的 DomainEventPublisher 由发布方投递给监听方
+  X02a  auth → notify　　　 X10  preentry → shopping　　　 X24  recipe → notify（I2）
 endlegend
 @enduml

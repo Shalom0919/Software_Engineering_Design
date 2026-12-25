@@ -1,6 +1,6 @@
 @startuml
 !include style.iuml
-scale 3400 width
+scale 3100 width
 skinparam maxMessageSize 320
 autonumber
 
@@ -24,10 +24,10 @@ else 采购清单一键转入（U6）
 end
 
 Pre -> Pre : 过滤无效行，记录过滤数
-Pre -> Pre : 总额偏差超过 5% 时标记批次告警
 Pre -> Dict : 逐项 match(rawName)
-Dict --> Pre : 返回 itemType、category、默认分区与保质期
-Pre -> Pre : 低置信度或未命中时置 REVIEW
+Dict --> Pre : 类型、品类、默认分区和保质期
+Pre -> Pre : 未命中、食材缺分区或过期日\n或小票置信度低于 0.85 时置 REVIEW
+Pre -> Pre : 有总额时单独核对偏差，按需告警
 Pre -> Pre : 保存批次与条目，不写库存
 alt 采购转入
   Pre --> Shop : BatchView
@@ -44,15 +44,15 @@ break 已确认，按来源条目恢复原结果
   Pre -> Ledger : confirmedExpenseIds(userId, preIds)
   Pre --> Client : 200 原确认时间、条数和编号
 end
-Pre -> Pre : 校验无 REVIEW 项且总额已核对
+Pre -> Pre : 无待复核项，有告警时须已核对总额
 loop 遍历未删除的 PENDING 条目（单事务内）
   alt item_type == FOOD（食材）
-    Pre -> Inv : acceptConfirmed(item)
+    Pre -> Inv : acceptConfirmed(ConfirmedFood)
     Inv -> Inv : 写库存，按来源条目防重
-    Inv -> Ledger : record(ExpenseCommand) 记食品账
+    Inv -> Ledger : [金额 > 0] record(ExpenseCommand)
     Pre -> Pre : 置条目为 CONFIRMED_FOOD
   else item_type == NON_FOOD（非食材日用品）
-    Pre -> Ledger : record(ExpenseCommand) 记日用账
+    Pre -> Ledger : [金额 > 0] record(ExpenseCommand)
     Pre -> Pre : 置为 CONFIRMED_NON_FOOD
   end
 end

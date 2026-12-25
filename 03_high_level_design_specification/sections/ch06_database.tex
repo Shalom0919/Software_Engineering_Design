@@ -82,7 +82,7 @@
 父表（主实体） & 子表（关联实体） & 映射类型 & 主外键落点规则 & 业务语义说明（续）\\\midrule
 \endhead
 \texttt{user\_\allowbreak{}account} & \texttt{user\_\allowbreak{}profile} & 1:1（1:0..1） & 建 2 表，“1”方主键 \texttt{user\_\allowbreak{}id} 置从表并设 UK & 仅普通注册用户建立偏好记录。\\
-\texttt{user\_\allowbreak{}account} & 私有业务表（14 张） & 1:N（1:0..*） & 建 2 表，“1”方主键 \texttt{user\_\allowbreak{}id} 置“多”方并作前导索引 & 库存、流水、预录入、清单、贡献、AI、账单、月报、建议、收藏、通知、订阅、推送日志强隔离。\\
+\texttt{user\_\allowbreak{}account} & 用户关联表（14 张） & 1:N（1:0..*） & 子表以 \texttt{user\_id} 关联账号，索引以该列开头 & 库存与流水、预录入批次与条目、清单与贡献、AI 记录、账单、月报、建议、收藏、通知、订阅、推送日志。\\
 \texttt{user\_\allowbreak{}account} & \texttt{recipe} / \texttt{report\_\allowbreak{}ticket} & 1:N（1:0..*） & 建 2 表，“1”方主键置“多”方（\texttt{author\_\allowbreak{}id}/\texttt{user\_\allowbreak{}id}/\texttt{handler\_\allowbreak{}id}） & 分别对应菜谱作者、举报人与处置管理员。\\
 \texttt{user\_\allowbreak{}account} & \texttt{audit\_\allowbreak{}log} & 1:N（0..1:0..*） & 建 2 表，可空外键 \texttt{operator\_\allowbreak{}id} 置“多”方 & 关联操作人；匿名登录失败时允许为空。\\
 \texttt{food\_\allowbreak{}dict\_\allowbreak{}item} & \texttt{food\_\allowbreak{}item} / \texttt{pre\_\allowbreak{}entry\_\allowbreak{}item} / \texttt{shopping\_\allowbreak{}item} & 1:N（0..1:0..*） & 建 2 表，可空外键 \texttt{dict\_\allowbreak{}id} 置“多”方 & 未命中标准字典时保留人工名称并在预录入阶段标黄。\\

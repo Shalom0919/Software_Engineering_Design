@@ -146,15 +146,17 @@ NTF-02 & 路径 id\,整数 & unreadCount\,整数\\
 NTF-03 & 无 & templateId\,文本，remainingCount\,整数\\
 NTF-04 & 请求体 requestId\,文本，templateId\,文本，accepted\,布尔 & remainingCount\,整数\\
 \midrule
-FILE-01 & 表单 file\,文本件，purpose\,枚举 & objectKey\,文本，url\,文本，size\,整数\\
+FILE-01 & 表单 file\,文件（MultipartFile），purpose\,枚举 & objectKey\,文本，url\,文本，size\,整数\\
 \bottomrule\end{longtable}}
 
 \paragraph{条件字段与默认值}
-\begin{itemize}
-\item INV-03 的 quantity 和 unit 同传或同缺。purchaseDate 默认今天，storageZone 默认取字典分区。缺保质期时 suggestedExpireDate 为空，缺耗速时 estimatedDays 为空。overstock 表示预计吃完天数超过保质期。INV-04 的 price 缺省为零，日期满足购买日不晚于今天、过期日晚于购买日。
-\item PRE-01 扫码必传 13 位 barcode，账单与订单必传 billRef。PRE-04 有总额告警时须传 totalReviewed=true，标黄项须逐条复核。PRE-05、06 均返回变更后的整批数据。
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\item INV-03 的 quantity 和 unit 成对传入，购买日默认今天，分区默认取字典值。缺保质期或耗速时，相应日期或天数为空。预计天数超过保质期时 overstock 为真。INV-04 金额默认零，购买日不晚于今天，过期日晚于购买日。
+\item PRE-01 扫码传 13 位 barcode，账单与订单传 billRef。PRE-05 用 reviewed=true 确认单项，PRE-05、06 返回更新后的批次。PRE-04 仅在有总额告警时要求 totalReviewed=true，仍有待复核项则返回 31001。
+\item RCP-02 的 servings 为菜谱基准份数，配料数量按请求人数缩放。游客不返回 stockState。收藏属于 I2，I1 的 favorited 固定为 false。RCP-05 的 hitRate 为未加权主料命中率，score 为临期加权分数。
 \item RCP-06、AI-06 预览给出建议扣减量 deductQuantity。确认沿用预览的 operationId，提交实际 quantity。RCP-08 的 ingredients 为未缩放配料，imageUrls 是原图对象键，编辑时以 imageKeys 回传。RCP-12 的 content 为完整正文。驳回、下架须附至少 5 字原因。
-\item SHOP-03 的 source 默认 RECIPE，导入缺料用 MATCH\_GAP。AI-01 未指定食材时用黄、红库存，降级时返回 localRecipes 和 degradeReason，recordId 为空。COMM-01 公开菜谱传 recipeId，AI 菜品传 recordId 与 dishKey。
+\item SHOP-03 的 source 默认 RECIPE，也可传 MATCH\_GAP。仅 deductStock=true 时抵扣已有库存。COMM-01 收藏公开菜谱传 recipeId，收藏 AI 菜品传 recordId 与 dishKey。
+\item AI-01 未指定食材时用黄、红库存。降级返回 HTTP 200、source=LOCAL、localRecipes 和 degradeReason，recordId 为空，错误码 92001 仅用于小票识别。
 \item FILE-01 用 multipart 上传，purpose 取 RECEIPT 或 RECIPE。单图最多 5 MB，业务保存时只传 objectKey。AUTH-04 必须带令牌，已退出的令牌重复退出仍成功。
 \end{itemize}
 \paragraph{关键对象的 Java 类型与校验}
@@ -183,15 +185,15 @@ Handle\allowbreak{}Ticket\allowbreak{}Command & COMM-10 & ticketId; version: Int
 PageQuery / Page<T> & 各列表接口 & page: Integer @Min(1); size: Integer @Range(1,100); list: List<T>; total: Long & 分页上限写入应用配置\\
 \bottomrule\end{longtable}}
 \subsection{幂等与并发映射}
-\begin{enumerate}[label=（\arabic*）]
-\item \textbf{操作键}：INV-06～08、RCP-07、AI-07 的 operationId 与 userId、动作类型、foodId 构成 consumption\_log 唯一键；同键重复提交直接返回原结果，不比对请求内容。
-\item \textbf{请求编号}：AI-01 的 requestId 对应 ai\_recipe\_record 的用户内唯一键；PRE-02 的 requestId 写入 pre\_entry\_batch.source\_ref；NTF-04 的 requestId 用于登记去重。
-\item \textbf{版本号与状态条件}：RCP-10、11 与 COMM-08、10 校验 version，条件更新影响行数为 0 时返回对应的 409 业务码。预录入批次与采购清单项不设修订号，按状态条件更新（已确认批次不可修改，已入库或已移除的清单项不再改动）。
-\item \textbf{来源唯一键}：expense\_record 以 food\_id、pre\_entry\_item\_id 唯一防止重复记账，notification.business\_key 取“类型:对象:状态版本”，push\_log 以 userId+businessDate 去重。
+\begin{enumerate}[label=（\arabic*）,nosep]
+\item \textbf{操作键}：INV-06～08、RCP-07、AI-07 按用户、动作、operationId 和食材批次去重，重复提交返回原结果。
+\item \textbf{请求编号}：AI-01 按用户和 requestId 去重，PRE-02 将 requestId 写入批次来源标识，NTF-04 按 requestId 去重。
+\item \textbf{版本号与状态}：RCP-10、11 和 COMM-08、10 校验版本，更新冲突返回 409。已确认批次、已入库或移除的清单项不可修改。
+\item \textbf{来源唯一键}：账单按 foodId 或 preEntryItemId 防重，通知按用户与业务键防重，每日推送按用户与日期防重。
 \end{enumerate}
 \subsection{错误码表}
-码段与格式见概要设计 7.1 节。全局异常处理器将 BizException 转为统一响应。
-{\small\setlength{\tabcolsep}{4pt}
+业务码按概要设计 7.1 节分段，异常由全局处理器统一返回。
+{\small\renewcommand{\arraystretch}{0.90}\setlength{\tabcolsep}{4pt}\setlength{\LTpre}{3pt}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{1.1cm}>{\raggedright\arraybackslash}p{7.4cm}>{\raggedright\arraybackslash}p{5.7cm}@{}}
 \toprule
 业务码 & HTTP & 含义与提示 & 来源接口\\\midrule
@@ -237,4 +239,3 @@ PageQuery / Page<T> & 各列表接口 & page: Integer @Min(1); size: Integer @Ra
 92001 & 503 & 识别服务暂不可用，请改用手动或账单导入 & PRE-02\\
 93001 & 503 & 图片存储暂不可用，请稍后重试 & FILE-01\\
 \bottomrule\end{longtable}}
-AI-01 降级为本地匹配时返回 HTTP 200、source=LOCAL，不使用 92001。

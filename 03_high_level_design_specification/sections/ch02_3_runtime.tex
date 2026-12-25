@@ -1,7 +1,7 @@
 % 负责人：李柏言
 \subsection{运行机制设计}\label{sec:runtime}
 
-本节围绕定时任务调度与重启补偿、四条高风险核心业务链路的模块级协作时序、事务与一致性边界，以及 200 并发压测验证方案展开设计，落实基线决策 U1、U2、U4--U6、U8--U9、U12、U15、U18 与 U21。核心业务实体（\codename{FoodItem}、\codename{PreEntryItem}、\codename{User}、\codename{ShoppingItem}、\codename{Recipe}）的五张生命周期状态图已在《需求分析规约》2.3.3 节完整建立，本规约按 6.3 节落实状态编码，并细化两处触发条件。总额偏差超过 5\% 仅触发批次告警，置信度低于 0.85 或未命中字典才使条目进入 REVIEW（U5）。SHOP-06 只建批，PRE-04 确认成功后由 X10 将来源项置为 STOCKED（U6）。具体锁类型、缓存键结构、过期时间数值与批量 SQL 实现细节详见《详细设计规约》。
+本节围绕定时任务调度与重启补偿、四条高风险核心业务链路的模块级协作时序、事务与一致性边界，以及 200 并发压测验证方案展开设计，落实基线决策 U1、U2、U4--U6、U8--U9、U12、U15、U18 与 U21。核心业务实体（\codename{FoodItem}、\codename{PreEntryItem}、\codename{User}、\codename{ShoppingItem}、\codename{Recipe}）的五张生命周期状态图已在《需求分析规约》2.3.3 节完整建立，本规约按 6.3 节落实状态编码，并细化两处触发条件。总额偏差超过 5\% 触发批次核对。未命中字典、食材缺分区或过期日时，条目进入 REVIEW。小票识别（I2）还需复核置信度低于 0.85 的条目（U5）。SHOP-06 只建批，PRE-04 确认成功后由 X10 将来源项置为 STOCKED（U6）。具体锁类型、缓存键结构、过期时间数值与批量 SQL 实现细节详见《详细设计规约》。
 
 \subsubsection{定时任务与重启补偿机制}
 

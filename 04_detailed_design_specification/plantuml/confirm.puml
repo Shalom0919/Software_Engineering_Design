@@ -12,17 +12,23 @@ alt already confirmed
  P -> L : confirmedExpenseIds(userId, preIds)
  P -> D : COMMIT
 else pending
- loop each confirmed item
+ loop each PENDING item
   alt FOOD
-   P -> I : acceptConfirmed(item)
+   P -> I : acceptConfirmed(ConfirmedFood)
    I -> D : insert food_item
-   I -> L : record(FOOD)
+   opt price > 0
+    I -> L : record(ExpenseCommand)
+    L -> D : insert expense_record (FOOD)
+   end
   else NON_FOOD
-   P -> L : record(NON_FOOD)
+   opt price > 0
+    P -> L : record(ExpenseCommand)
+    L -> D : insert expense_record (NON_FOOD)
+   end
   end
-  L -> D : insert expense_record
+  P -> D : update item status
  end
- P -> D : mark items and batch confirmed
+ P -> D : mark batch confirmed
  opt SHOPPING_LIST
   P -> E : publish(BatchConfirmed)
   E -> S : onBatchConfirmed(event)

@@ -82,7 +82,7 @@
 
 \method{FoodEstimate estimate(Actor actor, EstimateQuery query)}{查字典与人数，给出建议过期日和 $T_{\text{est}}$，不写库（API-INV-03）。}
 
-\method{FoodView acceptConfirmed(ConfirmedFood cmd)}{仅供 preentry 已复核条目在现有事务内调用；写库存并调用 ledger，禁止再由 preentry 重复记食品账。}
+\method{FoodView acceptConfirmed(ConfirmedFood cmd)}{在预录入确认事务内写库存。金额为正时调用 ledger 记食品账，preentry 直接使用返回的账单编号。}
 
 \method{FlowView consume(Actor actor, ConsumeCommand cmd)}{校验数量和单位、锁定库存、条件扣减，写 ConsumptionLog，余量归零转 CONSUMED。}
 
@@ -111,11 +111,11 @@
 
 \method{BatchView importBill(Actor actor, ImportCommand cmd)}{事务外调用 BillGateway；格式过滤、字典分类与总额校验后持久化批次及条目。}
 
-\method{BatchView recognizeReceipt(Actor actor, ReceiptCommand cmd)}{通过 integration 的共享额度入口识别；执行三层校验并生成预录入，不直接入库。}
+\method{BatchView recognizeReceipt(Actor actor, ReceiptCommand cmd)}{I2 小票识别通过 integration 共享额度，执行 6.2 节三层校验后建批，复核前不入库。}
 
 \method{BatchView fromShopping(ShoppingBatchCommand cmd)}{shopping 传入来源项快照；同一确认请求幂等建立 SHOPPING\_LIST 批次。}
 
-\method{BatchView reviseItem(Actor actor, ReviseItemCommand cmd)}{已确认批次不可修改；校对 REVIEW 条目后置 PENDING。}
+\method{BatchView reviseItem(Actor actor, ReviseItemCommand cmd)}{已确认批次不可修改。仅当 reviewed 为真时，将待复核条目从 REVIEW 转为 PENDING。}
 
 \method{BatchView deleteItem(Actor actor, Long batchId, Long preId)}{条目置 DELETED，不入库也不记账（API-PRE-06）。}
 
@@ -151,7 +151,7 @@
 
 对应：UC-07、UC-11a、UC-12。RecipeController：公开浏览、保鲜常识、匹配与按菜谱扣减（API-RCP-01～07）；AdminRecipeController：官方菜谱、上下架与精选、保鲜常识维护（API-RCP-08～15）。用户投稿的审核入口在 community（API-COMM-07、08），由其调用本服务的 audit。
 
-\method{Page<RecipeView> browse(RecipeQuery query)}{公开浏览仅返回 PUBLISHED。内容管理员列表按页批量加载原始配料，连同标签、基准份数、耗时、步骤与配图键回填编辑表单。管理端保鲜常识列表同时返回完整正文，公开接口仍按发布状态过滤。}
+\method{Page<RecipeView> browse(RecipeQuery query)}{公开浏览只返回已发布菜谱。详情按所选人数缩放定量配料，游客不查库存。管理端列表按页加载原始配料、基准份数、步骤和配图键，供编辑回填。}
 
 \method{List<MatchView> match(Long userId, MatchQuery query)}{先过滤忌口，再计算食材命中与黄/红加权，返回缺料及评分依据。}
 
@@ -167,7 +167,7 @@
 
 \method{void saveTip(Actor admin, TipCommand cmd)}{由内容管理员维护 freshness\_tip；可空关联字典 id，不改字典。}
 
-\method{RecipeView saveOfficial(Actor admin, OfficialRecipeCommand cmd)}{新增或按 version 修改官方菜谱；配料按名称匹配字典（API-RCP-09、10）。}
+\method{RecipeView saveOfficial(Actor admin, OfficialRecipeCommand cmd)}{新增或按 version 修改官方菜谱。按原料名保存用量、单位及主料标记，允许字典编号为空（RCP-09、10）。}
 
 \method{RecipeView changeStatus(Actor admin, RecipeStatusCommand cmd)}{按 version 上下架或设精选；下架用户投稿时发布结果事件（API-RCP-11）。}
 
@@ -179,7 +179,7 @@
 
 对应：UC-08。ShoppingController：清单查询、手动添加、菜谱/缺料/AI 导入、清单编辑与删除、勾选同步、一键转入和取消计划菜谱（API-SHOP-01～09）。
 
-\method{FromRecipesResult addFromRecipes(Actor actor, FromRecipesCommand cmd)}{读取 recipe 用料，按选择扣除已有库存；单位可换算才合并，保存菜谱贡献量。}
+\method{FromRecipesResult addFromRecipes(Actor actor, FromRecipesCommand cmd)}{读取缩放用料，缺字典编号时按名称查词条。只买缺料时在内存中抵扣库存。合并同种、单位可换算的配料并记录各菜谱贡献量。}
 
 \method{List<ShoppingView> addFromAi(Actor actor, AiSelectionCommand cmd)}{读取 aichef 已保存方案，导入缺料，来源 AI\_PLAN 并记录 aiRecordId。}
 
