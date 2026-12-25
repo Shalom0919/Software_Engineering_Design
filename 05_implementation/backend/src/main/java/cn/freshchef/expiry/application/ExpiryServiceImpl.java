@@ -5,7 +5,6 @@ import cn.freshchef.common.api.JobCommand;
 import cn.freshchef.common.api.JobLease;
 import cn.freshchef.common.api.JobRunService;
 import cn.freshchef.common.api.Page;
-import cn.freshchef.common.domain.FoodStatus;
 import cn.freshchef.common.domain.JobStatus;
 import cn.freshchef.expiry.api.ExpiryService;
 import cn.freshchef.expiry.api.ExpirySummary;
@@ -84,10 +83,7 @@ public class ExpiryServiceImpl implements ExpiryService {
                     break;
                 }
                 for (ReminderTarget target : page.list()) {
-                    List<String> urgentNames = inventoryService.listAvailable(target.userId()).stream()
-                            .filter(s -> s.status() == FoodStatus.URGENT)
-                            .map(FoodSnapshot::name)
-                            .toList();
+                    List<String> urgentNames = inventoryService.listUrgentNames(target.userId(), today);
                     if (!urgentNames.isEmpty()) {
                         notificationService.notifyExpiry(
                                 new ExpiryMessage(target.userId(), today, urgentNames.size(), urgentNames));

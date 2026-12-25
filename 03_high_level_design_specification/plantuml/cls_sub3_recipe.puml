@@ -11,6 +11,9 @@ package "recipe 模块" as p_rcp {
   class RecipeController <<boundary / Controller>> {
     处理公开菜谱、保鲜常识与匹配扣减
   }
+  class AdminRecipeController <<boundary / Controller>> {
+    维护官方菜谱与保鲜常识
+  }
   interface RecipeService <<public api>> {
     临期加权匹配、拆解原料与常识维护
   }
@@ -24,6 +27,7 @@ package "recipe 模块" as p_rcp {
     食材冷藏冷冻保鲜常识实体
   }
   RecipeController --> RecipeService
+  AdminRecipeController --> RecipeService
   RecipeService ..> Recipe
   RecipeService ..> FreshnessTip
   Recipe "1" *-- "1..*" RecipeIngredient
@@ -84,6 +88,7 @@ package "跨模块协作与外部网关" as p_ext {
 
 RecipeService --> InventoryService
 RecipeService --> ProfileService
+Recipe "1" -- "0..*" ShoppingItemRecipe
 ShoppingService --> RecipeService
 ShoppingService --> AiChefService
 ShoppingService --> InventoryService

@@ -6,12 +6,13 @@
 
 Redis 不可用时拒绝新会话，不退回不受控的本地登录态。
 \subsection{预录入确认与单事务双轨记账}
-确认在单事务内先锁批次行（SELECT … FOR UPDATE）。已确认批次直接返回已保存的关联结果；未确认批次校验 userId、REVIEW 条目数量和总额复核标记。
+建批时逐行过滤空名、负金额、促销及乱码行，累加保留行金额并记录过滤数。对有总额的批次计算偏差，超过 5\% 标记批次告警。逐项查字典，置信度低于 0.85 或未命中时置 REVIEW，其余置 PENDING。\par
+确认在单事务内先锁批次行（SELECT … FOR UPDATE）。已确认批次按条目编号升序取来源列表，分别调用 inventory 和 ledger 的 confirmedFoodIds、confirmedExpenseIds 还原编号数组，直接返回原确认时间和条数；未确认批次校验 userId、REVIEW 条目数量和总额复核标记。
 \begin{enumerate}[label=（\arabic*）]
 \item 遍历未删除的 PENDING 条目，校验单位、非负行金额、食品过期日期和分类；只有带总额的来源执行总额偏差校验。总额为零时明细也为零才通过，否则告警，避免除零。
 \item 食品调用 InventoryService.acceptConfirmed，在同一事务写 food\_item 并调用 LedgerService.record 记食品账；非食材直接由 preentry 调用 ledger 记日用账。
 \item 更新条目终态与批次 confirmedAt。保存来源关联；库存表与账单表上的来源条目编号均设唯一键，防止重复入库或记账。
-\item 通过 common 发布 BatchConfirmed 同步事件，shopping 监听器在同一线程、同一数据源事务中更新来源清单。监听器失败向上传播，使本次库存、账单、条目、批次和清单全部回滚。
+\item 采购来源批次通过 common 发布 BatchConfirmed(batchId, userId, sourceItemIds) 同步事件，shopping 监听器在同一线程、同一数据源事务中更新来源清单。监听器失败向上传播，使本次库存、账单、条目、批次和清单全部回滚。
 \end{enumerate}
 这里采用事务内同步事件，不使用 AFTER\_COMMIT 异步通知。preentry 不调用 shopping；shopping 只接收事件中的批次、用户和已确认清单项 id，不再反向查询批次。进程在提交前崩溃由数据库回滚，提交后重试根据 confirmedAt 返回原结果，因此本版不新增消息表。
 
@@ -21,15 +22,15 @@ Redis 不可用时拒绝新会话，不退回不受控的本地登录态。
 
 每次入库为一标准份，以 initialQuantity 保存初始数量。单次份数为本次量除以初始量；最后一次核销用“1 减累计份数”归集尾差。quantity 从正数降到零才进入终态，部分丢弃仍保留剩余库存。一次混合核销的终态由最后一次动作决定，统计始终读取流水。
 
-浪费金额按动作时批次价格乘丢弃份数计算，四舍五入到分后保存在 wasteAmount；批次最后一次丢弃用“价格减已计浪费金额”收尾，避免舍入累计超过批次价格。U23 的补录金额只更新关联账单和库存价格，既有流转的浪费金额快照不回算；当月实时月报的支出随账单更新，浪费金额以流水快照为准（R7 已按此关闭）。
+浪费金额按动作时批次价格乘丢弃份数计算，四舍五入到分后保存在 wasteAmount；整批均为丢弃时，最后一笔用“价格减已计浪费金额”收尾，避免舍入累计超过批次价格。U23 的补录金额只更新关联账单和库存价格，既有流转的浪费金额快照不回算；当月实时月报的支出随账单更新，浪费金额以流水快照为准（R7 已按此关闭）。
 
 operationId 与 userId、动作类型、foodId 共同唯一，存入流转记录；相同键重复提交直接返回原结果，不比对请求内容。多批扣减整组在单事务内提交。
 \subsection{临期状态与任务恢复}
 日期差 D = expireDate - today。若 D<0，状态 OVERDUE，overdueDays=-D；否则按分区 urgent、near 阈值依次判断 URGENT、NEAR、NORMAL。常温采用冷藏阈值；终态跳过。重复执行相同业务日得到同一结果，不对 overdueDays 简单累加。
 
-J1 按分区各执行一条 CASE 批量 UPDATE（WHERE 非终态，借助 status、food\_id 索引），不分页；状态计算幂等，失败或重启后整体重跑即可。J1 任务日志业务键为 J1+日期。J2 每分钟分页查询到点用户，经 inventory 重算再通过 notify 排除已完成的用户/日期；只将红色食材送微信，黄和灰在站内列表展示。单实例本地互斥避免调度与启动恢复重叠。
+J1 按分区各执行一条 CASE 批量 UPDATE（WHERE 非终态，借助 status、food\_id 索引），不分页；状态计算幂等，失败或重启后整体重跑即可。J1 任务日志业务键为 J1+日期。J2 每分钟分页查询到点用户，经 inventory.listUrgentNames 按提醒日重算再通过 notify 排除已完成的用户/日期；只将红色食材送微信，黄和灰在站内列表展示。单实例本地互斥避免调度与启动恢复重叠。
 
-J3 用户/月唯一归档，逐用户事务；补跑查询未完成用户。J4 先删 COS 对象（不存在视为成功）再清理数据库记录，中断后整体重跑。J1/J2 启动后 5 分钟补偿、J1 千用户 30 秒目标需通过真实数据压测验证。
+J3 以同一游标分别取账单用户和流水用户的升序页，合并去重后只处理最小的一页，以末位用户编号推进游标，直至两侧均为空。每个用户单独提交，用户和月份联合唯一。补跑查询未完成用户。J4 先删 COS 对象（不存在视为成功）再清理数据库记录，中断后整体重跑。J1/J2 启动后 5 分钟补偿、J1 千用户 30 秒目标需通过真实数据压测验证。
 \subsection{授权推送与不可判定结果}
 notify 以 userId+businessDate 去重领取当天任务；有授权次数时发送微信，成功后以条件更新（remainingCount > 0）减 1，失败不扣次数并转站内。拒收、无次数直接站内。站内通知 businessKey 唯一，保证重复调度不重复落通知。
 
@@ -45,15 +46,32 @@ notify 以 userId+businessDate 去重领取当天任务；有授权次数时发�
 
 以 MySQL 中的持久化结果为准：同一 requestId 重试时先查 ai\_recipe\_record，存在即返回原方案，不再调用模型、不再计数；退还只发生在确认未保存的失败路径上（R4）。
 \subsection{菜谱、单位与耗速计算}
-食材按字典 id 匹配，未命中时采用经用户确认的规范名称。先剔除忌口；命中 NORMAL 权重 1、NEAR/URGENT 权重 1.5，OVERDUE 与终态不参与可用库存。候选分数为加权命中项数/主料项数；分数用于排序，可大于 1，界面命中率单独用未加权比例。并列按缺主料数量、recipeId 排序；严格匹配为空时提供缺 1～2 样主料候选。
+食材按字典 id 匹配，未命中时采用经用户确认的规范名称。先剔除忌口；命中 NORMAL 权重 1、NEAR/URGENT 权重 1.5，OVERDUE 与终态不参与可用库存。候选分数为加权命中项数/主料项数；分数用于排序，可大于 1，界面命中率单独用未加权比例。
 
 菜谱份量按当前人数/servings 缩放；数量为空代表适量，仅列名称并判断是否已有，不缩放、不合并、不自动扣减。数量持久化到两位，小数计件项提示用户确认，不自动四舍五入成整件。
 
 人均日耗速和预计天数沿用需求规约 5.3.2：
 \[\bar v_i=\frac{\sum Q_{\mathrm{consumed},i}}{\sum(T_{\mathrm{days},i}N_{\mathrm{hist},i})},\qquad T_{\mathrm{est}}=\frac{Q_{\mathrm{buy}}}{N_{\mathrm{curr}}\bar v_i}.\]
-只选 CONSUME 流水；usedDays 取该批上次消耗（首次为购买日）至本次的自然日差，最少 1 天，部分消耗样本同样计入，防止多次部分扣减重复累计从购买日起的全部时长（R8 已按此关闭）。历史少于 2 条时使用字典基准；无基准、耗速为零或单位不可换算时返回“缺少耗速参考”，不执行除法。T\_est 不落库，按当前人数计算；U27 的默认分区保质期缺省时不做保质期提醒。
+按词条归集消耗量与人日数两项累计值，只选 CONSUME 流水。usedDays 取该批上次消耗（首次为购买日）至本次的自然日差，最少 1 天，部分消耗样本同样计入，防止多次部分扣减重复累计从购买日起的全部时长（R8 已按此关闭）。历史少于 2 条时使用字典基准；无基准、耗速为零或单位不可换算时返回“缺少耗速参考”，不执行除法。T\_est 不落库，按当前人数计算；U27 的默认分区保质期缺省时不做保质期提醒。
+\paragraph{匹配与扣减的处理步骤}
+\begin{enumerate}[label=（\arabic*）]
+\item \textbf{准备候选。}用集合去重手选食材键，用菜谱编号到配料列表的映射读取已发布且满足时长限制的候选。剔除含忌口的菜谱，未标主料时用全部配料评分。逐道记录命中数、临期命中和缺料列表。同一主料匹配多批时只计一次，有黄、红批次便用 1.5 权重。
+\item \textbf{筛选和排序。}手选时优先保留包含全部所选食材的菜谱，若没有，保留至少命中一样的菜谱并按手选命中数降序。未手选时先取主料齐全的菜谱，无结果才取有命中且缺一至两样主料的菜谱。各组再按得分降序、缺料数和菜谱编号升序排列，最后分页。
+\item \textbf{先到期先扣减（FEFO）。}把有效库存按过期日、批次号升序排列。用余量映射和两个列表分别记录批次可用量、预览行和跳过项。逐项取缩放后的需求量，适量或无库存项记入跳过列表。若所有匹配批次的单位均不可换算，标记 unitMismatch 交给用户确认。
+\item \textbf{分配并退出。}对每项有可换算批次的配料，依次执行以下步骤。预览只更新内存，确认后按 6.3 节重新校验。
+\begin{quote}\small
+$need \gets$ 缩放后的配料用量\\
+\textbf{依次遍历} 同一食材、单位可换算且有余量的批次 $b$\\
+\hspace*{1.5em}若 $need \le 0$，结束该配料的分配\\
+\hspace*{1.5em}$q \gets \min(remaining[b.id],\, \text{换算到批次单位}(need))$\\
+\hspace*{1.5em}追加预览行，记录批次、可用量和建议扣减量 $q$\\
+\hspace*{1.5em}$remaining[b.id] \gets remaining[b.id] - q$\\
+\hspace*{1.5em}$need \gets need - \text{换算到配料单位}(q)$
+\end{quote}
+\end{enumerate}
+
 \subsection{月报归档与统计边界}
-月报以购买日期汇总食品/日用支出，以 occurredAt 汇总当月流转。使用同一 MySQL REPEATABLE READ 事务的一致性快照调用 ledger、inventory 查询，再写 report 自有月报和建议表。已归档月报保持不变，后续补录提示按 U23 展示。
+按品类建立金额和份数的汇总映射。月报以购买日期汇总食品/日用支出，以 occurredAt 汇总当月流转。使用同一 MySQL REPEATABLE READ 事务的一致性快照调用 ledger、inventory 查询，再写 report 自有月报和建议表。已归档月报保持不变，后续补录提示按 U23 展示。
 
 总支出为 $C_{\mathrm{total}}=C_{\mathrm{food}}+C_{\mathrm{nonfood}}$。食品占比为 $C_{\mathrm{food}}/C_{\mathrm{total}}$，金额浪费率为 $C_{\mathrm{waste}}/C_{\mathrm{food}}$。份数利用率 U 为消耗份数除以总流转份数，品类损耗率为丢弃份数除以品类总流转份数。总支出为零、食品支出为零或无流转时，对应指标返回空与原因，不用零伪装为有效统计。
 
@@ -67,6 +85,6 @@ notify 以 userId+businessDate 去重领取当天任务；有授权次数时发�
 
 服务端只在清单项仍为 TO\_BUY/BOUGHT 时按期望值更新；已 STOCKED/REMOVED 的条目不允许旧勾选复活，返回 accepted=false 与当前状态，客户端据此覆盖本地缓存。客户端收到响应前保留待同步操作，重复提交结果相同。
 \subsection{审核与日志}
-菜谱审核与工单处理使用 version 和原状态条件更新，影响行数为零返回 409。核实举报时，community 在同一事务调用 recipe 更新菜谱、更新工单，再调用 notify 写站内结果；任一步失败回滚。recipe 通过 common 同步事件发布菜谱状态变更，由 notify 写作者通知，避免 recipe 直接依赖 notify（概要设计表 3.2 X24）；举报人通知由 community 直接调用 notify。通知去重键包括对象、状态版本与接收人。
+菜谱审核与工单处理使用 version 和原状态条件更新，影响行数为零返回 409。核实举报时，community 在同一事务调用 recipe 更新菜谱、更新工单，再调用 notify 写站内结果；任一步失败回滚。recipe 通过 common 同步事件发布菜谱状态变更，事件携带变更后的 version，原因仅在驳回或下架时必填，由 notify 写作者通知，避免 recipe 直接依赖 notify（概要设计 3.2 节 X24）；举报人通知由 community 直接调用 notify。通知去重键包括对象、状态版本与接收人。
 
 业务服务日志字段为 timestamp、level、traceId、module、action、durationMs、resultCode、exceptionClass；不含密码、令牌、OpenID 明文与小票原图。审计保存操作者、目标、变更前后脱敏值、结果、时间；匿名登录失败允许操作者为空。job\_run\_log 记录业务日、任务状态、耗时与错误摘要。审计导出/清理由专用运维账号执行，应用仅 INSERT/SELECT。

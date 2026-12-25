@@ -50,6 +50,15 @@ public interface InventoryService {
     /** 公开库存快照；菜谱计算排除超期和终态，临期列表另保留超期展示。 */
     List<FoodSnapshot> listAvailable(Long userId);
 
+    /** J2 按提醒日和最新分区阈值筛选红色批次。 */
+    List<String> listUrgentNames(Long userId, LocalDate today);
+
+    /** PRE-04 重试时按来源条目编号升序返回已入库食材编号。 */
+    List<Long> confirmedFoodIds(Long userId, List<Long> preIds);
+
+    /** J3 按流转时间分页查活跃用户，游标为上一页末位用户编号。 */
+    List<Long> activeUsers(YearMonth month, Long cursor, int size);
+
     /** 向 report 暴露流水汇总；向 shopping 提供耗速统计，禁止跨模块直接访问流水表。 */
     FlowAggregate aggregateFlows(Long userId, YearMonth month);
 }

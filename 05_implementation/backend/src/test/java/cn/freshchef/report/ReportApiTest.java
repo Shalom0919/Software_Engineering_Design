@@ -194,6 +194,47 @@ class ReportApiTest extends WebTestBase {
     }
 
     @Test
+    void archiveIncludesUsersWithOnlyDiscards() throws Exception {
+        String username = uniqueName("rptflow");
+        registerUser(username);
+        long userId = userIdOf(username);
+        Actor actor = new Actor(userId, Role.USER, "test");
+        YearMonth month = YearMonth.now().minusMonths(5);
+        for (int i = 0; i < 3; i++) {
+            FoodView item = inventoryService.addManual(actor, food("番茄", "100", "10",
+                    month.minusMonths(1).atDay(20), month.atDay(1)));
+            inventoryService.discard(actor, discard(item.getFoodId(), "100", "flow-" + i));
+            jdbc.update("UPDATE consumption_log SET occurred_at = ? WHERE food_id = ?",
+                    month.atDay(2).atStartOfDay(), item.getFoodId());
+        }
+
+        reportService.archiveAll(month);
+
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM monthly_report WHERE user_id = ? "
+                + "AND report_month = ? AND waste_cost = 30 AND cost_waste_rate IS NULL",
+                Integer.class, userId, month.toString())).isOne();
+        assertThat(reportService.advice(userId, month.plusMonths(1))).hasSize(1);
+    }
+
+    @Test
+    void archiveKeepsCrossMonthWasteRateOfTen() throws Exception {
+        String username = uniqueName("rptrate");
+        registerUser(username);
+        long userId = userIdOf(username);
+        Actor actor = new Actor(userId, Role.USER, "test");
+        YearMonth month = YearMonth.now().minusMonths(2);
+        FoodView item = inventoryService.addManual(actor, food("番茄", "100", "10",
+                month.minusMonths(1).atDay(20), month.atDay(1)));
+        inventoryService.discard(actor, discard(item.getFoodId(), "100", "rate"));
+        jdbc.update("UPDATE consumption_log SET occurred_at = ? WHERE food_id = ?",
+                month.atDay(2).atStartOfDay(), item.getFoodId());
+        inventoryService.addManual(actor, food("番茄", "100", "1", month.atDay(2), month.atDay(5)));
+
+        reportService.archive(userId, month);
+        assertThat(reportService.query(actor, month).getCostWasteRate()).isEqualByComparingTo("10.0000");
+    }
+
+    @Test
     void isolatesAdviceOwnership() throws Exception {
         String owner = uniqueName("rptown");
         registerUser(owner);

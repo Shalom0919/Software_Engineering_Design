@@ -16,6 +16,9 @@ public interface LedgerService {
     /** 按 foodId 更新或补建食品账；沿用原购买日期，加入调用方事务。 */
     void reviseFoodAmount(FoodAmountCommand cmd);
 
+    /** PRE-04 重试时按来源条目编号升序返回已记账的支出编号。 */
+    List<Long> confirmedExpenseIds(Long userId, List<Long> preIds);
+
     /** 提供食品/日用品、品类金额汇总，供 report 使用。 */
     ExpenseAggregate aggregate(Long userId, YearMonth month);
 

@@ -471,6 +471,38 @@ public class InventoryServiceImpl implements InventoryService {
     }
 
     @Override
+    public List<String> listUrgentNames(Long userId, LocalDate today) {
+        ConfigSnapshot config = configReader.readConfig();
+        return listAvailable(userId).stream()
+                .filter(item -> computeStatus(item.storageZone(), item.expireDate(), today, config).status()
+                        == FoodStatus.URGENT)
+                .map(FoodSnapshot::name)
+                .toList();
+    }
+
+    @Override
+    public List<Long> confirmedFoodIds(Long userId, List<Long> preIds) {
+        return foodMapper.selectList(new LambdaQueryWrapper<FoodItem>()
+                .select(FoodItem::getFoodId)
+                .eq(FoodItem::getUserId, userId)
+                .in(FoodItem::getPreEntryItemId, preIds)
+                .orderByAsc(FoodItem::getPreEntryItemId))
+                .stream().map(FoodItem::getFoodId).toList();
+    }
+
+    @Override
+    public List<Long> activeUsers(YearMonth month, Long cursor, int size) {
+        return logMapper.selectObjs(new QueryWrapper<ConsumptionLog>()
+                .select("DISTINCT user_id")
+                .ge("occurred_at", month.atDay(1).atStartOfDay())
+                .lt("occurred_at", month.plusMonths(1).atDay(1).atStartOfDay())
+                .gt(cursor != null, "user_id", cursor)
+                .orderByAsc("user_id")
+                .last("LIMIT " + size))
+                .stream().map(value -> ((Number) value).longValue()).toList();
+    }
+
+    @Override
     public FlowAggregate aggregateFlows(Long userId, YearMonth month) {
         BigDecimal consumedPortions = ZERO_RATIO;
         BigDecimal wastedPortions = ZERO_RATIO;

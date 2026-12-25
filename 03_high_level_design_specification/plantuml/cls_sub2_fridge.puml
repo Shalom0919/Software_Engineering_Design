@@ -71,7 +71,7 @@ package "跨模块协作与外部网关" as p_ext {
   interface ProfileService <<profile>> {
     查询居家人数与每日提醒时间
   }
-  interface NotifyService <<notify>> {
+  interface NotificationService <<notify>> {
     发送订阅消息与站内预警通知
   }
 }
@@ -86,7 +86,7 @@ InventoryService --> SystemAdminService
 InventoryService --> LedgerService
 ExpiryService --> InventoryService
 ExpiryService --> ProfileService
-ExpiryService --> NotifyService
+ExpiryService --> NotificationService
 p_pre -[hidden]down-> p_inv
 p_inv -[hidden]down-> p_exp
 @enduml

@@ -28,7 +28,7 @@
         </mxCell>
 
         <!-- Main Cloud Server -->
-        <mxCell id="n_server" value="业务云服务器（1 台 · 4 核 CPU / 8 GB 内存 / 50~200 GB SSD · Ubuntu 22.04 LTS · Docker Compose）" style="rounded=1;arcSize=3;whiteSpace=wrap;html=0;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontFamily=Microsoft YaHei;fontSize=12;fontStyle=1;fillColor=#F8FAFC;strokeColor=#1E3A8A;fontColor=#1E3A8A;" vertex="1" parent="1">
+        <mxCell id="n_server" value="业务云服务器（1 台） · Ubuntu 22.04 LTS · Docker Compose&#10;4 核 CPU / 8 GB 内存 / 50~200 GB SSD" style="rounded=1;arcSize=3;whiteSpace=wrap;html=0;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontFamily=Microsoft YaHei;fontSize=12;fontStyle=1;fillColor=#F8FAFC;strokeColor=#1E3A8A;fontColor=#1E3A8A;" vertex="1" parent="1">
           <mxGeometry x="325" y="32" width="490" height="628" as="geometry"/>
         </mxCell>
 

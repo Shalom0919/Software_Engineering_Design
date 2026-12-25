@@ -463,7 +463,13 @@ public class PreEntryServiceImpl implements PreEntryService {
         }
         List<PreEntryItem> items = listItems(batch.getId());
         if (batch.getConfirmedAt() != null) {
-            return confirmationView(batch, items, List.of(), List.of());
+            List<Long> preIds = items.stream().map(PreEntryItem::getPreId).toList();
+            if (preIds.isEmpty()) {
+                return confirmationView(batch, items, List.of(), List.of());
+            }
+            return confirmationView(batch, items,
+                    inventoryService.confirmedFoodIds(actor.userId(), preIds),
+                    ledgerService.confirmedExpenseIds(actor.userId(), preIds));
         }
 
         boolean hasReview = items.stream().anyMatch(i -> i.getProcessStatus() == PreEntryStatus.REVIEW);

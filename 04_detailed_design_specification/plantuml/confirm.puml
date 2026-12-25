@@ -3,12 +3,14 @@
 participant "PreEntryService" as P
 participant "InventoryService" as I
 participant "LedgerService" as L
-participant "EventPublisher" as E
-participant "ShoppingListener" as S
+participant "DomainEventPublisher" as E
+participant "ShoppingService" as S
 database MySQL as D
 P -> D : BEGIN; lock batch; validate
 alt already confirmed
- P -> D : read saved result
+ P -> I : confirmedFoodIds(userId, preIds)
+ P -> L : confirmedExpenseIds(userId, preIds)
+ P -> D : COMMIT
 else pending
  loop each confirmed item
   alt FOOD
@@ -21,9 +23,11 @@ else pending
   L -> D : insert expense_record
  end
  P -> D : mark items and batch confirmed
- P -> E : publish(BatchConfirmed)
- E -> S : synchronous listener
- S -> D : update shopping_item
+ opt SHOPPING_LIST
+  P -> E : publish(BatchConfirmed)
+  E -> S : onBatchConfirmed(event)
+  S -> D : update shopping_item
+ end
  alt all succeeded
   P -> D : COMMIT
  else any exception

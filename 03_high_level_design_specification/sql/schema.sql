@@ -329,7 +329,7 @@ CREATE TABLE IF NOT EXISTS `monthly_report` (
   `food_cost`        DECIMAL(10,2) NOT NULL DEFAULT 0.00 COMMENT '入库食品支出',
   `non_food_cost`    DECIMAL(10,2) NOT NULL DEFAULT 0.00 COMMENT '日用非食材支出',
   `waste_cost`       DECIMAL(10,2) NOT NULL DEFAULT 0.00 COMMENT '过期浪费总金额',
-  `cost_waste_rate`  DECIMAL(5,4)  NULL     COMMENT '金额浪费率（食品支出为0时为空）',
+  `cost_waste_rate`  DECIMAL(14,4)  NULL     COMMENT '金额浪费率（食品支出为0时为空）',
   `util_rate`        DECIMAL(5,4)  NULL     COMMENT '份数利用率（无流转时为空）',
   `timely_rate`      DECIMAL(5,4)  NULL     COMMENT '临期挽救率（无临期队列为1.0000）',
   `score`            DECIMAL(4,1)  NULL     COMMENT '居家管理综合得分（0.0~100.0）',

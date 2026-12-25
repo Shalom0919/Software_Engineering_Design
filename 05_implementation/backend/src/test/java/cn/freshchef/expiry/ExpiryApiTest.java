@@ -127,6 +127,25 @@ class ExpiryApiTest extends WebTestBase {
     }
 
     @Test
+    void remindDueRechecksDatesBeforeMidnightMigration() throws Exception {
+        String user = uniqueName("expdue");
+        String token = registerUser(user);
+        long userId = userIdOf(user);
+        LocalDate today = LocalDate.now(clock);
+        jdbc.update("UPDATE user_profile SET reminder_time = ? WHERE user_id = ?", LocalTime.MIDNIGHT, userId);
+        postJson("/api/v1/inventory/foods", Map.of(
+                "name", "牛奶", "category", "EGG_DAIRY", "quantity", "500", "unit", "ml",
+                "storageZone", "FRIDGE", "purchaseDate", today.toString(),
+                "expireDate", today.plusDays(2).toString()
+        ), token).andExpect(status().isOk());
+
+        LocalDate tomorrow = today.plusDays(1);
+        expiryService.remindDue(tomorrow.atTime(0, 1));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM push_log WHERE user_id = ? AND business_date = ?",
+                Integer.class, userId, tomorrow)).isOne();
+    }
+
+    @Test
     void expirySummaryRequiresUserLogin() throws Exception {
         mvc.perform(get("/api/v1/expiry/summary")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/expiry/summary")

@@ -22,6 +22,13 @@ cd backend
 
 数据库、Redis 与网关地址用环境变量覆盖（`DB_HOST`、`DB_PASSWORD`、`REDIS_HOST`、`GATEWAY_BASE_URL` 等，见 `application.yml`），密钥不要写进仓库。定时任务默认关闭，需要时设 `FRESHCHEF_JOBS_ENABLED=true`。
 
+已有 MySQL 库若仍使用 `DECIMAL(5,4)` 保存金额浪费率，需在该库执行一次以下变更。新库按 schema.sql 初始化即可。
+
+```sql
+ALTER TABLE monthly_report
+  MODIFY COLUMN cost_waste_rate DECIMAL(14,4) NULL COMMENT '金额浪费率（食品支出为0时为空）';
+```
+
 ## 包结构
 
 ```text
@@ -58,7 +65,7 @@ cn.freshchef
 ## 骨架里已有什么
 
 - **24 个实体 + Mapper**：字段与 `schema.sql` 逐列对应（`MapperSmokeTest` 用 H2 加载真实的 schema.sql 校验），JSON 列用 Jackson 类型处理器，`YearMonth`、`Unit` 有专用处理器。
-- **15 个模块的服务接口与 `*Impl` 桩**：共 123 个方法，签名取自详细设计第 4 章，Javadoc 就是该方法的设计说明；方法体抛 `NotImplementedYetException`（HTTP 501）。
+- **15 个模块的服务接口与 `*Impl` 桩**：初始骨架有 123 个方法，当前详设第 4 章列出 129 个方法。未实现的入口抛 `NotImplementedYetException`（HTTP 501）。
 - **17 个控制器、94 个接口**：路径、HTTP 方法、角色（`@RequireRoles` / `@PermitAnonymous`）取自概要设计 3.1 节，方法体同样是 501 占位。
 - **统一响应与异常、鉴权链路**：`traceId`、令牌 → `Actor`（`ActorResolver`，auth 负责实现）、未登录 401、无效令牌 401、角色不符 403。
 - **定时任务**：`ExpiryJobs`（J1/J2/启动补偿）、`ReportJobs`（J3）、`PreEntryJobs`（J4），默认关闭。
@@ -66,7 +73,7 @@ cn.freshchef
 
 ## 还没有什么（各模块负责人补）
 
-- **DTO 字段**：common、auth、profile、sysadmin 的 DTO 已补全；其余模块的 DTO 多数仍是空类，字段按概要设计 3.1 节对应接口的请求/返回字段表补全，校验注解见详细设计 5.3。
+- **DTO 字段**：common、auth、profile、sysadmin 的 DTO 已补全；其余模块的 DTO 多数仍是空类，字段与校验规则按接口编号查详细设计 5.3。
 - 除 common、auth、profile、sysadmin 之外各模块的业务逻辑（A 的四个模块已于 12-10 实现，`AuthActorResolver` 按令牌查 Redis 会话构造 Actor）。
 - 外部网关的真实/Mock 实现（`integration.infrastructure` 下的 `*Impl` 与 `CosFileStore`）。
 

@@ -1,7 +1,7 @@
 % 负责人：李柏言
 \subsection{运行机制设计}\label{sec:runtime}
 
-本节围绕定时任务调度与重启补偿、四条高风险核心业务链路的模块级协作时序、事务与一致性边界，以及 200 并发压测验证方案展开设计，落实基线决策 U1、U2、U4--U6、U8--U9、U12、U15、U18 与 U21。核心业务实体（\codename{FoodItem}、\codename{PreEntryItem}、\codename{User}、\codename{ShoppingItem}、\codename{Recipe}）的五张生命周期状态图已在《需求分析规约》2.3.3 节完整建立，本规约直接承接其状态迁移条件与枚举编码（详见 6.3 节），不再重复贴图，本节聚焦定时任务与 4 条关键运行机制时序。具体锁类型、缓存键结构、过期时间数值与批量 SQL 实现细节详见《详细设计规约》。
+本节围绕定时任务调度与重启补偿、四条高风险核心业务链路的模块级协作时序、事务与一致性边界，以及 200 并发压测验证方案展开设计，落实基线决策 U1、U2、U4--U6、U8--U9、U12、U15、U18 与 U21。核心业务实体（\codename{FoodItem}、\codename{PreEntryItem}、\codename{User}、\codename{ShoppingItem}、\codename{Recipe}）的五张生命周期状态图已在《需求分析规约》2.3.3 节完整建立，本规约按 6.3 节落实状态编码，并细化两处触发条件。总额偏差超过 5\% 仅触发批次告警，置信度低于 0.85 或未命中字典才使条目进入 REVIEW（U5）。SHOP-06 只建批，PRE-04 确认成功后由 X10 将来源项置为 STOCKED（U6）。具体锁类型、缓存键结构、过期时间数值与批量 SQL 实现细节详见《详细设计规约》。
 
 \subsubsection{定时任务与重启补偿机制}
 
@@ -15,8 +15,8 @@
 \toprule 任务编号 & 执行周期 & 归属模块 & 核心处理内容 & 幂等与重启补偿策略（续）\\\midrule
 \endhead
 J1 临期迁移 & 每日 00:05 & \codename{expiry}（经 \codename{inventory} 写库） & 按分区阈值重算全库非终态食材的剩余天数 $D$、状态位与超期天数 $N_{\text{over}}$。 & 按自然日差幂等计算，按分区批量更新；启动后 5 分钟内查 \codename{job_run_log}，当日无 \codename{SUCCESS} 则自动补跑。\\
-J2 每日提醒 & 每分钟 & \codename{expiry}、\codename{notify} & 筛选 \codename{reminder_time} 已到且当日未提醒用户，重算其状态后对红色临期食材合并推送微信订阅消息或转站内。 & 以 \codename{push_log}（\codename{user_id}、\codename{business_date}）去重；筛选条件本身天然覆盖重启漏跑用户，5 分钟内补齐。\\
-J3 月报归档 & 每月 1 日 02:00 & \codename{report} & 逐用户固化上月双轨支出与双口径损耗快照至 \codename{monthly_report}，并对超标品类生成次月 0.8 减量建议。 & 按（\codename{user_id}、\codename{report_month}）唯一约束防重；启动补偿查当月 1 日记录，对未归档用户补跑。\\
+J2 每日提醒 & 每分钟 & \codename{expiry}、\codename{notify} & 筛选 \codename{reminder_time} 已到的用户，重算其状态后对红色临期食材合并推送微信订阅消息或转站内。 & 以 \codename{push_log}（\codename{user_id}、\codename{business_date}）去重；筛选条件本身天然覆盖重启漏跑用户，5 分钟内补齐。\\
+J3 月报归档 & 每月 1 日 02:00 & \codename{report} & 取上月有账单或流转的用户并集，逐用户固化双轨支出与双口径损耗快照至 \codename{monthly_report}，并对超标品类生成次月 0.8 减量建议。 & 按（\codename{user_id}、\codename{report_month}）唯一约束防重；启动补偿查当月 1 日记录，对未归档用户补跑。\\
 J4 数据清理 & 每日 04:00 & \codename{preentry} & 清理超出 \codename{receiptImageRetentionDays}（默认 30 天）的 COS 小票原图，并归档超出 \codename{preEntryArchiveDays} 的已确认预录入记录。 & 先删 COS 对象（对象不存在视为成功）再更新数据库记录，中断后整体重跑即可。\\
 数据库备份 & 每日 03:00 & 运维脚本（非应用内） & 对 MySQL 8.0 执行全量逻辑备份与校验，并将超期 \codename{audit_log} 导出至 COS 后由专用运维账号清理（U11）。 & 独立于应用进程运行，备份结果写入运维监控日志。\\
 \bottomrule\end{longtable}}
@@ -32,7 +32,7 @@ J4 数据清理 & 每日 04:00 & \codename{preentry} & 清理超出 \codename{re
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.96\textwidth,height=0.44\textheight,keepaspectratio]{figures/seq_01_login.png}
+  \includegraphics[width=0.96\textwidth,height=0.67\textheight,keepaspectratio]{figures/seq_01_login.png}
   \caption{时序 1：UC-01 登录鉴权、参数化风控锁定与微信超时降级}
   \label{fig:seq_login}
 \end{figure}
@@ -42,7 +42,7 @@ J4 数据清理 & 每日 04:00 & \codename{preentry} & 清理超出 \codename{re
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.96\textwidth,height=0.45\textheight,keepaspectratio]{figures/seq_02_preentry.png}
+  \includegraphics[width=0.96\textwidth,height=0.76\textheight,keepaspectratio]{figures/seq_02_preentry.png}
   \caption{时序 2：UC-05 预录入隔离、三层防幻觉与单事务双轨分账}
   \label{fig:seq_preentry}
 \end{figure}
@@ -52,7 +52,7 @@ J4 数据清理 & 每日 04:00 & \codename{preentry} & 清理超出 \codename{re
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.96\textwidth,height=0.45\textheight,keepaspectratio]{figures/seq_03_expiry.png}
+  \includegraphics[width=0.96\textwidth,height=0.66\textheight,keepaspectratio]{figures/seq_03_expiry.png}
   \caption{时序 3：UC-06 全分区临期批量迁移、重启补偿与合并提醒}
   \label{fig:seq_expiry}
 \end{figure}
@@ -62,7 +62,7 @@ J4 数据清理 & 每日 04:00 & \codename{preentry} & 清理超出 \codename{re
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.96\textwidth,height=0.45\textheight,keepaspectratio]{figures/seq_04_aichef.png}
+  \includegraphics[width=0.96\textwidth,height=0.6\textheight,keepaspectratio]{figures/seq_04_aichef.png}
   \caption{时序 4：UC-09 AI 配菜额度预占、先留存后返回与超时降级}
   \label{fig:seq_aichef}
 \end{figure}
@@ -92,5 +92,5 @@ J4 数据清理 & 每日 04:00 & \codename{preentry} & 清理超出 \codename{re
 \endhead
 常规业务 200 并发压测 & JMeter 施压机独立运行；预置 200 个测试账号（账密登录，微信登录不进压测），每账号 500 条在库食材、1000 条当月账单；读写比 7:3（读：库存列表/菜谱匹配/月报与账单；写：消耗核销/手动入库/清单勾选），持续 5 分钟。 & 常规接口平均响应 $\le 1.5\text{ s}$；P95 $\le 2.5\text{ s}$；错误率 $< 1\%$；吞吐量 $\text{TPS} \ge 80$。 & 私有表以 \codename{user_id} 为联合索引前导列；\codename{consumption_log} 冗余词条与品类避免耗速/月报跨表连接；会话令牌托管 Redis。\\
 外部接口超时与隔离验证 & 通过独立部署的 WireMock 注入延迟与异常：微信登录/订阅推送注入 $>3\text{ s}$ 超时，条码/账单注入 $>3\text{ s}$ 超时，大模型小票/AI 配菜注入 $>8\text{ s}$ 超时或非法输出。 & 微信与账单 3 秒内触发超时降级；大模型 8 秒内触发降级并退还额度；外部异常不拖垮本地常规接口线程池。 & 通过独立超时与重试容错封装隔离外部调用（预留 Resilience4j 熔断扩展），严禁占用数据库长事务。\\
-定时任务批处理与补偿验证 & 构造 1000 名活跃用户（平均每人约 100 条、共约 10 万条非终态食材，另含若干个 500 条的上限账号）执行 J1 全分区批量迁移；模拟 00:05 前进程停机并重启服务。 & 1000 活跃用户 J1 批处理总耗时 $\le 30\text{ s}$；服务重启后 5 分钟内自动完成漏跑补偿。 & J1 按分区执行批量 \codename{CASE} 更新（借助 \codename{IDX(status, food\_id)} 只扫描非终态食材），避免逐条回表写库。\\
+定时任务批处理与补偿验证 & 构造 1000 名活跃用户（平均每人约 100 条、共约 10 万条非终态食材，另含若干个 500 条的上限账号）执行 J1 全分区批量迁移；模拟 00:05 前进程停机并重启服务。 & 1000 活跃用户 J1 批处理总耗时 $\le 30\text{ s}$；服务重启后 5 分钟内自动完成漏跑补偿。 & J1 按分区执行批量 \codename{CASE} 更新（借助 \codename{IDX(status, food_id)} 只扫描非终态食材），避免逐条回表写库。\\
 \bottomrule\end{longtable}}

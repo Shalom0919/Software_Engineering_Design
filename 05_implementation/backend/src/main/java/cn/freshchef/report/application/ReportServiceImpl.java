@@ -194,7 +194,10 @@ public class ReportServiceImpl implements ReportService {
         try {
             Long cursor = null;
             while (true) {
-                List<Long> users = ledgerService.activeUsers(month, cursor, PAGE_SIZE);
+                TreeSet<Long> candidates = new TreeSet<>(ledgerService.activeUsers(month, cursor, PAGE_SIZE));
+                candidates.addAll(inventoryService.activeUsers(month, cursor, PAGE_SIZE));
+                // 两侧共用游标，只推进到合并后第一页的末位，避免跳过另一侧的用户。
+                List<Long> users = candidates.stream().limit(PAGE_SIZE).toList();
                 if (users.isEmpty()) {
                     break;
                 }

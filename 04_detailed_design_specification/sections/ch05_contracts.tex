@@ -1,9 +1,9 @@
 \section{控制器与对象契约}
-本章按概要设计 3.1 节的接口编号组织控制器、请求与返回对象及错误码。接口的路径、请求与返回字段说明以概要设计为准，本章不重抄字段含义，只给出控制器归属、Java 类型与 Bean Validation 校验，并按概要设计 7.1 节的码段补全错误码条目（R11、R12）。
+路径、权限与典型数据流见概要设计 3.1 节。本章按同一编号定义控制器、请求与返回字段、校验规则及错误码。
 \subsection{请求处理规则}
 控制器用 Bean Validation 校验必填、范围和枚举，再调用服务。写入者和查询者身份由 Actor 提供，Actor 只由认证过滤器根据令牌构造，请求体中的 userId、role 一律忽略。内部任务采用受限 SystemActor，公共请求不得构造它。返回体固定 code、message、data、traceId，成功业务码为 0；HTTP 状态码只表示大类（D6）。
 
-小程序入口（\codename{/api/v1/...}）只接受 USER，管理工作台入口（\codename{/api/v1/admin/...}）只接受两类管理员，由过滤器按路径前缀校验，控制器方法再用注解限定 CONTENT\_ADMIN 或 SYSTEM\_ADMIN。账号安全、管理员修改等敏感动作重新读取账号状态。匿名白名单只包括 API-AUTH-01、02、03、09 与 API-RCP-01～04；带了无效令牌不静默降为游客。金额、数量与比率在 DTO 中为 BigDecimal，经 Jackson 以字符串序列化；主键为 Long，以 JSON 数字输出（取值远小于 $2^{53}-1$，R9）。
+小程序入口（\codename{/api/v1/...}）通常只接受 USER，管理工作台入口（\codename{/api/v1/admin/...}）只接受两类管理员，由过滤器按路径前缀校验，控制器方法再用注解限定 CONTENT\_ADMIN 或 SYSTEM\_ADMIN。退出登录也允许管理员调用，文件上传允许 USER 与 CONTENT\_ADMIN。账号安全、管理员修改等敏感动作重新读取账号状态。匿名白名单只包括 API-AUTH-01、02、03、09 与 API-RCP-01～04；带了无效令牌不静默降为游客。金额、数量与比率在 DTO 中为 BigDecimal，经 Jackson 以字符串序列化；主键为 Long，以 JSON 数字输出（取值远小于 $2^{53}-1$，R9）。
 \subsection{控制器与接口编号}
 {\small\setlength{\tabcolsep}{4pt}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{5.0cm}@{}}
@@ -31,8 +31,133 @@ Admin\allowbreak{}Community\allowbreak{}Controller & API-COMM-07～10 & Communit
 Notification\allowbreak{}Controller & API-NTF-01～04 & Notification\allowbreak{}Service & 站内通知与订阅授权\\
 FileController & API-FILE-01 & Common\allowbreak{}Services & multipart 上传\\
 \bottomrule\end{longtable}}
-\subsection{关键命令与返回对象}
-下表列出含幂等、并发或安全约束的命令对象；其余查询对象按概要设计 3.1 节字段表一一生成，字段名与概要设计相同。
+\subsection{请求与返回字段}
+按概要设计 3.1 节的接口编号查表，省去前缀 API-。请求字段名后的问号表示可选，方括号表示数组，括号列出元素字段。分页指可选查询参数 page、size，默认 1、20，上限为每页 100 条。返回列给出 data 中的业务字段，十进制数按 5.1 节传字符串。日期、时刻和时间点分别对应 LocalDate、LocalTime 和 LocalDateTime，月份按 YYYY-MM 传递。
+
+{\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.14}
+\begin{longtable}{@{}l>{\raggedright\arraybackslash}p{5.75cm}>{\raggedright\arraybackslash}p{8.2cm}@{}}
+\toprule 编号 & 请求位置、字段与类型 & 返回字段与类型\\\midrule
+\endfirsthead
+\toprule 编号 & 请求位置、字段与类型 & 返回字段与类型（续）\\\midrule
+\endhead
+AUTH-01 & 请求体 username\,文本，password\,文本 & token\,文本，userId\,整数，role\,枚举，nickname\,文本，passwordSet\,布尔，wechatBound\,布尔\\
+AUTH-02 & 请求体 jsCode\,文本 & token\,文本，userId\,整数，nickname\,文本，newAccount\,布尔，needSetPassword\,布尔\\
+AUTH-03 & 请求体 username\,文本，password\,文本，nickname?\,文本 & token\,文本，userId\,整数，nickname\,文本\\
+AUTH-04 & 无 & 无\\
+AUTH-05 & 无 & username\,文本，passwordSet\,布尔，wechatBound\,布尔\\
+AUTH-06 & 请求体 username?\,文本，oldPassword?\,文本，newPassword\,文本 & username\,文本，passwordSet\,布尔\\
+AUTH-07 & 请求体 jsCode\,文本 & wechatBound\,布尔\\
+AUTH-08 & 无 & wechatBound\,布尔\\
+AUTH-09 & 请求体 username\,文本，password\,文本 & token\,文本，userId\,整数，role\,枚举，username\,文本\\
+\midrule
+PROF-01 & 无 & nickname\,文本，householdSize\,整数，allergies\,文本[]，reminderTime\,时刻\\
+PROF-02 & 请求体 nickname\,文本，householdSize\,整数，allergies?\,文本[]，reminderTime\,时刻 & （同 PROF-01）\\
+PROF-03 & 请求体 householdSize\,整数 & householdSize\,整数\\
+\midrule
+SYS-01 & 查询 keyword?\,文本，role?\,枚举，accountStatus?\,枚举，分页 & list[]（userId\,整数，username\,文本，role\,枚举，accountStatus\,枚举，lockUntil\,时间点，wechatBound\,布尔，createdAt\,时间点），lockedCount\,整数，bannedCount\,整数，total\,整数\\
+SYS-02 & 路径 userId\,整数\newline 请求体 action\,枚举，reason\,文本 & userId\,整数，accountStatus\,枚举\\
+SYS-03 & 无 & list[]（configKey\,文本，configValue\,文本，valueType\,枚举，description\,文本，updatedAt\,时间点）\\
+SYS-04 & 请求体 items[]（configKey\,文本，configValue\,文本） & （同 SYS-03）\\
+SYS-05 & 无 & （同 SYS-03）\\
+SYS-06 & 查询 keyword?\,文本，itemType?\,枚举，category?\,枚举，分页 & list[]（dictId\,整数，stdName\,文本，itemType\,枚举，category\,枚举，defaultZone\,枚举，fridgeDefaultDays\,整数，freezerDefaultDays\,整数，ambientDefaultDays\,整数，baseUnit\,枚举，dailyRatePerPerson\,十进制），total\,整数\\
+SYS-07 & 请求体 stdName\,文本，itemType\,枚举，category\,枚举，defaultZone?\,枚举，fridgeDefaultDays?\,整数，freezerDefaultDays?\,整数，ambientDefaultDays?\,整数，baseUnit?\,枚举，dailyRatePerPerson?\,十进制 & dictId\,整数\\
+SYS-08 & 路径 dictId\,整数\newline 请求体 其余同 SYS-07 & dictId\,整数\\
+SYS-09 & 路径 dictId\,整数 & 无\\
+SYS-10 & 查询 traceId?\,文本，operatorId?\,整数，action?\,文本，from?\,时间点，to?\,时间点，分页 & list[]（id\,整数，operatorId\,整数，traceId\,文本，action\,文本，target\,文本，beforeValue\,对象，afterValue\,对象，result\,枚举，occurredAt\,时间点），total\,整数\\
+\midrule
+INV-01 & 查询 storageZone?\,枚举，category?\,枚举，status?\,枚举，keyword?\,文本，分页 & list[]（foodId\,整数，name\,文本，category\,枚举，storageZone\,枚举，quantity\,十进制，initialQuantity\,十进制，unit\,枚举，price\,十进制，purchaseDate\,日期，expireDate\,日期，status\,枚举，remainingDays\,整数，overdueDays\,整数），total\,整数\\
+INV-02 & 无 & totalCount\,整数，fridgeCount\,整数，freezerCount\,整数，ambientCount\,整数，nearCount\,整数，urgentCount\,整数，overdueCount\,整数，staleSeasoningCount\,整数\\
+INV-03 & 查询 name\,文本，storageZone?\,枚举，quantity?\,十进制，unit?\,枚举，purchaseDate?\,日期 & dictId\,整数，category\,枚举，storageZone\,枚举，suggestedExpireDate\,日期，estimatedDays\,整数，overstock\,布尔，hint\,文本\\
+INV-04 & 请求体 name\,文本，category\,枚举，quantity\,十进制，unit\,枚举，price?\,十进制，storageZone\,枚举，purchaseDate\,日期，expireDate\,日期 & foodId\,整数，status\,枚举，remainingDays\,整数，expenseId\,整数\\
+INV-05 & 路径 foodId\,整数\newline 请求体 name?\,文本，category?\,枚举，storageZone?\,枚举，expireDate?\,日期，price?\,十进制 & （同 INV-01 的 list 元素）\\
+INV-06 & 路径 foodId\,整数\newline 请求体 operationId\,文本，quantity?\,十进制，unit?\,枚举，useAll?\,布尔 & logId\,整数，remainingQuantity\,十进制，status\,枚举\\
+INV-07 & 路径 foodId\,整数\newline 请求体 operationId\,文本，quantity?\,十进制，unit?\,枚举 & logId\,整数，wasteAmount\,十进制，remainingQuantity\,十进制，status\,枚举\\
+INV-08 & 路径 foodId\,整数\newline 请求体 operationId\,文本，level\,枚举 & logId\,整数，remainingQuantity\,十进制，status\,枚举\\
+INV-09 & 路径 logId\,整数 & foodId\,整数，remainingQuantity\,十进制，status\,枚举\\
+\midrule
+EXP-01 & 无 & nearCount\,整数，urgentCount\,整数，overdueCount\,整数，urgentItems[]（foodId\,整数，name\,文本，storageZone\,枚举，expireDate\,日期，remainingDays\,整数），nearItems[]（同上），overdueItems[]（另含 overdueDays\,整数），unreadExpiryNotice\,布尔\\
+\midrule
+PRE-01 & 请求体 source\,枚举，barcode?\,文本，billRef?\,文本 & 同 PRE-03\\
+PRE-02 & 请求体 requestId\,文本，imageKey\,文本 & 同 PRE-03，另含 remainingQuota\,整数\\
+PRE-03 & 路径 batchId\,整数 & batchId\,整数，source\,枚举，totalAmount\,十进制，itemsAmount\,十进制，totalWarning\,布尔，totalReviewed\,布尔，filteredCount\,整数，confirmedAt\,时间点，items[]（preId\,整数，rawName\,文本，itemType\,枚举，category\,枚举，quantity\,十进制，unit\,枚举，price\,十进制，storageZone\,枚举，expireDate\,日期，confidence\,十进制，processStatus\,枚举，dictMatched\,布尔）\\
+PRE-04 & 路径 batchId\,整数\newline 请求体 totalReviewed?\,布尔 & batchId\,整数，confirmedAt\,时间点，foodCount\,整数，nonFoodCount\,整数，foodIds\,整数[]，expenseIds\,整数[]\\
+PRE-05 & 路径 batchId\,整数，preId\,整数\newline 请求体 rawName?\,文本，category?\,枚举，itemType?\,枚举，quantity?\,十进制，unit?\,枚举，price?\,十进制，storageZone?\,枚举，expireDate?\,日期，reviewed?\,布尔 & 同 PRE-03\\
+PRE-06 & 路径 batchId\,整数，preId\,整数 & 同 PRE-03\\
+PRE-07 & 查询 confirmed?\,布尔，分页 & list[]（batchId\,整数，source\,枚举，itemCount\,整数，reviewCount\,整数，totalWarning\,布尔，createdAt\,时间点，confirmedAt\,时间点），total\,整数\\
+PRE-08 & 查询 source\,枚举，days?\,整数 & 数组（billRef\,文本，merchant\,文本，paidAt\,时间点，totalAmount\,十进制，itemCount\,整数，imported\,布尔）\\
+PRE-09 & 查询 month\,文本，分页 & list[]（preId\,整数，rawName\,文本，quantity\,十进制，unit\,枚举，price\,十进制，confirmedAt\,时间点），total\,整数\\
+\midrule
+RCP-01 & 查询 keyword?\,文本，tag?\,文本，featured?\,布尔，分页 & list[]（recipeId\,整数，title\,文本，coverUrl\,文本，tags\,文本[]，cookTimeMinutes\,整数，source\,枚举，featured\,布尔），total\,整数\\
+RCP-02 & 路径 recipeId\,整数\newline 查询 servings?\,整数 & recipeId\,整数，title\,文本，tags\,文本[]，cookTimeMinutes\,整数，servings\,整数，imageUrls\,文本[]，steps\,文本[]，source\,枚举，authorNickname\,文本，ingredients[]（name\,文本，mainIngredient\,布尔，quantity\,十进制，unit\,枚举，stockState\,枚举），favorited\,布尔\\
+RCP-03 & 查询 keyword?\,文本，分页 & list[]（tipId\,整数，title\,文本，dictName\,文本，summary\,文本），total\,整数\\
+RCP-04 & 路径 tipId\,整数 & tipId\,整数，title\,文本，content\,文本，dictName\,文本，updatedAt\,时间点\\
+RCP-05 & 查询 分页\newline 请求体 foodIds?\,整数[]，maxMinutes?\,整数 & matchMode\,枚举，list[]（recipeId\,整数，title\,文本，coverUrl\,文本，cookTimeMinutes\,整数，score\,十进制，hitRate\,十进制，urgentHits\,文本[]，missing\,文本[]），total\,整数\\
+RCP-06 & 路径 recipeId\,整数\newline 请求体 servings?\,整数 & operationId\,文本，lines[]（ingredientName\,文本，needQuantity\,十进制，unit\,枚举，foodId\,整数，foodName\,文本，expireDate\,日期，availableQuantity\,十进制，deductQuantity\,十进制，unitMismatch\,布尔），skipped\,文本[]\\
+RCP-07 & 路径 recipeId\,整数\newline 请求体 operationId\,文本，lines[]（foodId\,整数，quantity\,十进制，unit\,枚举） & logIds\,整数[]，foods[]（foodId\,整数，remainingQuantity\,十进制，status\,枚举）\\
+RCP-08 & 查询 keyword?\,文本，source?\,枚举，auditStatus?\,枚举，分页 & list[]（recipeId\,整数，title\,文本，source\,枚举，auditStatus\,枚举，featured\,布尔，authorId\,整数，tags\,文本[]，servings\,整数，cookTimeMinutes\,整数，ingredients[]（同 RCP-09），steps\,文本[]，imageUrls\,文本[]，version\,整数，updatedAt\,时间点），total\,整数\\
+RCP-09 & 请求体 title\,文本，tags?\,文本[]，servings?\,整数，cookTimeMinutes?\,整数，ingredients[]（name\,文本，quantity?\,十进制，unit?\,枚举，mainIngredient\,布尔），steps\,文本[]，imageKeys?\,文本[]，publish?\,布尔 & recipeId\,整数，auditStatus\,枚举，version\,整数\\
+RCP-10 & 路径 recipeId\,整数\newline 请求体 version\,整数，其余同 RCP-09 & recipeId\,整数，version\,整数\\
+RCP-11 & 路径 recipeId\,整数\newline 请求体 version\,整数，auditStatus?\,枚举，featured?\,布尔，reason?\,文本 & recipeId\,整数，auditStatus\,枚举，featured\,布尔，version\,整数\\
+RCP-12 & 查询 keyword?\,文本，published?\,布尔，分页 & list[]（tipId\,整数，title\,文本，dictId\,整数，dictName\,文本，content\,文本，published\,布尔，updatedAt\,时间点），total\,整数\\
+RCP-13 & 请求体 title\,文本，content\,文本，dictId?\,整数，published?\,布尔 & tipId\,整数\\
+RCP-14 & 路径 tipId\,整数\newline 请求体 其余同 RCP-13 & tipId\,整数\\
+RCP-15 & 路径 tipId\,整数 & 无\\
+\midrule
+SHOP-01 & 查询 includeStocked?\,布尔 & householdSize\,整数，adviceMonth\,文本，items[]（itemId\,整数，ingredientName\,文本，quantity\,十进制，unit\,枚举，buyStatus\,枚举，source\,枚举，recipes[]（recipeId\,整数，title\,文本，contributionQuantity\,十进制），estimatedDays\,整数，shelfDays\,整数，overstock\,布尔，shelfHint\,文本，advice（adviceId\,整数，factor\,十进制，status\,枚举，defaultChecked\,布尔））\\
+SHOP-02 & 请求体 ingredientName\,文本，quantity?\,十进制，unit?\,枚举 & itemId\,整数，merged\,布尔，quantity\,十进制，unit\,枚举\\
+SHOP-03 & 请求体 recipes[]（recipeId\,整数，servings?\,整数），source?\,枚举，deductStock?\,布尔 & items[]（itemId\,整数，ingredientName\,文本，quantity\,十进制，unit\,枚举，merged\,布尔），skipped\,文本[]\\
+SHOP-04 & 请求体 recordId\,整数，dishKeys?\,文本[] & items[]（itemId\,整数，ingredientName\,文本，quantity\,十进制，unit\,枚举，merged\,布尔），skipped\,文本[]\\
+SHOP-05 & 路径 itemId\,整数\newline 请求体 quantity?\,十进制，unit?\,枚举 & itemId\,整数，quantity\,十进制，unit\,枚举\\
+SHOP-06 & 请求体 itemIds\,整数[] & batchId\,整数\\
+SHOP-07 & 路径 itemId\,整数 & 无\\
+SHOP-08 & 请求体 changes[]（itemId\,整数，checked\,布尔） & results[]（itemId\,整数，accepted\,布尔，buyStatus\,枚举）\\
+SHOP-09 & 路径 recipeId\,整数 & items[]（itemId\,整数，quantity\,十进制，zero\,布尔）\\
+\midrule
+AI-01 & 请求体 requestId\,文本，foodIds?\,整数[]，extraIngredients?\,文本[]，maxMinutes?\,整数 & source\,枚举，recordId\,整数，dishes[]（dishKey\,文本，name\,文本，cookTimeMinutes\,整数，ingredients[]（名称、用量、单位、是否在库），steps\,文本[]，missing\,文本[]），localRecipes[]（同 RCP-05 列表项），remainingQuota\,整数，degradeReason\,文本\\
+AI-02 & 查询 分页 & list[]（recordId\,整数，createdAt\,时间点，householdSize\,整数，urgentFoods\,文本[]，dishNames\,文本[]，feedback\,枚举），total\,整数\\
+AI-03 & 路径 recordId\,整数 & recordId\,整数，createdAt\,时间点，householdSize\,整数，urgentFoods\,文本[]，dishes[]（dishKey\,文本，name\,文本，cookTimeMinutes\,整数，ingredients[]（名称、用量、单位、是否在库），steps\,文本[]，missing\,文本[]），feedback\,枚举\\
+AI-04 & 路径 recordId\,整数\newline 请求体 feedback\,枚举 & feedback\,枚举\\
+AI-05 & 路径 recordId\,整数 & 无\\
+AI-06 & 路径 recordId\,整数\newline 请求体 dishKey\,文本 & 同 RCP-06\\
+AI-07 & 路径 recordId\,整数\newline 请求体 dishKey\,文本，其他同 RCP-07 请求体 & 同 RCP-07\\
+AI-08 & 无 & dailyLimit\,整数，used\,整数，remaining\,整数，enabled\,布尔\\
+\midrule
+LEDG-01 & 查询 month\,文本 & days[]（date\,日期，foodAmount\,十进制，nonFoodAmount\,十进制，totalAmount\,十进制），monthFoodAmount\,十进制，monthNonFoodAmount\,十进制\\
+LEDG-02 & 查询 month\,文本，expenseType?\,枚举，category?\,枚举，分页 & list[]（expenseId\,整数，expenseType\,枚举，category\,枚举，amount\,十进制，purchaseDate\,日期，origin\,枚举），total\,整数，sumAmount\,十进制\\
+\midrule
+RPT-01 & 查询 month\,文本 & month\,文本，archived\,布尔，archivedAt\,时间点，totalCost\,十进制，foodCost\,十进制，nonFoodCost\,十进制，wasteCost\,十进制，costWasteRate\,十进制，utilRate\,十进制，timelyRate\,十进制，score\,十进制，categories[]（category\,枚举，purchaseAmount\,十进制，wasteAmount\,十进制，portionWasteRate\,十进制，overThreshold\,布尔），notes\,文本[]，advices[]（adviceId\,整数，category\,枚举，factor\,十进制，status\,枚举，defaultChecked\,布尔）\\
+RPT-02 & 无 & 数组（month\,文本，archived\,布尔）\\
+RPT-03 & 路径 month\,文本，category\,枚举 & purchaseAmount\,十进制，wasteAmount\,十进制，portionWasteRate\,十进制，topWasted[]（name\,文本，count\,整数，wasteAmount\,十进制）\\
+RPT-04 & 路径 adviceId\,整数\newline 请求体 status\,枚举 & adviceId\,整数，status\,枚举\\
+\midrule
+COMM-01 & 请求体 targetType\,枚举，recipeId?\,整数，recordId?\,整数，dishKey?\,文本 & favoriteId\,整数\\
+COMM-02 & 路径 favoriteId\,整数 & 无\\
+COMM-03 & 查询 targetType?\,枚举，分页 & list[]（favoriteId\,整数，targetType\,枚举，recipeId\,整数，title\,文本，coverUrl\,文本，takenDown\,布尔，dish（AI-01 菜品快照），createdAt\,时间点），total\,整数\\
+COMM-04 & 请求体 recipeId?\,整数，title\,文本，tags?\,文本[]，servings?\,整数，cookTimeMinutes?\,整数，ingredients[]（name\,文本，quantity?\,十进制，unit?\,枚举，mainIngredient\,布尔），steps\,文本[]，imageKeys?\,文本[] & recipeId\,整数，auditStatus\,枚举\\
+COMM-05 & 查询 auditStatus?\,枚举，分页 & list[]（recipeId\,整数，title\,文本，auditStatus\,枚举，rejectReason\,文本，updatedAt\,时间点），pendingCount\,整数，publishedCount\,整数，rejectedCount\,整数，total\,整数\\
+COMM-06 & 请求体 recipeId\,整数，reason\,文本 & ticketId\,整数\\
+COMM-07 & 查询 auditStatus?\,枚举，分页 & list[]（recipeId\,整数，title\,文本，authorId\,整数，auditStatus\,枚举，tags\,文本[]，servings\,整数，cookTimeMinutes\,整数，ingredients[]（同 RCP-09），steps\,文本[]，imageUrls\,文本[]，rejectReason\,文本，version\,整数，submittedAt\,时间点），total\,整数\\
+COMM-08 & 路径 recipeId\,整数\newline 请求体 version\,整数，decision\,枚举，reason?\,文本 & recipeId\,整数，auditStatus\,枚举，version\,整数\\
+COMM-09 & 查询 ticketStatus?\,枚举，分页 & list[]（ticketId\,整数，version\,整数，recipeId\,整数，recipeTitle\,文本，reporterId\,整数，reason\,文本，ticketStatus\,枚举，createdAt\,时间点），total\,整数\\
+COMM-10 & 路径 ticketId\,整数\newline 请求体 version\,整数，decision\,枚举，handleNote?\,文本 & ticketId\,整数，ticketStatus\,枚举，recipeAuditStatus\,枚举\\
+\midrule
+NTF-01 & 查询 unreadOnly?\,布尔，分页 & list[]（id\,整数，title\,文本，content\,文本，read\,布尔，createdAt\,时间点），total\,整数，unreadCount\,整数\\
+NTF-02 & 路径 id\,整数 & unreadCount\,整数\\
+NTF-03 & 无 & templateId\,文本，remainingCount\,整数\\
+NTF-04 & 请求体 requestId\,文本，templateId\,文本，accepted\,布尔 & remainingCount\,整数\\
+\midrule
+FILE-01 & 表单 file\,文本件，purpose\,枚举 & objectKey\,文本，url\,文本，size\,整数\\
+\bottomrule\end{longtable}}
+
+\paragraph{条件字段与默认值}
+\begin{itemize}
+\item INV-03 的 quantity 和 unit 同传或同缺。purchaseDate 默认今天，storageZone 默认取字典分区。缺保质期时 suggestedExpireDate 为空，缺耗速时 estimatedDays 为空。overstock 表示预计吃完天数超过保质期。INV-04 的 price 缺省为零，日期满足购买日不晚于今天、过期日晚于购买日。
+\item PRE-01 扫码必传 13 位 barcode，账单与订单必传 billRef。PRE-04 有总额告警时须传 totalReviewed=true，标黄项须逐条复核。PRE-05、06 均返回变更后的整批数据。
+\item RCP-06、AI-06 预览给出建议扣减量 deductQuantity。确认沿用预览的 operationId，提交实际 quantity。RCP-08 的 ingredients 为未缩放配料，imageUrls 是原图对象键，编辑时以 imageKeys 回传。RCP-12 的 content 为完整正文。驳回、下架须附至少 5 字原因。
+\item SHOP-03 的 source 默认 RECIPE，导入缺料用 MATCH\_GAP。AI-01 未指定食材时用黄、红库存，降级时返回 localRecipes 和 degradeReason，recordId 为空。COMM-01 公开菜谱传 recipeId，AI 菜品传 recordId 与 dishKey。
+\item FILE-01 用 multipart 上传，purpose 取 RECEIPT 或 RECIPE。单图最多 5 MB，业务保存时只传 objectKey。AUTH-04 必须带令牌，已退出的令牌重复退出仍成功。
+\end{itemize}
+\paragraph{关键对象的 Java 类型与校验}
 {\small\setlength{\tabcolsep}{4pt}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{6.0cm}>{\raggedright\arraybackslash}p{4.2cm}@{}}
 \toprule
@@ -44,8 +169,8 @@ FileController & API-FILE-01 & Common\allowbreak{}Services & multipart 上传\\
 Actor & 全部 & userId: Long; role: Role; traceId: String & 仅服务端创建\\
 LoginCommand & AUTH-01、09 & username: String @Pattern（4--16 位字母、数字或下划线）; password: String @Size(8,20) & 密码不写日志；入口决定可登录角色\\
 Credentials\allowbreak{}Command & AUTH-06 & username?: String; oldPassword?: String; newPassword: String @Size(8,20) & 有密码时必须带原密码\\
-FoodCommand & INV-04 & name @Size(1,20); category: Category; quantity: BigDecimal @DecimalMin(exclusive); unit: Unit; price: BigDecimal @PositiveOrZero; storageZone; purchaseDate @PastOrPresent; expireDate & 购买金额为批次总价\\
-ConsumeCommand & INV-06、07 & operationId: String @NotBlank @Size(max=64); quantity?: BigDecimal; unit?: Unit; useAll?: Boolean & 同一操作键重复提交返回原结果\\
+FoodCommand & INV-04 & name @Size(1,20); category: Category; quantity: BigDecimal (0,99999]; unit: Unit; price?: BigDecimal [0,99999]; storageZone; purchaseDate @PastOrPresent; expireDate & 购买金额为批次总价\\
+ConsumeCommand & INV-06 & operationId: String @NotBlank @Size(max=64); quantity?: BigDecimal; unit?: Unit; useAll?: Boolean & 同一操作键重复提交返回原结果\\
 Confirm\allowbreak{}Batch\allowbreak{}Command & PRE-04 & batchId: Long（路径）; totalReviewed: Boolean & 批次编号即确认幂等键\\
 Confirmation\allowbreak{}View & PRE-04 & batchId; confirmedAt; foodCount/nonFoodCount: Integer; foodIds/expenseIds: List<Long> & 同一批次重试返回原结果\\
 DeductionPlan & RCP-06/07、AI-06/07 & operationId: String; lines: List<DeductionLine>（foodId、quantity、unit） & 确认时逐批条件扣减重验\\
@@ -65,7 +190,7 @@ PageQuery / Page<T> & 各列表接口 & page: Integer @Min(1); size: Integer @Ra
 \item \textbf{来源唯一键}：expense\_record 以 food\_id、pre\_entry\_item\_id 唯一防止重复记账，notification.business\_key 取“类型:对象:状态版本”，push\_log 以 userId+businessDate 去重。
 \end{enumerate}
 \subsection{错误码表}
-码段、格式与典型码由概要设计 7.1 节规定，下表补全 3.1 节各接口引用的全部业务码。异常类统一继承 BizException（携带业务码与可公开提示），由全局异常处理器转换为统一响应体。
+码段与格式见概要设计 7.1 节。全局异常处理器将 BizException 转为统一响应。
 {\small\setlength{\tabcolsep}{4pt}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{1.1cm}>{\raggedright\arraybackslash}p{7.4cm}>{\raggedright\arraybackslash}p{5.7cm}@{}}
 \toprule
@@ -112,4 +237,4 @@ PageQuery / Page<T> & 各列表接口 & page: Integer @Min(1); size: Integer @Ra
 92001 & 503 & 识别服务暂不可用，请改用手动或账单导入 & PRE-02\\
 93001 & 503 & 图片存储暂不可用，请稍后重试 & FILE-01\\
 \bottomrule\end{longtable}}
-AI 配菜（AI-01）在大模型超时或输出非法时降级为本地匹配，返回 HTTP 200 与 source=LOCAL，不使用 92001。
+AI-01 降级为本地匹配时返回 HTTP 200、source=LOCAL，不使用 92001。

@@ -33,6 +33,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -50,6 +51,23 @@ class InventoryApiTest extends WebTestBase {
 
     @Autowired
     private Clock clock;
+
+    @Test
+    void manualAddEnforcesQuantityAndPriceLimits() throws Exception {
+        String token = registerUser(uniqueName("invlimit"));
+        LocalDate today = LocalDate.now(clock);
+        for (String field : List.of("price", "quantity")) {
+            Map<String, String> body = new HashMap<>(Map.of(
+                    "name", "番茄", "category", "VEGETABLE", "quantity", "1", "unit", "g",
+                    "storageZone", "FRIDGE", "purchaseDate", today.toString(),
+                    "expireDate", today.plusDays(1).toString()));
+            body.put(field, "99999");
+            postJson("/api/v1/inventory/foods", body, token).andExpect(status().isOk());
+            body.put(field, "100000");
+            postJson("/api/v1/inventory/foods", body, token).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value(10001));
+        }
+    }
 
     @Test
     void manualAddListOverviewEstimateAndUpdateWithLedgerSync() throws Exception {

@@ -126,6 +126,10 @@ class PreEntryApiTest extends WebTestBase {
         assertThat(retry.get("confirmedAt").asText().substring(0, 19)).isEqualTo(confirmedAt.substring(0, 19));
         assertThat(retry.get("foodCount").asInt()).isEqualTo(1);
         assertThat(retry.get("nonFoodCount").asInt()).isEqualTo(1);
+        assertThat(retry.get("foodIds")).isEqualTo(confirmed.get("foodIds"));
+        assertThat(retry.get("expenseIds")).isEqualTo(confirmed.get("expenseIds"));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM expense_record WHERE user_id = ?",
+                Long.class, userId)).isEqualTo(2);
 
         mvc.perform(get("/api/v1/preentry/batches")
                         .param("confirmed", "true")

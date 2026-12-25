@@ -12,7 +12,7 @@
 
 \method{SessionView login(LoginCommand cmd)}{按客户端类型限制角色；锁定账号检查、BCrypt 校验、错误计数与审计后签发会话。}
 
-\method{SessionView loginWechat(String code)}{通过 WechatGateway 换取 OpenID，创建或加载普通用户；首次建号在同一事务调用 profile 初始化偏好。}
+\method{SessionView loginWechat(String code)}{通过 WechatGateway 换取 OpenID，创建或加载普通用户；首次建号在同一事务调用 profile 初始化偏好并发布 RecipientBound(userId, openId)，由 notify 保存收件人。}
 
 \method{Long register(RegisterCommand cmd)}{校验账号唯一与密码规则，事务内建普通账号和偏好，禁止注册管理员。}
 
@@ -26,7 +26,7 @@
 
 \method{SecurityView security(Actor actor)}{返回登录名、是否设密码与是否绑定微信，不含哈希与 OpenID（API-AUTH-05）。}
 
-\method{void unbindWechat(Actor actor)}{未设密码时拒绝（20007）；清空 open\_id 并通知 notify 清零订阅次数，写审计（API-AUTH-08）。}
+\method{void unbindWechat(Actor actor)}{未设密码时拒绝（20007）；清空 open\_id 并发布 RecipientBound(userId, null)，由 notify 清零订阅次数，写审计（API-AUTH-08）。}
 
 \method{Page<AccountSummary> listAccounts(String keyword, Role role, AccountStatus status, PageQuery page)}{供 sysadmin 只读分页查询账号凭证与风控字段，不含哈希与 OpenID（API-SYS-01）。}
 
@@ -100,6 +100,9 @@
 
 \method{List<FoodSnapshot> listAvailable(Long userId)}{公开库存快照；菜谱计算排除超期和终态，临期列表另保留超期展示。}
 
+\method{List<String> listUrgentNames(Long userId, LocalDate today)}{J2 按提醒日和当前分区阈值重算非终态批次，只返回红色食材名，不改写库存。}
+\method{List<Long> confirmedFoodIds(Long userId, List<Long> preIds)}{重复确认时按来源条目顺序返回本人已入库的食材编号。}
+\method{List<Long> activeUsers(YearMonth month, Long cursor, int size)}{按流转时间筛选有流水的用户，按用户编号升序去重，返回游标之后的一页。}
 \method{FlowAggregate aggregateFlows(Long userId, YearMonth month)}{向 report 暴露流水汇总；向 shopping 提供耗速统计，禁止跨模块直接访问流水表。}
 
 \subsubsection{preentry：PreEntryService}
@@ -154,7 +157,7 @@
 
 \method{IngredientPlan ingredients(Long userId, RecipePlanCommand cmd)}{按当前人数/servings 缩放；适量项只判断存在性；供 shopping 查询。}
 
-\method{DeductionPlan previewDeduction(Actor actor, RecipePlanCommand cmd)}{按过期日期先到先用生成库存扣减预览，携带批次读版本/数量快照。}
+\method{DeductionPlan previewDeduction(Actor actor, RecipePlanCommand cmd)}{按过期日期先到先用生成库存扣减预览，携带批次编号与可用量快照。}
 
 \method{List<FlowView> consumeRecipe(Actor actor, RecipeConsumeCommand cmd)}{确认用户修改后的预览后调用 inventory.consumePlan；不跨表写库存。}
 
@@ -176,13 +179,13 @@
 
 对应：UC-08。ShoppingController：清单查询、手动添加、菜谱/缺料/AI 导入、清单编辑与删除、勾选同步、一键转入和取消计划菜谱（API-SHOP-01～09）。
 
-\method{List<ShoppingView> addFromRecipes(Actor actor, RecipePlanCommand cmd)}{读取 recipe 用料，按选择扣除已有库存；单位可换算才合并，保存菜谱贡献量。}
+\method{FromRecipesResult addFromRecipes(Actor actor, FromRecipesCommand cmd)}{读取 recipe 用料，按选择扣除已有库存；单位可换算才合并，保存菜谱贡献量。}
 
 \method{List<ShoppingView> addFromAi(Actor actor, AiSelectionCommand cmd)}{读取 aichef 已保存方案，导入缺料，来源 AI\_PLAN 并记录 aiRecordId。}
 
 \method{ShoppingView saveManual(Actor actor, ShoppingCommand cmd)}{支持食品与日用品；校验基本单位与数量。}
 
-\method{List<ShoppingView> list(Actor actor)}{经 profile、inventory、report、sysadmin 获取人数、耗速、建议和默认保质期；现算 estimatedDays。}
+\method{ShoppingListResult list(Actor actor, boolean includeStocked)}{经 profile、inventory、report、sysadmin 获取人数、耗速、建议和默认保质期；现算 estimatedDays。}
 
 \method{SyncResult syncChecked(Actor actor, CheckedSyncCommand cmd)}{只同步 TO\_BUY/BOUGHT 勾选；已入库或已移除的条目不改动，返回每项是否接受及当前状态。}
 
@@ -192,7 +195,7 @@
 
 \method{void onBatchConfirmed(BatchConfirmed event)}{同步事务监听；仅对事件中已确认来源项更新 STOCKED，验证用户与批次一致，重复事件无副作用。}
 
-\method{void removeRecipe(Actor actor, Long recipeId)}{按 shopping\_item\_recipe 贡献量回减，归零先提示用户是否移除；锁定相关清单项。}
+\method{List<ShoppingView> removeRecipe(Actor actor, Long recipeId)}{按 shopping\_item\_recipe 贡献量回减，归零先提示用户是否移除；锁定相关清单项。}
 
 \subsubsection{aichef：AiChefService}
 
@@ -224,6 +227,8 @@
 
 \method{void reviseFoodAmount(FoodAmountCommand cmd)}{按 foodId 更新或补建食品账；沿用原购买日期，加入调用方事务。}
 
+\method{List<Long> confirmedExpenseIds(Long userId, List<Long> preIds)}{按来源条目顺序返回本人已记账的支出编号，跳过未记账项。}
+\method{List<Long> activeUsers(YearMonth month, Long cursor, int size)}{按购买日期筛选有账单的用户，游标规则同 inventory。}
 \method{ExpenseAggregate aggregate(Long userId, YearMonth month)}{提供食品/日用品、品类金额汇总，供 report 使用。}
 
 \method{Page<ExpenseView> list(Actor actor, ExpenseQuery query)}{带 userId、日期区间和品类条件查询。}
@@ -288,12 +293,13 @@
 
 \method{SubscriptionView subscription(Actor actor)}{返回模板编号与剩余授权次数（API-NTF-03）。}
 
-\subsubsection{integration：GatewayFacade}
+\subsubsection{integration：外部网关与文件存储}
 
-对应：外部协作。无外部业务控制器；由业务模块调用网关端口。
+对应：外部协作。业务模块分别通过 WechatGateway、BillGateway 和 LlmGateway 调用微信、账单与模型服务，文件经 common.FileStore 存取。
 
 \method{WechatIdentity exchangeCode(String code)}{认证请求 3 秒截止，验证上游字段；密钥从环境配置读取。}
 
+\method{PushResult sendSubscribe(String openId, String templateId, Map<String, String> data)}{微信网关执行单次推送，返回成功、拒收或失败，由 notify 决定重试与站内降级。}
 \method{BillPayload fetchBill(BillQuery query)}{条码/支付账单/生鲜订单 Mock，3 秒截止；返回外部候选数据，不写业务表。}
 
 \method{LlmResult execute(LlmRequest request, QuotaTicket ticket)}{小票和配菜使用同一 QuotaManager；8 秒端到端上游截止，结构错误向调用方返回受控失败。}

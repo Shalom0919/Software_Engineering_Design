@@ -107,6 +107,16 @@ public class LedgerServiceImpl implements LedgerService {
     }
 
     @Override
+    public List<Long> confirmedExpenseIds(Long userId, List<Long> preIds) {
+        return mapper.selectList(new LambdaQueryWrapper<ExpenseRecord>()
+                .select(ExpenseRecord::getExpenseId)
+                .eq(ExpenseRecord::getUserId, userId)
+                .in(ExpenseRecord::getPreEntryItemId, preIds)
+                .orderByAsc(ExpenseRecord::getPreEntryItemId))
+                .stream().map(ExpenseRecord::getExpenseId).toList();
+    }
+
+    @Override
     public List<Long> activeUsers(YearMonth month, Long cursor, int size) {
         if (month == null) {
             throw new BizException(ErrorCode.PARAM_INVALID, "月份不能为空");

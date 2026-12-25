@@ -11,32 +11,31 @@ participant "notify" as Ntf
 participant "integration\n(WechatGateway)" as Wechat
 
 == 定时任务 J1：每日 00:05 全分区批量状态迁移（U1） ==
-Exp -> Common : nowDate() 与 queryJobLog(J1, today)
-opt 服务重启 5 分钟内补偿检查：当日无 SUCCESS 记录
-  Exp -> Common : beginJob(J1, today)
+Exp -> Common : beginJob(J1, today)
+opt 定时或启动补跑取得任务执行权（当日未成功）
+  Exp -> Inv : transitBatch(today)
+  Inv -> Inv : 按分区批量更新非终态食材
+  Inv --> Exp : 返回各分区更新条数
+  Exp -> Common : finishJob(lease, SUCCESS, summary)
 end
-Exp -> Inv : transitBatch(today)
-Inv -> Inv : 按分区批量 CASE 更新非终态食材：重算 D、状态位与 N_over
-Inv --> Exp : 返回更新条数
-Exp -> Common : finishJob(J1, today, SUCCESS)
 
 == 定时任务 J2：每分钟扫描到点用户并合并提醒（U1 / U2） ==
-Exp -> Prof : listUsersByReminderTime(currentMinute)
-loop 遍历当日未提醒的到点用户
-  Exp -> Inv : recalcAndListUrgent(userId, today)
+Exp -> Prof : findDue(today, time, cursor)
+loop 遍历到点用户，notify 按用户与日期去重
+  Exp -> Inv : listUrgentNames(userId, today)\n按当日阈值重算
   Inv --> Exp : 返回当前处于 URGENT（红）的食材清单（黄/灰仅站内展示）
   opt 存在至少 1 条红色临期食材
-    Exp -> Ntf : dispatchDailyUrgent(userId, today, urgentList)
+    Exp -> Ntf : notifyExpiry(ExpiryMessage)
     Ntf -> Ntf : 查询 msg_subscription 剩余授权次数（U2）
     alt remaining_count > 0
-      Ntf -> Wechat : sendSubscribeMessage(openId, templateId, summary)（首调 3s 超时）
+      Ntf -> Wechat : sendSubscribe(openId, templateId, summary)（首调 3s 超时）
       alt 推送成功
         Ntf -> Ntf : 扣减 1 次 remaining_count 并写 push_log(SUCCESS)
       else 用户拒收（不重试）
         Ntf -> Ntf : 不扣次数，写 push_log(NO_QUOTA) 并写站内 notification 兜底
       else 网络/服务超时失败
         loop 5s 内最多重试 2 次
-          Ntf -> Wechat : sendSubscribeMessage 重试
+          Ntf -> Wechat : sendSubscribe 重试
           Wechat --> Ntf : 成功 / 失败
         end
         alt 重试成功
@@ -50,5 +49,4 @@ loop 遍历当日未提醒的到点用户
     end
   end
 end
-Exp -> Common : upsertHeartbeat(J2, today, summary)
 @enduml

@@ -9,10 +9,11 @@ participant "common\n(ConfigReader/Audit)" as Common
 participant "profile" as Profile
 participant "integration\n(WechatGateway)" as Wechat
 participant "Redis" as Redis
+participant "notify" as Ntf
 
 alt 账号密码登录（API-AUTH-01）
   Client -> Auth : POST /api/v1/auth/login (username, password)
-  Auth -> Common : getConfig(maxLoginAttempts, lockDurationMinutes)
+  Auth -> Common : readConfig()
   Common --> Auth : 返回 K_max, T_lock（读取 system_config 表）
   Auth -> Auth : 读取 user_account 并校验入口角色、BANNED 与 LOCKED
   alt 账号已封禁或仍在锁定期
@@ -32,13 +33,15 @@ alt 账号密码登录（API-AUTH-01）
   end
 else 微信快捷登录（API-AUTH-02，仅小程序 USER）
   Client -> Auth : POST /api/v1/auth/wechat-login (jsCode)
-  Auth -> Wechat : code2Session(jsCode)（硬超时 3s）
+  Auth -> Wechat : exchangeCode(jsCode)（硬超时 3s）
   alt 微信接口正常返回 openId
     Wechat --> Auth : openId
     Auth -> Auth : 按 open_id 查询 user_account
     opt 首次建号
       Auth -> Auth : 创建 USER 账号（password_hash 为空，提示可补设密码 U21）
-      Auth -> Profile : initProfile(userId)
+      Auth -> Profile : initialize(userId, nickname)
+      Auth -> Common : publish(RecipientBound(userId, openId))
+      Common -> Ntf : onRecipientBound(event)
     end
     alt 账号状态为 BANNED
       Auth -> Common : appendAudit(LOGIN_WX, FAIL)

@@ -111,7 +111,7 @@
 }
 
 \subsubsection{真实接入的边界与后续扩展}
-{\sloppy 受商业授权限制（详见《需求规约》第 3 章），支付平台与生鲜电商暂不向个人应用开放商品明细查询接口，故本期保留 \codename{BillGateway} 网关抽象并用 WireMock 模拟，同时以小票识别（5.3 节）与条码扫描覆盖免手录场景。后续如需扩展电子发票（PDF/XML）或个人导出账单文件，仅需在 \codename{pre\_entry\_batch.source} 增加来源枚举并复用现有预录入隔离与双轨记账流程，不改动上游接口契约。\par}
+{\sloppy 受商业授权限制（详见《需求规约》第 3 章），支付平台与生鲜电商暂不向个人应用开放商品明细查询接口，故本期保留 \codename{BillGateway} 网关抽象并用 WireMock 模拟，同时以小票识别（5.3 节）与条码扫描覆盖免手录场景。后续如需扩展电子发票（PDF/XML）或个人导出账单文件，仅需在 \codename{pre_entry_batch.source} 增加来源枚举并复用现有预录入隔离与双轨记账流程，不改动上游接口契约。\par}
 
 \subsection{大模型接口}\label{sec:llm}
 
