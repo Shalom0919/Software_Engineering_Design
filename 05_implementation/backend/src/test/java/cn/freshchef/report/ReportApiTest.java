@@ -289,6 +289,34 @@ class ReportApiTest extends WebTestBase {
                 .andExpect(jsonPath("$.code").value(10001));
     }
 
+    @Test
+    void archivedMissingCategoryIgnoresLatePrice() throws Exception {
+        String username = uniqueName("revarch");
+        String token = registerUser(username);
+        long userId = userIdOf(username);
+        Actor actor = new Actor(userId, Role.USER, "test");
+        YearMonth month = YearMonth.now().minusMonths(3);
+        FoodView food = inventoryService.addManual(actor, food("番茄", "200", "0.00",
+                month.atDay(1), month.atDay(9)));
+        ledgerService.record(new ExpenseCommand(userId, null, userId * 1000 + 50,
+                ItemType.FOOD, Category.MEAT, new BigDecimal("12.00"), month.atDay(2)));
+        reportService.archive(userId, month);
+        String url = "/api/v1/report/monthly/" + month + "/categories/VEGETABLE";
+        mvc.perform(get(url).header("Authorization", bearer(token)))
+                .andExpect(jsonPath("$.data.purchaseAmount").value("0.00"));
+
+        mvc.perform(put("/api/v1/inventory/foods/" + food.getFoodId())
+                        .contentType(MediaType.APPLICATION_JSON).header("Authorization", bearer(token))
+                        .content(json.writeValueAsString(Map.of("price", "8.00"))))
+                .andExpect(status().isOk());
+        assertThat(reportService.query(actor, month).getFoodCost()).isEqualByComparingTo("12.00");
+        mvc.perform(get(url).header("Authorization", bearer(token)))
+                .andExpect(jsonPath("$.data.purchaseAmount").value("0.00"))
+                .andExpect(jsonPath("$.data.wasteAmount").value("0.00"))
+                .andExpect(jsonPath("$.data.portionWasteRate").doesNotExist())
+                .andExpect(jsonPath("$.data.topWasted").isEmpty());
+    }
+
     private static FoodCommand food(String name, String quantity, String price,
                                     LocalDate purchaseDate, LocalDate expireDate) {
         FoodCommand cmd = new FoodCommand();

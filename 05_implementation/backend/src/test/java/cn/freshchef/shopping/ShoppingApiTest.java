@@ -110,6 +110,66 @@ class ShoppingApiTest extends WebTestBase {
     }
 
     @Test
+    void droppedItemCanTransferAgainAfterBatchConfirmation() throws Exception {
+        String token = registerUser(uniqueName("revshop"));
+        String items = "/api/v1/shopping/items";
+        long first = data(postJson(items, Map.of("ingredientName", "鸡蛋", "quantity", "6",
+                "unit", "个"), token)).get("itemId").asLong();
+        long second = data(postJson(items, Map.of("ingredientName", "番茄", "quantity", "100",
+                "unit", "g"), token)).get("itemId").asLong();
+        postJson(items + "/sync-checked", Map.of("changes", List.of(
+                Map.of("itemId", first, "checked", true), Map.of("itemId", second, "checked", true))),
+                token).andExpect(status().isOk());
+        String transfer = "/api/v1/shopping/transfer";
+        long batch = data(postJson(transfer, Map.of("itemIds", List.of(first, second)), token))
+                .get("batchId").asLong();
+        String route = "/api/v1/preentry/batches/" + batch;
+        JsonNode entry = data(mvc.perform(get(route).header("Authorization", bearer(token))))
+                .get("items").get(0);
+        assertThat(entry.get("rawName").asText()).isEqualTo("鸡蛋");
+        mvc.perform(delete(route + "/items/" + entry.get("preId").asLong())
+                        .header("Authorization", bearer(token))).andExpect(status().isOk());
+        postJson(route + "/confirm", Map.of(), token).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.foodCount").value(1));
+
+        mvc.perform(get(items).header("Authorization", bearer(token)))
+                .andExpect(jsonPath("$.data.items[0].itemId").value(first))
+                .andExpect(jsonPath("$.data.items[0].buyStatus").value("BOUGHT"));
+        postJson(transfer, Map.of("itemIds", List.of(first)), token).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.batchId").isNumber());
+        postJson(transfer, Map.of("itemIds", List.of(second)), token).andExpect(status().isConflict());
+    }
+
+    @Test
+    void droppingEveryEntryAllowsSameSelectionInNewBatch() throws Exception {
+        String name = uniqueName("shopdrop");
+        String token = registerUser(name);
+        long userId = jdbc.queryForObject("SELECT user_id FROM user_account WHERE username = ?", Long.class, name);
+        long itemId = data(postJson("/api/v1/shopping/items", Map.of("ingredientName", "鸡蛋",
+                "quantity", "6", "unit", "个"), token)).get("itemId").asLong();
+        postJson("/api/v1/shopping/items/sync-checked", Map.of("changes", List.of(
+                Map.of("itemId", itemId, "checked", true))), token).andExpect(status().isOk());
+        String transfer = "/api/v1/shopping/transfer";
+        var request = Map.of("itemIds", List.of(itemId));
+        long oldId = data(postJson(transfer, request, token)).get("batchId").asLong();
+        String route = "/api/v1/preentry/batches/" + oldId;
+        long preId = data(mvc.perform(get(route).header("Authorization", bearer(token))))
+                .get("items").get(0).get("preId").asLong();
+        mvc.perform(delete(route + "/items/" + preId).header("Authorization", bearer(token)))
+                .andExpect(status().isOk());
+        postJson(route + "/confirm", Map.of(), token).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.foodCount").value(0));
+
+        long newId = data(postJson(transfer, request, token).andExpect(status().isOk())).get("batchId").asLong();
+        assertThat(newId).isNotEqualTo(oldId);
+        eventPublisher.publish(new BatchConfirmed(oldId, userId, List.of()));
+        postJson(transfer, request, token).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value(41002));
+        postJson("/api/v1/preentry/batches/" + newId + "/confirm", Map.of(), token)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.foodCount").value(1));
+    }
+
+    @Test
     void listAndTransferValidateInputAndIsolateUsers() throws Exception {
         String owner = registerUser(uniqueName("shop_owner"));
         String other = registerUser(uniqueName("shop_other"));

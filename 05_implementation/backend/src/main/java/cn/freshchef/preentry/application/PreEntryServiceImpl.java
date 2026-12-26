@@ -74,6 +74,7 @@ public class PreEntryServiceImpl implements PreEntryService {
 
     private static final String JOB_J4 = "J4";
     private static final BigDecimal ZERO = new BigDecimal("0.00");
+    private static final BigDecimal MAX_ITEM_VALUE = new BigDecimal("99999");
     private static final BigDecimal WARN_RATIO = new BigDecimal("0.05");
 
     private final PreEntryBatchMapper batchMapper;
@@ -467,9 +468,14 @@ public class PreEntryServiceImpl implements PreEntryService {
             if (preIds.isEmpty()) {
                 return confirmationView(batch, items, List.of(), List.of());
             }
+            // 以后补价会补建账单，重试只返回首次确认时就产生支出的条目。
+            List<Long> paidPreIds = items.stream()
+                    .filter(item -> item.getPrice().signum() > 0)
+                    .map(PreEntryItem::getPreId)
+                    .toList();
             return confirmationView(batch, items,
                     inventoryService.confirmedFoodIds(actor.userId(), preIds),
-                    ledgerService.confirmedExpenseIds(actor.userId(), preIds));
+                    paidPreIds.isEmpty() ? List.of() : ledgerService.confirmedExpenseIds(actor.userId(), paidPreIds));
         }
 
         boolean hasReview = items.stream().anyMatch(i -> i.getProcessStatus() == PreEntryStatus.REVIEW);
@@ -513,18 +519,18 @@ public class PreEntryServiceImpl implements PreEntryService {
             itemMapper.updateById(item);
         }
 
-        batch.setConfirmedAt(LocalDateTime.now(clock));
-        if (Boolean.TRUE.equals(cmd.getTotalReviewed())) {
-            batch.setTotalReviewed(true);
-        }
-        batch.setUpdatedAt(batch.getConfirmedAt());
-        batchMapper.updateById(batch);
+        boolean shopping = batch.getSource() == PreEntrySource.SHOPPING_LIST;
+        batch.setConfirmedAt(LocalDateTime.now(clock).withNano(0));
+        // 采购来源键只用于待确认批次防重，删掉的清单项之后可按同一组合再次转入。
+        batchMapper.update(null, new LambdaUpdateWrapper<PreEntryBatch>()
+                .eq(PreEntryBatch::getId, batch.getId())
+                .set(PreEntryBatch::getConfirmedAt, batch.getConfirmedAt())
+                .set(PreEntryBatch::getUpdatedAt, batch.getConfirmedAt())
+                .set(Boolean.TRUE.equals(cmd.getTotalReviewed()), PreEntryBatch::getTotalReviewed, true)
+                .set(shopping, PreEntryBatch::getSourceRef, null));
 
-        List<Long> sourceItemIds = items.stream()
-                .map(PreEntryItem::getShoppingItemId)
-                .filter(id -> id != null)
-                .toList();
-        if (batch.getSource() == PreEntrySource.SHOPPING_LIST && !sourceItemIds.isEmpty()) {
+        if (shopping) {
+            List<Long> sourceItemIds = items.stream().map(PreEntryItem::getShoppingItemId).toList();
             eventPublisher.publish(new BatchConfirmed(batch.getId(), actor.userId(), sourceItemIds));
         }
         return confirmationView(batch, items, foodIds, expenseIds);
@@ -750,6 +756,9 @@ public class PreEntryServiceImpl implements PreEntryService {
         if (incomplete) {
             throw new BizException(ErrorCode.PARAM_INVALID, "存在未填写完整的条目，请先核对");
         }
+        if (item.getQuantity().compareTo(MAX_ITEM_VALUE) > 0 || item.getPrice().compareTo(MAX_ITEM_VALUE) > 0) {
+            throw new BizException(ErrorCode.PARAM_INVALID, "条目数量和金额均不能超过 99999");
+        }
     }
 
     private void refreshTotalWarning(PreEntryBatch batch, List<PreEntryItem> items) {
@@ -776,12 +785,7 @@ public class PreEntryServiceImpl implements PreEntryService {
         if (totalAmount == null) {
             return false;
         }
-        if (totalAmount.compareTo(BigDecimal.ZERO) == 0) {
-            return itemsAmount.compareTo(BigDecimal.ZERO) != 0;
-        }
-        return itemsAmount.subtract(totalAmount).abs()
-                .divide(totalAmount, 4, RoundingMode.HALF_UP)
-                .compareTo(WARN_RATIO) > 0;
+        return itemsAmount.subtract(totalAmount).abs().compareTo(totalAmount.multiply(WARN_RATIO)) > 0;
     }
 
     private static String payerRef(Long userId) {

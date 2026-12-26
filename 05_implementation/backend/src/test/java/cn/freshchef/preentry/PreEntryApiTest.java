@@ -388,6 +388,84 @@ class PreEntryApiTest extends WebTestBase {
                 Boolean.class, batchId)).isTrue();
     }
 
+    @Test
+    void confirmationRetryExcludesExpensesAddedLater() throws Exception {
+        String user = uniqueName("revzero");
+        String token = registerUser(user);
+        when(billGateway.fetchBill(any())).thenReturn(billDetail("BILL-ZERO", "0.00",
+                item("番茄", "500", Unit.G, "0.00"), item("抽纸", "1", Unit.PACK, "0.00")));
+        long batch = data(postJson("/api/v1/preentry/batches",
+                Map.of("source", "PAY_BILL", "billRef", "BILL-ZERO"), token)).get("batchId").asLong();
+        String url = "/api/v1/preentry/batches/" + batch + "/confirm";
+        JsonNode first = data(postJson(url, Map.of(), token).andExpect(status().isOk()));
+        assertThat(first.get("expenseIds")).isEmpty();
+        assertThat(first.get("foodIds")).hasSize(1);
+        assertThat(first.get("nonFoodCount").asInt()).isOne();
+
+        long foodId = first.get("foodIds").get(0).asLong();
+        mvc.perform(put("/api/v1/inventory/foods/" + foodId)
+                        .contentType(MediaType.APPLICATION_JSON).header("Authorization", bearer(token))
+                        .content(json.writeValueAsString(Map.of("price", "8.00"))))
+                .andExpect(status().isOk());
+        JsonNode retry = data(postJson(url, Map.of(), token).andExpect(status().isOk()));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM expense_record WHERE user_id = ?",
+                Long.class, userIdOf(user))).isOne();
+        assertThat(retry).isEqualTo(first);
+        postJson("/api/v1/preentry/batches", Map.of("source", "PAY_BILL", "billRef", "BILL-ZERO"), token)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.batchId").value(batch));
+    }
+
+    @Test
+    void preEntryEditsAcceptLimitAndRejectExcess() throws Exception {
+        String token = registerUser(uniqueName("revprice"));
+        when(billGateway.fetchBill(any())).thenReturn(billDetail("BILL-PRICE", "10.00",
+                item("番茄", "100", Unit.G, "10.00")));
+        JsonNode batch = data(postJson("/api/v1/preentry/batches",
+                Map.of("source", "PAY_BILL", "billRef", "BILL-PRICE"), token));
+        String batchUrl = "/api/v1/preentry/batches/" + batch.get("batchId").asLong();
+        String route = batchUrl + "/items/" + batch.get("items").get(0).get("preId").asLong();
+        for (String field : List.of("price", "quantity")) {
+            mvc.perform(put(route).contentType(MediaType.APPLICATION_JSON)
+                            .header("Authorization", bearer(token))
+                            .content(json.writeValueAsString(Map.of(field, "100000"))))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value(10001));
+        }
+        mvc.perform(put(route).contentType(MediaType.APPLICATION_JSON)
+                        .header("Authorization", bearer(token))
+                        .content(json.writeValueAsString(Map.of("price", "99999", "quantity", "99999"))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.itemsAmount").value("99999.00"));
+        postJson(batchUrl + "/confirm", Map.of("totalReviewed", true), token)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.foodCount").value(1));
+    }
+
+    @Test
+    void confirmationRejectsImportedValuesAboveLimit() throws Exception {
+        String token = registerUser(uniqueName("premax"));
+        for (String field : List.of("price", "quantity")) {
+            String amount = field.equals("price") ? "100000" : "10";
+            String quantity = field.equals("quantity") ? "100000" : "100";
+            when(billGateway.fetchBill(any())).thenReturn(billDetail(field, amount,
+                    item("番茄", quantity, Unit.G, amount)));
+            long id = data(postJson("/api/v1/preentry/batches",
+                    Map.of("source", "PAY_BILL", "billRef", field), token)).get("batchId").asLong();
+            postJson("/api/v1/preentry/batches/" + id + "/confirm", Map.of(), token)
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value(10001));
+        }
+    }
+
+    @Test
+    void warningUsesExactDifferenceAndStrictThreshold() throws Exception {
+        String token = registerUser(uniqueName("revsum"));
+        for (String sum : List.of("1050.00", "950.00", "1050.04", "949.99")) {
+            when(billGateway.fetchBill(any())).thenReturn(billDetail(sum, "1000.00",
+                    item("番茄", "500", Unit.G, sum)));
+            JsonNode batch = data(postJson("/api/v1/preentry/batches",
+                    Map.of("source", "PAY_BILL", "billRef", sum), token));
+            boolean exceeds = sum.equals("1050.04") || sum.equals("949.99");
+            assertThat(batch.get("totalWarning").asBoolean()).as("明细合计 %s", sum).isEqualTo(exceeds);
+        }
+    }
+
     private static BillPayload billDetail(String billRef, String total, BillPayload.Item... items) {
         BillPayload payload = new BillPayload();
         payload.setBillRef(billRef);

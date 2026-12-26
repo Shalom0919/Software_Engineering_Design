@@ -152,10 +152,17 @@ public class ReportServiceImpl implements ReportService {
         }
         MonthlyReport archived = findReport(actor.userId(), month);
         CategoryMetric metric = findMetric(archived, category);
+        CategoryDetail detail = new CategoryDetail();
+        if (archived != null && metric == null) {
+            // 归档时没有该品类，补录的账单不能改变历史明细。
+            detail.setPurchaseAmount(ZERO);
+            detail.setWasteAmount(ZERO);
+            detail.setTopWasted(List.of());
+            return detail;
+        }
+
         FlowAggregate flows = inventoryService.aggregateFlows(actor.userId(), month);
         FlowAggregate.CategoryFlow flow = flows.categories().get(category);
-
-        CategoryDetail detail = new CategoryDetail();
         if (metric != null) {
             detail.setPurchaseAmount(scale2(metric.getPurchaseAmount()));
             detail.setWasteAmount(scale2(metric.getWasteAmount()));

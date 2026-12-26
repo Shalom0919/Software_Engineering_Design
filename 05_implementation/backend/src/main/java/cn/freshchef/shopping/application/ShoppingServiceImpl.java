@@ -422,22 +422,21 @@ public class ShoppingServiceImpl implements ShoppingService {
     @EventListener
     @Transactional
     public void onBatchConfirmed(BatchConfirmed event) {
-        if (event == null || event.sourceItemIds() == null || event.sourceItemIds().isEmpty()) {
-            return;
+        List<Long> confirmed = event.sourceItemIds();
+        if (!confirmed.isEmpty()) {
+            itemMapper.update(null, new LambdaUpdateWrapper<ShoppingItem>()
+                    .eq(ShoppingItem::getUserId, event.userId())
+                    .eq(ShoppingItem::getPreEntryBatchId, event.batchId())
+                    .in(ShoppingItem::getItemId, confirmed)
+                    .in(ShoppingItem::getBuyStatus, ShoppingStatus.TO_BUY, ShoppingStatus.BOUGHT)
+                    .set(ShoppingItem::getBuyStatus, ShoppingStatus.STOCKED));
         }
-        for (Long itemId : event.sourceItemIds()) {
-            ShoppingItem item = itemMapper.selectById(itemId);
-            if (item == null
-                    || !event.userId().equals(item.getUserId())
-                    || !event.batchId().equals(item.getPreEntryBatchId())) {
-                continue;
-            }
-            if (item.getBuyStatus() != ShoppingStatus.STOCKED) {
-                itemMapper.update(null, new LambdaUpdateWrapper<ShoppingItem>()
-                        .eq(ShoppingItem::getItemId, itemId)
-                        .set(ShoppingItem::getBuyStatus, ShoppingStatus.STOCKED));
-            }
-        }
+        // 删除预录入条目不会删除采购项。整批删空时释放本批的全部关联。
+        itemMapper.update(null, new LambdaUpdateWrapper<ShoppingItem>()
+                .eq(ShoppingItem::getUserId, event.userId())
+                .eq(ShoppingItem::getPreEntryBatchId, event.batchId())
+                .notIn(!confirmed.isEmpty(), ShoppingItem::getItemId, confirmed)
+                .set(ShoppingItem::getPreEntryBatchId, null));
     }
 
     @Override

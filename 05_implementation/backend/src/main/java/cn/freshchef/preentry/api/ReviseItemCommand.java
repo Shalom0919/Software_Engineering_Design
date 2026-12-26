@@ -4,6 +4,7 @@ import cn.freshchef.common.domain.Category;
 import cn.freshchef.common.domain.ItemType;
 import cn.freshchef.common.domain.StorageZone;
 import cn.freshchef.common.domain.Unit;
+import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
@@ -30,11 +31,13 @@ public class ReviseItemCommand {
     /** 食材与日用品双轨切换。 */
     private ItemType itemType;
 
+    @DecimalMax("99999")
     @DecimalMin(value = "0", inclusive = false)
     private BigDecimal quantity;
 
     private Unit unit;
 
+    @DecimalMax("99999")
     @DecimalMin(value = "0")
     private BigDecimal price;
 

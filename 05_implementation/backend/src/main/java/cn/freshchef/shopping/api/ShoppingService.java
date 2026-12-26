@@ -32,7 +32,7 @@ public interface ShoppingService {
     /** 锁选择项，校验 BOUGHT 且无活动批次；调用 preentry.fromShopping，关联批次后等待确认。 */
     BatchView transfer(Actor actor, ShoppingTransferCommand cmd);
 
-    /** 同步事务监听；仅对事件中已确认来源项更新 STOCKED，验证用户与批次一致，重复事件无副作用。 */
+    /** 按用户和批次回写确认项为 STOCKED，已从预录入删除的项解除批次关联。 */
     void onBatchConfirmed(BatchConfirmed event);
 
     /** 按 shopping_item_recipe 贡献量回减，归零先提示用户是否移除；返回受影响的清单项。 */
