@@ -1,7 +1,7 @@
 % 负责人：李柏言
 \subsection{运行机制设计}\label{sec:runtime}
 
-本节围绕定时任务调度与重启补偿、四条高风险核心业务链路的模块级协作时序、事务与一致性边界，以及 200 并发压测验证方案展开设计，落实基线决策 U1、U2、U4--U6、U8--U9、U12、U15、U18 与 U21。核心业务实体（\codename{FoodItem}、\codename{PreEntryItem}、\codename{User}、\codename{ShoppingItem}、\codename{Recipe}）的五张生命周期状态图已在《需求分析规约》2.3.3 节完整建立，本规约按 6.3 节落实状态编码，并细化两处触发条件。总额偏差超过 5\% 触发批次核对。未命中字典、食材缺分区或过期日时，条目进入 REVIEW。小票识别（I2）还需复核置信度低于 0.85 的条目（U5）。SHOP-06 只建批，PRE-04 确认成功后由 X10 将来源项置为 STOCKED（U6）。具体锁类型、缓存键结构、过期时间数值与批量 SQL 实现细节详见《详细设计规约》。
+本节围绕定时任务调度与重启补偿、四条高风险核心业务链路的模块级协作时序、事务与一致性边界，以及 200 并发压测验证方案展开设计，落实基线决策 U1、U2、U4--U6、U8--U9、U12、U15、U18 与 U21。核心业务实体（\codename{FoodItem}、\codename{PreEntryItem}、\codename{User}、\codename{ShoppingItem}、\codename{Recipe}）的五张生命周期状态图已在《需求分析规约》2.3.3 节完整建立，本规约按 6.3 节落实状态编码，并细化两处触发条件。明细合计与总额的差额绝对值超过总额的 5\% 时告警，判定前不舍入。未命中字典、食材缺分区或过期日时，条目进入 REVIEW。小票识别（I2）还需复核置信度低于 0.85 的条目（U5）。SHOP-06 只建批。PRE-04 确认后，X10 将保留项置为 STOCKED，解除已删项与该批次的关联（U6）。具体锁类型、缓存键结构、过期时间数值与批量 SQL 实现细节详见《详细设计规约》。
 
 \subsubsection{定时任务与重启补偿机制}
 
@@ -38,7 +38,7 @@ J4 数据清理 & 每日 04:00 & \codename{preentry} & 清理超出 \codename{re
 \end{figure}
 
 \paragraph{（2）时序 2：UC-05 预录入隔离与双轨分账}
-体现“强制预录入隔离”在结构上的闭环：外部条码、支付账单、生鲜订单、小票识别及采购清单一键转入（U6）均只生成预录入批次，不直写库存；分类在建批请求内完成，不持久化“待校验分类”（U18）；严格执行三层防幻觉（U5），人工复核确认后在单事务内分流落库（食材入 \codename{food_item} 并记 \codename{FOOD} 账，非食材仅记 \codename{NON_FOOD} 账），并通过 \codename{common} 同步事件通知 \codename{shopping} 回写来源清单为 \codename{STOCKED}（满足 U24 无循环依赖约束，见图 \ref{fig:seq_preentry}）。
+体现“强制预录入隔离”在结构上的闭环：外部条码、支付账单、生鲜订单、小票识别及采购清单一键转入（U6）均只生成预录入批次，不直写库存；分类在建批请求内完成，不持久化“待校验分类”（U18）；严格执行三层防幻觉（U5），确认后仅食材入库，金额为正的条目按类型记食品账或日用账。采购批次通过同步事件 X10 回写清单，任一步失败则整体回滚（见图 \ref{fig:seq_preentry}）。
 
 \begin{figure}[H]
   \centering
@@ -72,7 +72,7 @@ J4 数据清理 & 每日 04:00 & \codename{preentry} & 清理超出 \codename{re
 系统在 MySQL 8.0 默认可重复读隔离级别下划定五条核心事务与一致性边界：
 
 \begin{enumerate}[label=（\arabic*）]
-  \item \textbf{预录入双轨落库与清单回写}：批次确认在单数据库事务内完成条目校验、\codename{inventory} 入库、\codename{ledger} 双轨记账、批次状态更新及 \codename{shopping} 同步事件回写；任一步失败全部回滚，已确认批次重复提交按 \codename{confirmed_at} 幂等返回原结果。
+  \item \textbf{预录入双轨落库与清单回写}：批次确认在单数据库事务内完成条目校验、\codename{inventory} 入库、\codename{ledger} 双轨记账、批次状态更新及 \codename{shopping} 同步事件回写；任一步失败全部回滚，重复确认返回首次确认的时间、条数和编号，排除事后补价新增的账单。
   \item \textbf{系统参数热配与审计一致（U9、U11）}：管理员修改 \codename{system_config} 与追加 \codename{audit_log} 在同一事务提交；参数不另设缓存，\codename{ConfigReader} 每次读取 MySQL，提交后即对全系统生效，事务回滚则不生效。
   \item \textbf{金额补录联动账单（U23）}：入库后补录或修改食材金额时，\codename{inventory} 调用 \codename{ledger} 在同一事务内更新或补建关联食品账，保持原 \codename{purchase_date} 所属月份不变；已归档的 \codename{monthly_report} 保持不可变，前端标注“归档后的补录未计入”。
   \item \textbf{账号封禁与会话即时吊销（U8）}：封禁事务更新账号状态并写审计日志，提交后删除 Redis 中该用户全部会话令牌；鉴权中间件只认 Redis 中仍存在的令牌，被删除的令牌在下一次请求即返回 401。
@@ -81,16 +81,4 @@ J4 数据清理 & 每日 04:00 & \codename{preentry} & 清理超出 \codename{re
 
 \subsubsection{性能设计与压测验证方案}
 
-性能验收口径严格对齐分析规约 3.1.2 与 U15。需要明确的是，\textbf{“单用户 500 条在库食材、1000 条当月账单”为性能保证基线，系统不对用户实际记录数做硬上限拦截}。本阶段交付完整压测与验证方案（见表 \ref{tab:perf_plan}），系统实现后在与验收部署一致的 4 核 8 GB 服务器环境执行实测并出具报告（施压机与被测服务器物理分离）。
-
-{\footnotesize\setlength{\tabcolsep}{3.5pt}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{3.8cm}@{}}
-\caption{性能设计与 JMeter 压测验证方案（分析规约 3.1.2、U15）}\label{tab:perf_plan}\\
-\toprule 验证维度 & 测试场景与数据规模 & 核心验收指标 & 关键性能保障措施\\\midrule
-\endfirsthead
-\toprule 验证维度 & 测试场景与数据规模 & 核心验收指标 & 关键性能保障措施（续）\\\midrule
-\endhead
-常规业务 200 并发压测 & JMeter 施压机独立运行；预置 200 个测试账号（账密登录，微信登录不进压测），每账号 500 条在库食材、1000 条当月账单；读写比 7:3（读：库存列表/菜谱匹配/月报与账单；写：消耗核销/手动入库/清单勾选），持续 5 分钟。 & 常规接口平均响应 $\le 1.5\text{ s}$；P95 $\le 2.5\text{ s}$；错误率 $< 1\%$；吞吐量 $\text{TPS} \ge 80$。 & 私有表以 \codename{user_id} 为联合索引前导列；\codename{consumption_log} 冗余词条与品类避免耗速/月报跨表连接；会话令牌托管 Redis。\\
-外部接口超时与隔离验证 & 通过独立部署的 WireMock 注入延迟与异常：微信登录/订阅推送注入 $>3\text{ s}$ 超时，条码/账单注入 $>3\text{ s}$ 超时，大模型小票/AI 配菜注入 $>8\text{ s}$ 超时或非法输出。 & 微信与账单 3 秒内触发超时降级；大模型 8 秒内触发降级并退还额度；外部异常不拖垮本地常规接口线程池。 & 通过独立超时与重试容错封装隔离外部调用（预留 Resilience4j 熔断扩展），严禁占用数据库长事务。\\
-定时任务批处理与补偿验证 & 构造 1000 名活跃用户（平均每人约 100 条、共约 10 万条非终态食材，另含若干个 500 条的上限账号）执行 J1 全分区批量迁移；模拟 00:05 前进程停机并重启服务。 & 1000 活跃用户 J1 批处理总耗时 $\le 30\text{ s}$；服务重启后 5 分钟内自动完成漏跑补偿。 & J1 按分区执行批量 \codename{CASE} 更新（借助 \codename{IDX(status, food_id)} 只扫描非终态食材），避免逐条回表写库。\\
-\bottomrule\end{longtable}}
+常规接口、外部调用和定时任务的指标见《需求分析规约》3.1.2 节表 5，验证方法见《详细设计规约》7.3 节。每账号 500 条库存和 1000 条月度账单是压测数据规模，不限制用户实际记录数。库存与账单查询以用户编号为索引前导列，J1 按分区批量更新。外部请求在数据库事务外执行，超时处理见第 5 章。

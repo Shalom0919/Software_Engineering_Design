@@ -152,7 +152,7 @@ FILE-01 & 表单 file\,文件（MultipartFile），purpose\,枚举 & objectKey\,
 \paragraph{条件字段与默认值}
 \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
 \item INV-03 的 quantity 和 unit 成对传入，购买日默认今天，分区默认取字典值。缺保质期或耗速时，相应日期或天数为空。预计天数超过保质期时 overstock 为真。INV-04 金额默认零，购买日不晚于今天，过期日晚于购买日。
-\item PRE-01 扫码传 13 位 barcode，账单与订单传 billRef。PRE-05 用 reviewed=true 确认单项，PRE-05、06 返回更新后的批次。PRE-04 仅在有总额告警时要求 totalReviewed=true，仍有待复核项则返回 31001。
+\item PRE-01 扫码传 13 位 barcode，账单与订单传 billRef。PRE-05 用 reviewed=true 确认单项，PRE-05、06 返回更新后的批次。PRE-05 编辑和 PRE-04 确认要求数量在 $(0,99999]$、金额在 $[0,99999]$，越界返回 10001。PRE-04 有告警时须传 totalReviewed=true，未完成复核返回 31001。
 \item RCP-02 的 servings 为菜谱基准份数，配料数量按请求人数缩放。游客不返回 stockState。收藏属于 I2，I1 的 favorited 固定为 false。RCP-05 的 hitRate 为未加权主料命中率，score 为临期加权分数。
 \item RCP-06、AI-06 预览给出建议扣减量 deductQuantity。确认沿用预览的 operationId，提交实际 quantity。RCP-08 的 ingredients 为未缩放配料，imageUrls 是原图对象键，编辑时以 imageKeys 回传。RCP-12 的 content 为完整正文。驳回、下架须附至少 5 字原因。
 \item SHOP-03 的 source 默认 RECIPE，也可传 MATCH\_GAP。仅 deductStock=true 时抵扣已有库存。COMM-01 收藏公开菜谱传 recipeId，收藏 AI 菜品传 recordId 与 dishKey。

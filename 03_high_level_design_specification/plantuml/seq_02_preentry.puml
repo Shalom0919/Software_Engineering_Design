@@ -27,7 +27,7 @@ Pre -> Pre : 过滤无效行，记录过滤数
 Pre -> Dict : 逐项 match(rawName)
 Dict --> Pre : 类型、品类、默认分区和保质期
 Pre -> Pre : 未命中、食材缺分区或过期日\n或小票置信度低于 0.85 时置 REVIEW
-Pre -> Pre : 有总额时单独核对偏差，按需告警
+Pre -> Pre : 按实际差额判断是否超过总额的 5%
 Pre -> Pre : 保存批次与条目，不写库存
 alt 采购转入
   Pre --> Shop : BatchView
@@ -41,10 +41,10 @@ Client -> Pre : PRE-04 确认批次（totalReviewed）
 Pre -> Pre : 锁定本人批次
 break 已确认，按来源条目恢复原结果
   Pre -> Inv : confirmedFoodIds(userId, preIds)
-  Pre -> Ledger : confirmedExpenseIds(userId, preIds)
+  Pre -> Ledger : confirmedExpenseIds(userId, paidPreIds)
   Pre --> Client : 200 原确认时间、条数和编号
 end
-Pre -> Pre : 无待复核项，有告警时须已核对总额
+Pre -> Pre : 复核条目、总额和数量金额范围
 loop 遍历未删除的 PENDING 条目（单事务内）
   alt item_type == FOOD（食材）
     Pre -> Inv : acceptConfirmed(ConfirmedFood)
@@ -56,15 +56,15 @@ loop 遍历未删除的 PENDING 条目（单事务内）
     Pre -> Pre : 置为 CONFIRMED_NON_FOOD
   end
 end
-Pre -> Pre : 写 confirmed_at
+Pre -> Pre : 写 confirmed_at，释放采购去重键
 opt 来源为 SHOPPING_LIST（U6 / U24）
   Pre -> Bus : publish(BatchConfirmed(batchId, userId, sourceItemIds))
   Bus -> Shop : onBatchConfirmed(event)
-  Shop -> Shop : 更新为 STOCKED
+  Shop -> Shop : 确认项置 STOCKED\n释放同批已删项
 end
 alt 任一步校验或落库失败
   Pre -> Pre : 回滚库存、账单、批次和清单
-  Pre --> Client : 未复核 400 / 31001；写入失败 500 / 10500
+  Pre --> Client : 越界 10001，未复核 31001\n写入失败 10500
 else 提交成功
   Pre --> Client : 200 返回确认时间、条数和编号
 end

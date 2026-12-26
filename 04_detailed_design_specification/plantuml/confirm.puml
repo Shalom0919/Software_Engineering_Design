@@ -9,7 +9,7 @@ database MySQL as D
 P -> D : BEGIN; lock batch; validate
 alt already confirmed
  P -> I : confirmedFoodIds(userId, preIds)
- P -> L : confirmedExpenseIds(userId, preIds)
+ P -> L : confirmedExpenseIds(userId, paidPreIds)
  P -> D : COMMIT
 else pending
  loop each PENDING item
@@ -30,9 +30,9 @@ else pending
  end
  P -> D : mark batch confirmed
  opt SHOPPING_LIST
-  P -> E : publish(BatchConfirmed)
+  P -> E : publish(BatchConfirmed) even if selection is empty
   E -> S : onBatchConfirmed(event)
-  S -> D : update shopping_item
+  S -> D : mark retained items STOCKED\nrelease dropped items
  end
  alt all succeeded
   P -> D : COMMIT

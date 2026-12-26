@@ -1,16 +1,5 @@
 % 负责人：李泽远（初稿由文档组按第 2、4、6、7 章与基线 D6 整理；2026-12-09 团队代为评审确认，2026-12-24 按课程设计点评重构瘦身）
 % 直接编辑本文件；修改接口编号时同步检查第 4 章页面说明、2.3 节时序图与《详细设计规约》第 4、5 章。
-\makeatletter
-\newcommand{\apineed}[1]{\par\penalty-100\begingroup\setlength{\dimen@}{#1}%
-  \dimen@ii\pagegoal\advance\dimen@ii-\pagetotal
-  \ifdim\dimen@>\dimen@ii\ifdim\dimen@ii>\z@\vfil\fi\penalty-\@M\fi\endgroup}
-\makeatother
-\newcommand{\apihead}[8]{\apineed{7\baselineskip}\vspace{3pt}\noindent
-  \colorbox{HeaderBg}{\parbox{\dimexpr\textwidth-2\fboxsep\relax}{\small
-    \textbf{\color{PrimaryBlue}#1\enspace #2}\enspace{\footnotesize\textbf{#3}\enspace #4}%
-    \unskip\nobreak\hfil\penalty50\hskip1em\hbox{}\nobreak\hfill
-    \mbox{\footnotesize\color{TextMuted}#5 · #6 · #7 · #8}}}\par\nopagebreak}
-\newcommand{\apirule}[1]{{\footnotesize\noindent\textbf{规则}：#1\par}\vspace{2pt}}
 
 \begingroup\sloppy\setlength{\emergencystretch}{3em}
 \section{接口设计}\label{sec:interfaces}
@@ -26,7 +15,7 @@
   \item \textbf{认证、匿名与前缀特例}：除表 \ref{tab:api_overview}“匿名”列为“是”的接口（U29 白名单及管理员登录 API-AUTH-09）外，请求头必须携带 \texttt{Authorization:\allowbreak{} Bearer <\allowbreak{}令牌>}，缺失或失效返回 401（业务码 20001）。小程序前缀仅接受 \codename{USER}，管理工作台前缀仅接受 \texttt{CONTENT\_\allowbreak{}ADMIN}/\texttt{SYSTEM\_\allowbreak{}ADMIN}，角色不符返回 403；\textbf{两项前缀特例}：（a）\texttt{POST /\allowbreak{}api/\allowbreak{}v1/\allowbreak{}auth/\allowbreak{}logout}（API-AUTH-04）同样允许 \texttt{CONTENT\_\allowbreak{}ADMIN} 与 \texttt{SYSTEM\_\allowbreak{}ADMIN} 调用以统一登出，带已失效令牌重复登出仍返回成功；（b）\codename{API-FILE-01} 允许 \codename{USER} 与 \texttt{CONTENT\_\allowbreak{}ADMIN} 调用（U16、U30）。
   \item \textbf{统一响应与数据格式}：响应体固定为 \codename{{code, message, data, traceId}}（\codename{code=0} 为成功）。金额、数量、比率在 JSON 中以十进制字符串传递；日期为 \codename{YYYY-MM-DD}，提醒时刻为 \codename{HH:mm}，时间点为带 \codename{+08:00} 的 ISO 8601；分页统一使用 \codename{page}（从 1 开始）与 \codename{size}（1--100，默认 20）。
   \item \textbf{幂等、并发与通用业务码}：扣减、计费与额度消耗类写接口由客户端提供 \texttt{operation\allowbreak{}Id}/\codename{requestId}，按菜谱扣减沿用预览返回的操作键，重试直返首次结果；预录入确认以 \codename{batchId} 为幂等键。仅 UC-12 菜谱审核与举报工单使用 \codename{version} 乐观锁（冲突返回 409）。通用业务码 10001（400 参数错）、10002（404 不存在或非本人）、20001（401 未登录）、10500（500 内部错）适用于全部接口；前端控件输入格式约束统一归位于 4.4.1 节表 \ref{tab:form_constraints}。
-  \item \textbf{本节组织方式}：3.1.2 节给出全部 94 个接口与所属 \codename{Controller} 总表；3.1.3 至 3.1.7 节按子系统说明“前端控件 $\rightarrow$ Controller $\rightarrow$ Service/实体 $\rightarrow$ DB $\rightarrow$ 返回”数据流转，并精选 6 个代表接口给出精简入参/出参表，其余接口按总表编号查阅。
+  \item 表 \ref{tab:api_overview} 列出全部路由。3.1.3 至 3.1.7 节说明代表性调用，字段与校验见详设 5.3 节。
 \end{enumerate}
 
 \subsubsection{接口总表}\label{sec:api-overview}
@@ -144,89 +133,15 @@
 \bottomrule\end{longtable}}
 
 \subsubsection{用户与权限管理子系统接口}\label{sec:api-user}
-\textbf{前后端数据流转}：小程序登录/安全页（\codename{mp01}、\codename{mp13}）、偏好页（\codename{mp12}）及管理工作台系统管理页的表单控件提交请求至 \texttt{Auth\allowbreak Controller}/\texttt{Admin\allowbreak Auth\allowbreak Controller}、\texttt{Profile\allowbreak Controller} 与 \texttt{System\allowbreak Admin\allowbreak Controller}；控制器提取身份与参数后委托 \texttt{Auth\allowbreak Service}、\texttt{Profile\allowbreak Service}、\texttt{System\allowbreak Admin\allowbreak Service} 读写 \texttt{user\_\allowbreak account}、\texttt{user\_\allowbreak profile}、\texttt{system\_\allowbreak config}、\texttt{food\_\allowbreak dict\_\allowbreak item} 与 Redis 会话，返回会话令牌、偏好视图或管理分页列表供前端渲染。典型代表接口如下：
-
-\apihead{API-AUTH-01}{账密登录}{POST}{\texttt{/\allowbreak api/\allowbreak v1/\allowbreak auth/\allowbreak login}}{游客}{匿名}{I1}{UC-01}
-{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.4cm}@{}}
-\toprule
-\texttt{username} & 请求体 & 字符串 & 是 & 登录名（4--16 位字母、数字或下划线）\\
-\texttt{password} & 请求体 & 字符串 & 是 & 密码（8--20 位），仅经 HTTPS 传输，不入日志\\
-\midrule
-\texttt{token}\,/\allowbreak\,\texttt{userId}\,/\allowbreak\,\texttt{role} & 返回 & 字符串/整数/枚举 & — & Bearer 会话令牌、用户编号与角色（本入口固定 \codename{USER}）\\
-\texttt{nickname}\,/\allowbreak\,\texttt{password\allowbreak Set}\,/\allowbreak\,\texttt{wechat\allowbreak Bound} & 返回 & 字符串/布尔 & — & 昵称、是否已设密码、是否已绑定微信\\
-\bottomrule\end{longtable}\addtocounter{table}{-1}}
-\apirule{仅接受 \codename{USER}；失败达 $K_{\max}$ 次置 \codename{LOCKED} $T_{\text{lock}}$ 分钟（到期自动恢复），成功清零失败计数并写审计（时序 1）。专有业务码：20002 账密错、20003 临时锁定、20004 已封禁、20009 管理员请用工作台。}
-
+小程序经 AuthController 提交凭据，工作台使用 AdminAuthController。以 AUTH-01 为例，AuthService 校验角色、锁定状态和密码，更新失败计数与审计，成功后签发令牌。安全规则见 2.4 节。
 \subsubsection{冰箱库存与临期预警子系统接口}\label{sec:api-fridge}
-\textbf{前后端数据流转}：小程序冰箱首页（\codename{mp02}）、手动/扫码入库页（\codename{mp03}）与预录入复核页（\codename{mp04}）的入库、扣减、丢弃与批次复核操作提交至 \texttt{Inventory\allowbreak Controller}、\texttt{Pre\allowbreak Entry\allowbreak Controller} 与 \texttt{Expiry\allowbreak Controller}；服务层经 \texttt{Inventory\allowbreak Service}、\texttt{Pre\allowbreak Entry\allowbreak Service}、\texttt{Expiry\allowbreak Service} 操作 \texttt{food\_\allowbreak item}、\texttt{consumption\_\allowbreak log}、\texttt{pre\_\allowbreak entry\_\allowbreak batch}、\texttt{pre\_\allowbreak entry\_\allowbreak item} 并联动 \codename{ledger} 记账，返回库存视图、流水号或双轨确认汇总。典型代表接口如下：
-
-\apihead{API-INV-06}{消耗扣减}{POST}{\texttt{/api/v1/inventory/foods/\{foodId\}/consume}}{用户}{需登录}{I1}{UC-04}
-{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.4cm}@{}}
-\toprule
-\texttt{foodId}\,/\allowbreak\,\texttt{operation\allowbreak Id} & 路径/体 & 整数/字符串 & 是 & 食材批次编号与本次操作幂等键（最长 64 字符）\\
-\texttt{quantity}\,/\allowbreak\,\texttt{unit}\,/\allowbreak\,\texttt{useAll} & 请求体 & 十进制/枚举/布尔 & 否 & 用量、同组可换算单位（缺省库存单位）、是否全部用完\\
-\midrule
-\texttt{logId}\,/\allowbreak\,\texttt{remaining\allowbreak Quantity}\,/\allowbreak\,\texttt{status} & 返回 & 整数/十进制/枚举 & — & 流水编号（供撤销）、扣减后余量与最新状态（归零置 \texttt{CONSUMED}）\\
-\bottomrule\end{longtable}\addtocounter{table}{-1}}
-\apirule{质量/体积先换算为 g/ml 扣减，计件支持两位小数；记 \codename{CONSUME} 流水（含人数快照）；同 \texttt{operation\allowbreak Id} 重试直返首结果。专有业务码：30002 超余量、30003 跨类单位不可换算。}
-
-\apihead{API-PRE-04}{确认批次并双轨记账}{POST}{\texttt{/api/v1/preentry/batches/\{batchId\}/confirm}}{用户}{需登录}{I1}{UC-05、UC-08}
-{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.4cm}@{}}
-\toprule
-\texttt{batchId}\,/\allowbreak\,\texttt{total\allowbreak Reviewed} & 路径/\allowbreak 体 & 整数/\allowbreak 布尔 & 是/\allowbreak 否 & 批次编号（兼幂等键）；带总额偏差告警时 \texttt{total\allowbreak Reviewed} 必为 true\\
-\midrule
-\texttt{batchId}\,/\allowbreak\,\texttt{confirmed\allowbreak At} & 返回 & 整数/时间点 & — & 批次编号与确认时间\\
-\texttt{foodCount}\,/\allowbreak\,\texttt{nonFoodCount} & 返回 & 整数 & — & 已确认的食材与日用品条数，均含零金额条目\\
-\texttt{foodIds}\,/\allowbreak\,\texttt{expenseIds} & 返回 & 数组 & — & 入库编号和实际生成的账单编号，两组长度可不同\\
-\bottomrule\end{longtable}\addtocounter{table}{-1}}
-\apirule{食材入库，日用品不入库。金额为正时分别记食品账和日用账。采购来源确认后由 X10 将对应清单项置为 STOCKED（U6）。同一事务内任一步失败整批回滚。重复确认按条目编号查回结果。仍有待复核项或总额告警未核对时返回 31001。}
-
+INV-06 的 InventoryController 将扣减请求交给 InventoryService，按单位折算并记录流水，返回余量、状态与可撤销的流水编号。PRE-04 的 PreEntryController 接收复核结果，由 PreEntryService 在同一事务内分流入库和正金额记账。数量或金额越界返回 10001，未完成复核返回 31001，重复确认不计入后续补建的账单。
 \subsubsection{菜谱规划与采购清单子系统接口}\label{sec:api-recipe}
-\textbf{前后端数据流转}：小程序今晚吃什么页（\codename{mp05}）、菜谱详情页（\codename{mp06}）、AI 配菜页（\codename{mp07}）、采购清单页（\codename{mp08}）、发现页（\codename{mp09}）及管理端内容维护页的请求进入 \texttt{Recipe\allowbreak Controller}/\texttt{Admin\allowbreak Recipe\allowbreak Controller}、\texttt{Shopping\allowbreak Controller} 与 \texttt{Ai\allowbreak Chef\allowbreak Controller}；服务层读写 \codename{recipe}、\texttt{recipe\_\allowbreak ingredient}、\texttt{freshness\_\allowbreak tip}、\texttt{shopping\_\allowbreak item}、\texttt{shopping\_\allowbreak item\_\allowbreak recipe}、\texttt{ai\_\allowbreak recipe\_\allowbreak record} 并跨模块查询库存、偏好与减量建议，返回匹配榜单、扣减预览或预录入批次号。典型代表接口如下：
-
-\apihead{API-RCP-05}{本地临期加权匹配}{POST}{\texttt{/\allowbreak api/\allowbreak v1/\allowbreak recipe/\allowbreak match}}{用户}{需登录}{I1}{UC-07}
-{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.4cm}@{}}
-\toprule
-\texttt{foodIds}\,/\allowbreak\,\texttt{max\allowbreak Minutes} & 请求体 & 数组/整数 & 否 & 所选在库食材（不限个数，空则取全部有效库存）与最长烹饪时长\\
-\texttt{page}\,/\allowbreak\,\texttt{size} & 查询 & 整数 & 否 & 分页参数（见 3.1.1 节）\\
-\midrule
-\texttt{match\allowbreak Mode}\,/\allowbreak\,\texttt{total} & 返回 & 枚举/整数 & — & \codename{ALL} 表示覆盖全部手选食材，未手选时表示主料齐全；否则为 \codename{PARTIAL}。总数按分页前的结果计算。\\
-\texttt{list[]} & 返回 & 数组 & — & 推荐菜谱：\texttt{recipe\allowbreak Id}、\codename{title}、\texttt{cover\allowbreak Url}、\texttt{cook\allowbreak Time\allowbreak Minutes}、\codename{score}、\codename{hitRate}、\texttt{urgent\allowbreak Hits}、\codename{missing}\\
-\bottomrule\end{longtable}\addtocounter{table}{-1}}
-\apirule{排除含忌口的菜谱，库存排除超期与终态批次。命中率 \codename{hitRate} 按命中主料数除以主料总数计算。排序分数 \codename{score} 对黄、红临期命中按 1.5 计权，可大于 1。AI 配菜降级时复用匹配逻辑。}
-
-\apihead{API-SHOP-06}{一键转入冰箱}{POST}{\texttt{/\allowbreak api/\allowbreak v1/\allowbreak shopping/\allowbreak transfer}}{用户}{需登录}{I1}{UC-08、UC-05}
-{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.4cm}@{}}
-\toprule
-\texttt{itemIds} & 请求体 & 数组 & 是 & 已勾选为 \codename{BOUGHT} 的采购清单项编号集合\\
-\midrule
-\texttt{batchId} & 返回 & 整数 & — & 生成的 \texttt{SHOPPING\_\allowbreak LIST} 预录入批次编号，前端跳转 \codename{mp04}\\
-\bottomrule\end{longtable}\addtocounter{table}{-1}}
-\apirule{锁定选中项并调用 \texttt{preentry} 建立预录入批次，清单项在批次确认后经事件 X10 置为 \codename{STOCKED}（U6）。专有业务码：41002 所选项未购买或已在待确认批次中。}
-
+RCP-05 经 RecipeController 匹配菜谱，排除忌口和无效库存。排序分数对临期主料按 1.5 计权，界面命中率不加权。SHOP-06 经 ShoppingController 将已购项转为预录入批次。已在待确认批次或尚未购买的项返回 41002，确认与释放规则见 X10。
 \subsubsection{消费损耗分析与社区子系统接口}\label{sec:api-analysis}
-\textbf{前后端数据流转}：小程序月度报告页（\codename{mp11}）、收藏与 AI 历史页（\codename{mp14}）、发布菜谱页（\codename{mp15}）及管理端审核/举报页的请求进入 \texttt{Ledger\allowbreak Controller}、\texttt{Report\allowbreak Controller} 与 \texttt{Community\allowbreak Controller}/\texttt{Admin\allowbreak Community\allowbreak Controller}；服务层操作 \texttt{expense\_\allowbreak record}、\texttt{monthly\_\allowbreak report}、\texttt{reduce\_\allowbreak advice}、\texttt{recipe\_\allowbreak favorite}、\texttt{report\_\allowbreak ticket}，返回双轨账单、双口径月报快照或社区审核结果。典型代表接口如下：
-
-\apihead{API-RPT-01}{查询月报}{GET}{\texttt{/\allowbreak api/\allowbreak v1/\allowbreak report/\allowbreak monthly}}{用户}{需登录}{I1}{UC-10}
-{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}\setlength{\LTpre}{1pt}\setlength{\LTpost}{1pt}\setlength{\LTleft}{0pt}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.5cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{9.4cm}@{}}
-\toprule
-\texttt{month} & 查询 & 字符串 & 是 & \codename{YYYY-MM}；当月返回实时快照，往月返回归档\\
-\midrule
-\texttt{month}\,/\allowbreak\,\texttt{archived}\,/\allowbreak\,\texttt{archived\allowbreak At} & 返回 & 字符串/布尔/时间点 & — & 月份、是否归档及归档时间\\
-\texttt{total\allowbreak Cost}\,/\allowbreak\,\texttt{food\allowbreak Cost}\,/\allowbreak\,\texttt{non\allowbreak Food\allowbreak Cost}\,/\allowbreak\,\texttt{waste\allowbreak Cost} & 返回 & 十进制 & — & $C_{\text{total}}$、$C_{\text{food}}$、$C_{\text{nonfood}}$、$C_{\text{waste}}$\\
-\texttt{cost\allowbreak Waste\allowbreak Rate}\,/\allowbreak\,\texttt{util\allowbreak Rate}\,/\allowbreak\,\texttt{timely\allowbreak Rate}\,/\allowbreak\,\texttt{score} & 返回 & 十进制 & — & $W_{\text{cost}}$（跨月可 $>1$，R3）、$U$、$R_{\text{timely}}$ 与综合得分 $S$\\
-\texttt{categories[]}\,/\allowbreak\,\texttt{notes}\,/\allowbreak\,\texttt{advices[]} & 返回 & 数组 & — & 各品类指标、口径说明及查询月份适用的减量建议\\
-\bottomrule\end{longtable}\addtocounter{table}{-1}}
-\apirule{归档月直读 \texttt{monthly\_\allowbreak report} 不重算（U23）；当月经 \codename{ledger} 与 \texttt{inventory} 汇总实时计算；无食品支出时金额浪费率为空，无流转时利用率和得分为空，无临期样本时挽救率为 1。}
-
+RPT-01 经 ReportController 按月查报告，优先读归档。未归档时实时汇总账单和流水。归档缺失的品类返回零金额、空损耗率与空单品列表。零分母及减量条件见详设 6.8 节。
 \subsubsection{横切模块接口}\label{sec:api-infra}
-\textbf{前后端数据流转}：小程序个人中心（\codename{mp10}）、预录入页（\codename{mp04}）、发帖页（\codename{mp15}）与管理端官方菜谱页分别调用 \texttt{Notification\allowbreak Controller}（API-NTF-01 至 04，读写 \texttt{notification} 与 \texttt{msg\_\allowbreak subscription}）和 \texttt{File\allowbreak Controller}（API-FILE-01，校验文件魔数与 $\le 5\text{ MB}$ 后经 \texttt{File\allowbreak Store} 写 COS 并返回 \texttt{object\allowbreak Key} 与临时预览 URL）。
+通知授权与站内消息由 NotificationController 处理。文件经 FileController 校验后存入 COS，业务记录只持有对象键。
 
 \subsection{子系统间调用}\label{sec:cross-calls}
 
@@ -244,15 +159,15 @@ X02 & Config\allowbreak Reader.\allowbreak read\allowbreak Config() & 无 & Conf
 X02a & Auth\allowbreak Service 发布 Recipient\allowbreak Bound & user\allowbreak Id: Long、open\allowbreak Id: String（至多 64 字，解绑传 null） & 无 & 首次微信建号、绑定、解绑 & Notification\allowbreak Service.\allowbreak on\allowbreak Recipient\allowbreak Bound 更新收件人，解绑清零次数。\\
 X03 & \texttt{Profile\allowbreak Service.\allowbreak get\allowbreak Owned(\allowbreak )} & \texttt{user\allowbreak Id:\allowbreak Long(\allowbreak >0)} & \texttt{Profile\allowbreak View}（含 \texttt{household\allowbreak Size} 1--10） & \texttt{inventory}（API-INV-03/06） & 读 \texttt{user\_\allowbreak profile}。\\
 X04 & \texttt{System\allowbreak Admin\allowbreak Service.\allowbreak match(\allowbreak )} & \texttt{raw\allowbreak Name:\allowbreak String(\allowbreak 1.\allowbreak .\allowbreak 40)} & \texttt{Optional<\allowbreak Dictionary\allowbreak View>}（品类、默认分区、保质期、耗速） & \texttt{inventory}（API-INV-03/04） & 读 \texttt{food\_\allowbreak dict\_\allowbreak item}（未命中返回空）。\\
-X08 & \texttt{System\allowbreak Admin\allowbreak Service.\allowbreak match(\allowbreak )} & \texttt{raw\allowbreak Name:\allowbreak String(\allowbreak 1.\allowbreak .\allowbreak 40)} & \texttt{Optional<\allowbreak Dictionary\allowbreak View>} & \texttt{preentry}（PRE-01、02 及 X17） & 同 X04，建批请求内完成分类（U18）。\\
+X08 & \multicolumn{3}{l}{\texttt{SystemAdminService.match}，签名见 X04} & \texttt{preentry}（PRE-01、02 及 X17） & 建批请求内完成分类（U18）。\\
 X11 & Profile\allowbreak Service.\allowbreak find\allowbreak Due() & day: Local\allowbreak Date、time: Local\allowbreak Time、cursor: Long（首次 null） & Page<Reminder\allowbreak Target> & Expiry\allowbreak Service.\allowbreak remind\allowbreak Due & 按用户编号分页查已到提醒时间的用户。\\
-X15 & Profile\allowbreak Service.get\allowbreak Owned() & userId: Long & ProfileView（昵称、忌口、居家人数） & recipe（RCP-02、05、06 及 SHOP-03 取用料） & 详情按需读作者昵称。登录用户未指定份数时取居家人数。\\
-X19 & Profile\allowbreak Service.get\allowbreak Owned() & userId: Long & ProfileView（居家人数） & shopping（SHOP-01） & 查询清单时取当前居家人数。\\
-X20 & System\allowbreak Admin\allowbreak Service.match() & rawName: String（1 至 40 字） & Optional<\allowbreak Dictionary\allowbreak View> & shopping（SHOP-01、02、03） & 查询保质期（U27），手填或导入无编号配料时按名称查词条。\\
-X22 & \texttt{Profile\allowbreak Service.\allowbreak get\allowbreak Owned(\allowbreak )} & \texttt{user\allowbreak Id:\allowbreak Long(\allowbreak >0)} & \texttt{Profile\allowbreak View}（居家人数与忌口） & \codename{aichef}（API-AI-01） & 同 X03，服务端读取不信任请求体。\\
+X15 & \multicolumn{3}{l}{\texttt{ProfileService.getOwned}，签名见 X03} & recipe（RCP-02、05、06 及 SHOP-03 取用料） & 详情按需读作者昵称。登录用户未指定份数时取居家人数。\\
+X19 & \multicolumn{3}{l}{\texttt{ProfileService.getOwned}，签名见 X03} & shopping（SHOP-01） & 查询清单时取当前居家人数。\\
+X20 & \multicolumn{3}{l}{\texttt{SystemAdminService.match}，签名见 X04} & shopping（SHOP-01、02、03） & 查询保质期（U27），手填或导入无编号配料时按名称查词条。\\
+X22 & \multicolumn{3}{l}{\texttt{ProfileService.getOwned}，签名见 X03} & \codename{aichef}（API-AI-01） & 从服务端读取人数与忌口。\\
 \midrule
 \multicolumn{6}{@{}l}{\textbf{\color{PrimaryBlue}（2）冰箱库存与临期预警子系统对外接口}}\\
-X10 & Pre\allowbreak Entry\allowbreak Service.\allowbreak confirm 发布 Batch\allowbreak Confirmed & batch\allowbreak Id、user\allowbreak Id: Long，source\allowbreak Item\allowbreak Ids: List<Long> & 无 & 购物批次确认成功 & Shopping\allowbreak Service.\allowbreak on\allowbreak Batch\allowbreak Confirmed(event) 将已确认来源项置为 STOCKED。\\
+X10 & Pre\allowbreak Entry\allowbreak Service.\allowbreak confirm 发布 Batch\allowbreak Confirmed & batch\allowbreak Id、user\allowbreak Id: Long，source\allowbreak Item\allowbreak Ids: List<Long> & 无 & 购物批次确认成功 & Shopping\allowbreak Service.\allowbreak on\allowbreak Batch\allowbreak Confirmed(event) 标记已入库项，解除其余项的批次关联。\\
 X13 & Inventory\allowbreak Service.\allowbreak list\allowbreak Available() & user\allowbreak Id: Long & List<Food\allowbreak Snapshot> & recipe（RCP-02、05、06） & 读取非终态批次，菜谱侧排除超期。\\
 X14 & \texttt{Inventory\allowbreak Service.\allowbreak consume\allowbreak Plan(\allowbreak )} & \texttt{actor:\allowbreak Actor}、\texttt{plan:\allowbreak Deduction\allowbreak Plan}（含 \texttt{operation\allowbreak Id} 与扣减行） & \texttt{List<\allowbreak Flow\allowbreak View>}（流水编号与最新余量） & \codename{recipe}（API-RCP-07） & 单事务逐批条件扣减 \texttt{food\_\allowbreak item} 并写 \texttt{consumption\_\allowbreak log}。\\
 X16 & Inventory\allowbreak Service.\allowbreak list\allowbreak Available() / aggregate\allowbreak Flows() & 前者传 userId: Long，后者另传 month: YearMonth & List<Food\allowbreak Snapshot> / Flow\allowbreak Aggregate & shopping（SHOP-03 / SHOP-01） & 加清单时查可用库存，展示清单时取耗速。\\
@@ -270,7 +185,7 @@ X27 & \texttt{Ai\allowbreak Chef\allowbreak Service.\allowbreak ingredients(\all
 X05 & Ledger\allowbreak Service.\allowbreak record() & cmd: Expense\allowbreak Command & ExpenseView & Inventory\allowbreak Service.\allowbreak addManual、accept\allowbreak Confirmed & 金额为正时记食品账，按食材或条目编号防重。\\
  & Ledger\allowbreak Service.\allowbreak revise\allowbreak Food\allowbreak Amount() & cmd: Food\allowbreak Amount\allowbreak Command & void & Inventory\allowbreak Service.\allowbreak update & 按食材编号修改或补建食品账，保留购买日期。\\
 X09 & Ledger\allowbreak Service.\allowbreak record() & cmd: Expense\allowbreak Command & ExpenseView & Pre\allowbreak Entry\allowbreak Service.\allowbreak confirm & 日用品金额为正时记账。\\
-X32 & Ledger\allowbreak Service.\allowbreak confirmed\allowbreak Expense\allowbreak Ids() & user\allowbreak Id: Long、pre\allowbreak Ids: List<Long> & List<Long> & Pre\allowbreak Entry\allowbreak Service.\allowbreak confirm & 重复确认按条目顺序恢复账单编号。\\
+X32 & Ledger\allowbreak Service.\allowbreak confirmed\allowbreak Expense\allowbreak Ids() & user\allowbreak Id: Long、pre\allowbreak Ids: List<Long> & List<Long> & Pre\allowbreak Entry\allowbreak Service.\allowbreak confirm & 仅按原正金额条目恢复首次账单编号。\\
 X18 & \texttt{Report\allowbreak Service.\allowbreak advice(\allowbreak )} & \texttt{user\allowbreak Id:\allowbreak Long(\allowbreak >0)}、\texttt{month:\allowbreak Year\allowbreak Month} & \texttt{List<\allowbreak Advice\allowbreak View>}（仅 \texttt{SUGGESTED}/\codename{APPLIED}） & \texttt{shopping}（API-SHOP-01） & 读 \texttt{reduce\_\allowbreak advice}（U22）。\\
 \midrule
 \multicolumn{6}{@{}l}{\textbf{\color{PrimaryBlue}（5）横切基础设施模块对外接口}}\\
@@ -341,27 +256,5 @@ Admin\allowbreak Community\allowbreak Controller & Community\allowbreak Service.
 \bottomrule\end{longtable}}
 
 \subsubsection{核心业务类内方法调用摘要}\label{sec:intra-class-calls}
-表 \ref{tab:intra_class_calls} 以处理步骤说明核心业务类内部流程。算法与内存数据结构见《详细设计规约》第 6 章。
-
-\begin{table}[H]
-\centering
-\caption{核心业务类内方法调用链摘要}
-\label{tab:intra_class_calls}
-\footnotesize
-\renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{\textwidth}{|p{2.4cm}|p{5.5cm}|X|}
-\hline
-\rowcolor{HeaderBg}
-\textbf{所属类} & \textbf{类内处理步骤} & \textbf{职责与关键约束} \\
-\hline
-Inventory\allowbreak Service & 计算日期差，按分区阈值判定状态 & 排除终态，负数表示已超期。\\
-\hline
-Pre\allowbreak Entry\allowbreak Service & 过滤无效行，逐项匹配字典，核对批次总额 & 缺字典、食材缺分区或过期日、识别置信度低于 0.85 时标黄。总额告警单独处理。\\
-\hline
-Inventory\allowbreak Service & 换算单位，扣减余量，分摊份数和金额 & 最后一次核销归集份数尾差，浪费金额仅计丢弃部分。\\
-\hline
-Report\allowbreak Service & 查询先读归档，无归档时实时汇总。J3 固化快照并生成减量建议 & 份数损耗率超过 20\% 且流转至少 3 份，或该品类支出为正且金额浪费率超过 20\%，生成次月 0.8 倍建议。\\
-\hline
-\end{tabularx}
-\end{table}
+预录入复核、库存分摊、临期状态和月报计算的类内处理，分别见《详细设计规约》6.2、6.3、6.4 和 6.8 节。
 \endgroup

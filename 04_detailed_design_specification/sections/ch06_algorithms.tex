@@ -9,17 +9,17 @@ Redis 不可用时拒绝新会话，不退回不受控的本地登录态。
 建批时在内存中保留有效条目列表、过滤行数和明细金额合计。按 U5 分三层处理，批次告警与条目状态分别计算。
 \begin{enumerate}[label=（\arabic*）]
 \item 行过滤。账单跳过空行、无名称、数量非正、金额缺失或金额为负的条目。小票识别（I2）还需过滤优惠、找零和乱码行。
-\item 批次核对。未删除行的金额合计为 $S$。无总额时跳过。总额 $A=0$ 时仅 $S\ne 0$ 告警。$A>0$ 时将 $|S-A|/A$ 四舍五入至四位小数，超过 $5\%$ 则告警。
+\item 批次核对。未删除行的金额合计为 $S$。无总额时跳过。总额为 $A$ 时，直接判断 $|S-A|>0.05A$，等于阈值不告警。总额为零时，仅明细合计非零才告警。
 \item 条目复核。按名称查字典并预填分区和过期日。未命中字典、食材缺分区或过期日、识别置信度低于 0.85，满足任一条件即置 REVIEW，其余置 PENDING。
 \end{enumerate}
-确认在单事务内先锁批次行（SELECT … FOR UPDATE）。已确认批次按条目编号升序取来源列表，分别调用 inventory 和 ledger 的 confirmedFoodIds、confirmedExpenseIds 还原编号数组，直接返回原确认时间和条数；未确认批次校验 userId、REVIEW 条目数量和总额复核标记。
+确认在单事务内先锁批次行（SELECT … FOR UPDATE）。重复确认按条目编号升序查回库存编号。仅把首次确认时金额为正的条目传给 ledger 查询账单编号，跳过后来补价产生的支出。原确认时间按数据库秒精度返回。首次确认校验用户、条目和总额复核标记。
 \begin{enumerate}[label=（\arabic*）]
-\item 遍历未删除的 PENDING 条目，校验类型、品类、正数量、单位和非负金额。食材还须有存放分区和过期日期。
+\item 遍历未删除的 PENDING 条目，校验类型、品类、单位以及 5.3 节的数量与金额范围。食材还须有存放分区和过期日期。
 \item 食材由 InventoryService.acceptConfirmed 入库，日用品不入库。仅金额为正时，分别由 inventory 和 preentry 调用 LedgerService.record 记账。零金额条目计入确认条数，expenseIds 仅含实际账单编号。
 \item 更新条目终态与批次 confirmedAt。保存来源关联；库存表与账单表上的来源条目编号均设唯一键，防止重复入库或记账。
-\item 采购来源批次通过 common 发布 BatchConfirmed(batchId, userId, sourceItemIds) 同步事件，shopping 监听器在同一线程、同一数据源事务中更新来源清单。监听器失败向上传播，使本次库存、账单、条目、批次和清单全部回滚。
+\item 采购批次清空去重键 sourceRef，再经 common 同步发布 BatchConfirmed。即使来源项已全部删除，也传空列表。shopping 按用户和批次限定范围，将确认项置为 STOCKED，其余项清空 preEntryBatchId 并保留原状态，允许已购项重新转入。监听失败时整批回滚。
 \end{enumerate}
-这里采用事务内同步事件，不使用 AFTER\_COMMIT 异步通知。preentry 不调用 shopping；shopping 只接收事件中的批次、用户和已确认清单项 id，不再反向查询批次。进程在提交前崩溃由数据库回滚，提交后重试根据 confirmedAt 返回原结果，因此本版不新增消息表。
+事件参数为批次、用户和已确认的来源清单项编号。preentry 不直接调用 shopping，重试不重复发布。
 
 \designfig{figures/confirm.png}{预录入确认的事务内协作}{fig:confirm}
 \subsection{库存扣减、份数与金额}
@@ -76,7 +76,7 @@ $need \gets$ 缩放后的配料用量\\
 \end{enumerate}
 
 \subsection{月报归档与统计边界}
-月报按购买日汇总支出，按流转时间汇总消耗与丢弃。查询优先返回归档快照，无快照时实时汇总。J3 在同一事务内读取两组汇总并写入月报和次月建议，已归档月份不因补录重算（U23）。
+月报按购买日汇总支出，按流转时间汇总消耗与丢弃。查询优先返回归档快照，无快照时实时汇总。J3 在同一事务内读取两组汇总并写入月报和次月建议，归档月按快照取品类指标。若该品类在快照中不存在，购入与浪费金额均为零，损耗率为空，单品列表为空，不查询实时账单或流水（U23）。
 
 总支出为 $C_{\mathrm{total}}=C_{\mathrm{food}}+C_{\mathrm{nonfood}}$。食品占比为 $C_{\mathrm{food}}/C_{\mathrm{total}}$，金额浪费率为 $C_{\mathrm{waste}}/C_{\mathrm{food}}$。份数利用率 U 为消耗份数除以总流转份数，品类损耗率为丢弃份数除以品类总流转份数。总支出为零、食品支出为零或无流转时，对应指标返回空与原因，不用零伪装为有效统计。
 

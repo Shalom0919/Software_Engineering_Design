@@ -88,7 +88,7 @@ Software_Engineering_Design/
 
 ## 常用命令
 
-两份规约已按 12 月 23 日课堂点评修订。概要设计 80 页，含 94 个前后端接口和 24 张表。详细设计 42 页，含 129 个服务方法、37 个业务码。按概要设计 3.1 节查路由和控制器，按同一编号查详细设计 5.3 节的请求与返回字段。检查与修改记录见 [核对记录](03_high_level_design_specification/核对记录.md)；设计口径见 [设计基线决策](03_high_level_design_specification/设计基线决策.md)。
+两份规约已按 12 月 23 日课堂点评修订。概要设计 75 页，含 94 个前后端接口和 24 张表。详细设计 42 页，含 129 个服务方法、37 个业务码。按概要设计 3.1 节查路由和控制器，按同一编号查详细设计 5.3 节的请求与返回字段。检查与修改记录见 [核对记录](03_high_level_design_specification/核对记录.md)；设计口径见 [设计基线决策](03_high_level_design_specification/设计基线决策.md)。
 
 ### 1. 重新生成图表（需 Python + Playwright Chromium）
 ```powershell

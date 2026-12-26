@@ -24,38 +24,3 @@
   \item \textbf{不可篡改审计日志（U11）}：异常登录、账号封禁/解封、全局参数变更、字典维护与账号安全绑定操作均与业务变更在同一事务内写入 \codename{audit_log}，日志写入失败则业务一并回滚。在数据库权限层，业务应用所用的 MySQL 账号对 \codename{audit_log} 仅授予 \codename{INSERT} 与 \codename{SELECT} 权限，程序层面无法执行 \codename{UPDATE} 或 \codename{DELETE}；超期日志由宿主机运维脚本使用独立专用账号冷归档至 COS 后清理。
   \item \textbf{大模型隐私脱敏与防幻觉隔离}：通过 \codename{LlmGateway} 调用外部多模态大模型时，仅传递脱敏后的小票图像或食材名称、居家人数、忌口与最大烹饪时长，严禁传递手机号、登录名、昵称或微信 OpenID；小票识别结果强制落入预录入层执行三层防幻觉过滤与人工确认，隔离脏数据污染冰箱台账。
 \end{enumerate}
-
-\subsubsection{安全威胁与防护措施对照表}
-系统主要安全威胁、对应防护措施及架构落点汇总见表 \ref{tab:security}。
-
-\begin{table}[H]
-\centering
-\caption{鲜厨管家安全威胁、防护措施与设计落点对照表}
-\label{tab:security}
-\small
-\renewcommand{\arraystretch}{1.18}
-\begin{tabularx}{\textwidth}{|p{2.6cm}|X|p{3.4cm}|}
-\hline
-\rowcolor{HeaderBg}
-\textbf{安全威胁类别} & \textbf{防护措施} & \textbf{架构与文档落点} \\
-\hline
-口令泄露与暴力撞库 & 8 至 20 位强密码校验；BCrypt 加盐不可逆存储；按可配参数 $K_{\max}$ 与 $T_{\text{lock}}$ 触发临时锁定并记审计日志。 & 2.4、3.1（\codename{auth}）、2.3 时序 1、6.3 \\
-\hline
-账号封禁后仍保持在线 & 会话令牌托管于 Redis，封禁或改密时立即删除/失效该用户全部令牌，下一次请求即返回 403/401；临时锁定只拒绝新的密码登录。 & 2.4、\codename{common} 鉴权中间件、\codename{sysadmin} $\rightarrow$ \codename{auth} \\
-\hline
-水平与垂直越权访问 & 服务端从会话提取角色与 \codename{user_id}；小程序与工作台按角色分入口拦截；私有资源统一按 \codename{user_id} 过滤且越权返回 404；匿名请求严格限于 U29 白名单。 & 2.4、\codename{common} 鉴权中间件、3.1 全接口 \\
-\hline
-SQL 注入与 XSS 跨站脚本 & MyBatis-Plus 参数化预编译查询；输入长度/枚举白名单校验；UGC 菜谱与自定义忌口执行脚本转义与敏感词过滤；响应不暴露堆栈与表结构。 & 2.4、3.1、7.1 出错提示 \\
-\hline
-跨站请求伪造（CSRF） & 所有认证请求统一通过 \codename{Authorization: Bearer} 请求头传递令牌，不依赖 Cookie 存储登录态，故传统 CSRF 威胁不适用。 & 2.4、D6 接口约定 \\
-\hline
-恶意文件上传与存储滥用 & 统一收口至 \codename{/api/v1/common/files}；校验文件真实魔数（JPG/PNG）、单张 $\le 5\text{ MB}$ 与张数上限；落盘 COS 仅返回对象键，J4 定期清理小票原图。 & 2.1、2.4、\codename{common}、6.4 对象存储 \\
-\hline
-大模型隐私外泄与幻觉污染 & 请求载荷彻底剥离用户身份标识（手机号/用户名/OpenID）；小票输出经三层防幻觉校验强制进预录入隔离区；AI 每日调用额度限流防刷。 & 2.2、2.4、\codename{preentry}、\codename{aichef}、5.3 \\
-\hline
-审计日志被篡改或漏记 & \codename{audit_log} 与业务变更同事务提交（日志失败则回滚）；MySQL 应用账号对该表仅具备 \codename{INSERT}/\codename{SELECT} 权限，程序不可改删。 & 2.4、2.3 事务设计、6.3 数据库权限 \\
-\hline
-明文窃听与中间人篡改 & 全链路（客户端、管理端及全部外部网关调用）强制启用 HTTPS（TLS 1.2 及以上），由 Nginx 统一终止证书。 & 2.1 部署图、5.1 至 5.4 \\
-\hline
-\end{tabularx}
-\end{table}

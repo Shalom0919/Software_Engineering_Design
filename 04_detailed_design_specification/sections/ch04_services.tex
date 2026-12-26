@@ -74,7 +74,7 @@
 
 对应：UC-04、UC-06。InventoryController：库存列表与概览、入库预估、手动入库、修改、消耗、丢弃、调料余量与撤销（API-INV-01～09）；跨模块提供确认入库和扣减。
 
-\method{FoodView addManual(Actor actor, FoodCommand cmd)}{创建库存并由 ledger 记食品账；金额为 0 可不记账，后续补录时由 ledger 按 foodId 补建。}
+\method{FoodView addManual(Actor actor, FoodCommand cmd)}{创建库存并由 ledger 记食品账；金额为 0 时不记账，后续补录时由 ledger 按 foodId 补建。}
 
 \method{Page<FoodView> list(Actor actor, FoodQuery query)}{按分区、品类、状态筛选，默认按紧急度与过期日排序（API-INV-01）。}
 
@@ -113,7 +113,7 @@
 
 \method{BatchView recognizeReceipt(Actor actor, ReceiptCommand cmd)}{I2 小票识别通过 integration 共享额度，执行 6.2 节三层校验后建批，复核前不入库。}
 
-\method{BatchView fromShopping(ShoppingBatchCommand cmd)}{shopping 传入来源项快照；同一确认请求幂等建立 SHOPPING\_LIST 批次。}
+\method{BatchView fromShopping(ShoppingBatchCommand cmd)}{shopping 传入来源项快照；同一组清单项仅复用待确认的 SHOPPING\_LIST 批次。}
 
 \method{BatchView reviseItem(Actor actor, ReviseItemCommand cmd)}{已确认批次不可修改。仅当 reviewed 为真时，将待复核条目从 REVIEW 转为 PENDING。}
 
@@ -127,7 +127,7 @@
 
 \method{Page<NonFoodItemView> listNonFood(Actor actor, YearMonth month, PageQuery page)}{按批次确认月份列出已确认日用品（API-PRE-09）。}
 
-\method{ConfirmationView confirm(Actor actor, ConfirmBatchCommand cmd)}{锁批次、校验总额与条目；食品经 inventory 入库记账、日用品经 ledger 记账；同步发布确认事件。}
+\method{ConfirmationView confirm(Actor actor, ConfirmBatchCommand cmd)}{锁定批次并校验条目与总额。食材入库，正金额条目记账。采购批次同步发布确认事件。}
 
 \method{void archive(LocalDate today)}{J4 按保留期归档已确认记录并调用 FileStore 清理原图；幂等记录每项处理结果。}
 
@@ -193,7 +193,7 @@
 
 \method{BatchView transfer(Actor actor, ShoppingTransferCommand cmd)}{锁选择项，校验 BOUGHT 且无活动批次；调用 preentry.fromShopping，关联批次后等待确认。}
 
-\method{void onBatchConfirmed(BatchConfirmed event)}{同步事务监听；仅对事件中已确认来源项更新 STOCKED，验证用户与批次一致，重复事件无副作用。}
+\method{void onBatchConfirmed(BatchConfirmed event)}{按用户与批次匹配，将确认项置为 STOCKED，解除同批其余项的关联。重复事件无副作用。}
 
 \method{List<ShoppingView> removeRecipe(Actor actor, Long recipeId)}{按 shopping\_item\_recipe 贡献量回减，归零先提示用户是否移除；锁定相关清单项。}
 
@@ -227,7 +227,7 @@
 
 \method{void reviseFoodAmount(FoodAmountCommand cmd)}{按 foodId 更新或补建食品账；沿用原购买日期，加入调用方事务。}
 
-\method{List<Long> confirmedExpenseIds(Long userId, List<Long> preIds)}{按来源条目顺序返回本人已记账的支出编号，跳过未记账项。}
+\method{List<Long> confirmedExpenseIds(Long userId, List<Long> preIds)}{按原正金额条目的顺序返回本人首次确认产生的账单编号。}
 \method{List<Long> activeUsers(YearMonth month, Long cursor, int size)}{按购买日期筛选有账单的用户，游标规则同 inventory。}
 \method{ExpenseAggregate aggregate(Long userId, YearMonth month)}{提供食品/日用品、品类金额汇总，供 report 使用。}
 
@@ -249,7 +249,7 @@
 
 \method{List<MonthView> months(Actor actor)}{列出有数据的月份及是否归档（API-RPT-02）。}
 
-\method{CategoryDetail category(Actor actor, YearMonth month, Category category)}{品类购入、浪费与高频过期单品；归档月读快照（API-RPT-03）。}
+\method{CategoryDetail category(Actor actor, YearMonth month, Category category)}{归档月的品类金额与损耗率取自快照。缺失品类返回零金额、空损耗率和空单品列表（RPT-03）。}
 
 \method{void archiveAll(YearMonth month)}{按 ledger 与 inventory 的公开活动用户分页查询并取并集；使用任务日志记录进度。}
 
