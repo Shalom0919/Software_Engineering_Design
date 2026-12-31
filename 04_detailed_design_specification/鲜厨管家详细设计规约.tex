@@ -10,25 +10,20 @@
 {\normalsize 赵崇治\hspace{0.5em} 桑治\hspace{0.5em} 李泽远\hspace{0.5em} 李柏言}\\[4pt]
 {\small 编写：赵崇治；评审：桑治、李泽远、李柏言}
 \end{center}
-\begin{tcolorbox}[colback=SoftBg,colframe=BorderGray]
-本规约在类与方法粒度上给出《鲜厨管家》的实现设计，与《鲜厨管家概要设计规约》逐项对齐：实体属性对应其 6.3 节 24 张表，控制器与错误码对应其 3.1 节 94 个接口和 7.1 节码段。设计过程中提出的评审事项均已关闭，结论见第 8 章。
-\end{tcolorbox}
 \clearpage
-{\small\linespread{1.05}\selectfont\tableofcontents}
+{\small\linespread{1.0}\selectfont\tableofcontents}
 \clearpage
 \input{sections/ch01_scope}
-\clearpage
 \input{sections/ch02_architecture}
 \clearpage
-\input{sections/ch03_entities}
+\input{sections/ch03_contracts}
 \clearpage
 \input{sections/ch04_services}
+\input{sections/ch04_2_inventory}
+\input{sections/ch04_3_recipe}
+\input{sections/ch04_4_report}
+\input{sections/ch04_5_shared}
 \clearpage
-\input{sections/ch05_contracts}
-\clearpage
-\input{sections/ch06_algorithms}
-\clearpage
-\input{sections/ch07_verification}
-\clearpage
-\input{sections/ch08_review}
+\appendix
+\input{sections/appendix_verification}
 \end{document}

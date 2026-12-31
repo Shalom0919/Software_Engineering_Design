@@ -1,84 +1,80 @@
 % 负责人：李柏言
 \subsection{运行机制设计}\label{sec:runtime}
 
-本节围绕定时任务调度与重启补偿、四条高风险核心业务链路的模块级协作时序、事务与一致性边界，以及 200 并发压测验证方案展开设计，落实基线决策 U1、U2、U4--U6、U8--U9、U12、U15、U18 与 U21。核心业务实体（\codename{FoodItem}、\codename{PreEntryItem}、\codename{User}、\codename{ShoppingItem}、\codename{Recipe}）的五张生命周期状态图已在《需求分析规约》2.3.3 节完整建立，本规约按 6.3 节落实状态编码，并细化两处触发条件。明细合计与总额的差额绝对值超过总额的 5\% 时告警，判定前不舍入。未命中字典、食材缺分区或过期日时，条目进入 REVIEW。小票识别（I2）还需复核置信度低于 0.85 的条目（U5）。SHOP-06 只建批。PRE-04 确认后，X10 将保留项置为 STOCKED，解除已删项与该批次的关联（U6）。具体锁类型、缓存键结构、过期时间数值与批量 SQL 实现细节详见《详细设计规约》。
-
-\subsubsection{定时任务与重启补偿机制}
-
-全系统业务日期统一按东八区（\codename{Asia/Shanghai}）自然日计算，后端通过可注入时钟获取当前日期以支持测试推进日期（U12）。针对需求分析规约 UC-06 与 UC-10 的后台调度需求，系统拆分为 4 个应用内定时任务（J1--J4）与 1 个运维层定时备份脚本，职责清单见表 \ref{tab:scheduled_jobs}。
+\subsubsection{定时任务与重启补偿}
+按东八区自然日调度。状态变化见《需求分析规约》2.3.3 节，临期阈值和保留天数见表 \ref{tab:sysconfig_keys}。
 
 {\footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{4.6cm}@{}}
-\caption{定时任务与后台运维作业清单（U1）}\label{tab:scheduled_jobs}\\
-\toprule 任务编号 & 执行周期 & 归属模块 & 核心处理内容 & 幂等与重启补偿策略\\\midrule
+\caption{定时任务与备份（U1）}\label{tab:scheduled_jobs}\\
+\toprule\rowcolor{HeaderBg} 任务 & 执行时间 & 负责模块 & 处理内容 & 防重与补跑\\\midrule
 \endfirsthead
-\toprule 任务编号 & 执行周期 & 归属模块 & 核心处理内容 & 幂等与重启补偿策略（续）\\\midrule
+\toprule\rowcolor{HeaderBg} 任务 & 执行时间 & 负责模块 & 处理内容 & 防重与补跑（续）\\\midrule
 \endhead
-J1 临期迁移 & 每日 00:05 & \codename{expiry}（经 \codename{inventory} 写库） & 按分区阈值重算全库非终态食材的剩余天数 $D$、状态位与超期天数 $N_{\text{over}}$。 & 按自然日差幂等计算，按分区批量更新；启动后 5 分钟内查 \codename{job_run_log}，当日无 \codename{SUCCESS} 则自动补跑。\\
-J2 每日提醒 & 每分钟 & \codename{expiry}、\codename{notify} & 筛选 \codename{reminder_time} 已到的用户，重算其状态后对红色临期食材合并推送微信订阅消息或转站内。 & 以 \codename{push_log}（\codename{user_id}、\codename{business_date}）去重；筛选条件本身天然覆盖重启漏跑用户，5 分钟内补齐。\\
-J3 月报归档 & 每月 1 日 02:00 & \codename{report} & 取上月有账单或流转的用户并集，逐用户固化双轨支出与双口径损耗快照至 \codename{monthly_report}，并对超标品类生成次月 0.8 减量建议。 & 按（\codename{user_id}、\codename{report_month}）唯一约束防重；启动补偿查当月 1 日记录，对未归档用户补跑。\\
-J4 数据清理 & 每日 04:00 & \codename{preentry} & 清理超出 \codename{receiptImageRetentionDays}（默认 30 天）的 COS 小票原图，并归档超出 \codename{preEntryArchiveDays} 的已确认预录入记录。 & 先删 COS 对象（对象不存在视为成功）再更新数据库记录，中断后整体重跑即可。\\
-数据库备份 & 每日 03:00 & 运维脚本（非应用内） & 对 MySQL 8.0 执行全量逻辑备份与校验，并将超期 \codename{audit_log} 导出至 COS 后由专用运维账号清理（U11）。 & 独立于应用进程运行，备份结果写入运维监控日志。\\
+J1 临期迁移 & 每日 00:05 & \codename{expiry} & 库存服务按分区重算在库食材的状态、剩余或超期天数。 & 按自然日差计算，检查当日任务记录。\\
+J2 每日提醒 & 每分钟 & \codename{expiry}、\codename{notify} & 到用户设定时间复核库存，合并红色项后调用 \opref{X12}。 & 按用户和业务日查 \codename{push_log} 去重。\\
+J3 月报归档 & 每月 1 日 02:00 & \codename{report} & 为上月有账单或流转的用户保存月报，生成本月采购建议。 & 每人每月一份。启动时检查当月 1 日记录，补做缺失月报。\\
+J4 数据清理 & 每日 04:00 & \codename{preentry} & 删除到期小票原图，归档超过保留期的已确认批次。 & 经 \opref{X30} 删除对象后更新记录。对象不存在视为成功，可重跑。\\
+数据库备份 & 每日 03:00 & 宿主机脚本 & 全量备份并校验 MySQL，归档到期审计记录，见表 \ref{tab:storage_inventory}。 & 独立于应用执行，结果写入运维日志。\\
 \bottomrule\end{longtable}}
 
-补充运行约束如下：（1）入库、编辑分区或过期日期时当场重算该条食材状态，所有读接口只返回数据库中的最新持久化状态，不在查询路径动态推算；（2）J1--J4 的执行状态与摘要统一写入 \codename{job_run_log}；（3）本期部署为单应用实例，任务调度与启动补偿通过进程内互斥防止重叠，不引入分布式任务锁（U1）。
+启动后 5 分钟内补做 J1 和 J2 当日漏项。调度与补跑在进程内互斥，结果写入 \codename{job_run_log}。入库或修改分区、过期日时立即重算状态。
 
-\subsubsection{核心业务关键时序设计}
-
-本节针对六条核心约束中最易产生数据不一致或越权漏洞的四条高风险链路，给出模块级关键时序图（时序 1--4）。生命线采用系统模块名与外部网关名，消息标注接口编号或跨模块服务调用；其余常规用例流程见第 3 章接口说明及分析规约 2.3.3。
-
-\paragraph{（1）时序 1：UC-01 登录与参数化锁定}
-呈现账密登录读取参数化风控阈值（$K_{\max}$、$T_{\text{lock}}$）、连续失败计数与锁定、封禁拦截、微信 3 秒超时分支降级（有密码账号引导改用账密，无密码初建号提示稍后重试，U21），以及会话签发与全链路写审计的数据流闭环（见图 \ref{fig:seq_login}）。
+\clearpage
+\subsubsection{关键业务时序}
+\textbf{UC-01 登录。}小程序与工作台共用密码校验和锁定逻辑，微信登录另经 \opref{X01} 换取身份。锁定与封禁的区别见第 \ref{sec:security} 节。
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.96\textwidth,height=0.67\textheight,keepaspectratio]{figures/seq_01_login.png}
-  \caption{时序 1：UC-01 登录鉴权、参数化风控锁定与微信超时降级}
+  \includegraphics[width=\textwidth,height=0.77\textheight,keepaspectratio]{figures/seq_01_login.png}
+  \caption{密码登录失败锁定与微信登录超时处理}
   \label{fig:seq_login}
 \end{figure}
 
-\paragraph{（2）时序 2：UC-05 预录入隔离与双轨分账}
-体现“强制预录入隔离”在结构上的闭环：外部条码、支付账单、生鲜订单、小票识别及采购清单一键转入（U6）均只生成预录入批次，不直写库存；分类在建批请求内完成，不持久化“待校验分类”（U18）；严格执行三层防幻觉（U5），确认后仅食材入库，金额为正的条目按类型记食品账或日用账。采购批次通过同步事件 X10 回写清单，任一步失败则整体回滚（见图 \ref{fig:seq_preentry}）。
+\clearpage
+\textbf{UC-05 预录入。}扫码、账单、小票与采购转入共用批次复核和确认流程。整批总额告警与单项标黄分别处理，见表 \ref{tab:popups}。
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.96\textwidth,height=0.76\textheight,keepaspectratio]{figures/seq_02_preentry.png}
-  \caption{时序 2：UC-05 预录入隔离、三层防幻觉与单事务双轨分账}
+  \includegraphics[width=\textwidth,height=0.81\textheight,keepaspectratio]{figures/seq_02_preentry.png}
+  \caption{预录入建批、人工复核与确认分账}
   \label{fig:seq_preentry}
 \end{figure}
 
-\paragraph{（3）时序 3：UC-06 全分区临期迁移与合并提醒}
-展示 J1 每日 00:05 按分区批量迁移全分区状态、服务重启后 5 分钟内查 \codename{job_run_log} 补偿（U1），以及 J2 每分钟处理到点用户、只推送红色临期食材、按一次性授权次数扣减并在 5 秒内重试 2 次失败后转站内兜底的完整流程（U2，见图 \ref{fig:seq_expiry}）。
+\clearpage
+\textbf{UC-06 临期提醒。}J1 与 J2 共用库存服务的状态计算。通知服务统一处理微信授权和发送失败后的站内提醒，见第 \ref{sec:wechat} 节。
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.96\textwidth,height=0.66\textheight,keepaspectratio]{figures/seq_03_expiry.png}
-  \caption{时序 3：UC-06 全分区临期批量迁移、重启补偿与合并提醒}
+  \includegraphics[width=\textwidth,height=0.81\textheight,keepaspectratio]{figures/seq_03_expiry.png}
+  \caption{临期状态迁移、重启补偿与合并提醒}
   \label{fig:seq_expiry}
 \end{figure}
 
-\paragraph{（4）时序 4：UC-09 AI 配菜额度、降级与留存}
-展示小票识别、AI 配菜与“换一批”共用每日额度 \codename{llmDailyLimit} 的原子预占与失败退还机制（U4），以及 8 秒硬超时或结构校验失败时自动退还额度并降级至 \codename{recipe} 本地临期加权匹配、成功方案严格执行“先落 \codename{ai_recipe_record} 再返回”的持久化闭环（见图 \ref{fig:seq_aichef}）。
+\clearpage
+\textbf{UC-09 AI 配菜（I2）。}小票识别与配菜共用模型网关和每日额度，见第 \ref{sec:llm} 节。仅成功生成的方案写入历史，失败时复用 \opref{RCP-05} 的本地匹配。
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.96\textwidth,height=0.6\textheight,keepaspectratio]{figures/seq_04_aichef.png}
-  \caption{时序 4：UC-09 AI 配菜额度预占、先留存后返回与超时降级}
+  \includegraphics[width=\textwidth,height=0.81\textheight,keepaspectratio]{figures/seq_04_aichef.png}
+  \caption{AI 配菜额度预占、方案保存与本地匹配}
   \label{fig:seq_aichef}
 \end{figure}
 
-\subsubsection{事务边界与一致性要点}
+\clearpage
+\subsubsection{事务边界}\label{sec:transactions}
 
-系统在 MySQL 8.0 默认可重复读隔离级别下划定五条核心事务与一致性边界：
+应用使用 MySQL 的可重复读隔离级别。外部请求放在数据库事务之外，内部同步事件随发布方一起提交或回滚。
 
 \begin{enumerate}[label=（\arabic*）]
-  \item \textbf{预录入双轨落库与清单回写}：批次确认在单数据库事务内完成条目校验、\codename{inventory} 入库、\codename{ledger} 双轨记账、批次状态更新及 \codename{shopping} 同步事件回写；任一步失败全部回滚，重复确认返回首次确认的时间、条数和编号，排除事后补价新增的账单。
-  \item \textbf{系统参数热配与审计一致（U9、U11）}：管理员修改 \codename{system_config} 与追加 \codename{audit_log} 在同一事务提交；参数不另设缓存，\codename{ConfigReader} 每次读取 MySQL，提交后即对全系统生效，事务回滚则不生效。
-  \item \textbf{金额补录联动账单（U23）}：入库后补录或修改食材金额时，\codename{inventory} 调用 \codename{ledger} 在同一事务内更新或补建关联食品账，保持原 \codename{purchase_date} 所属月份不变；已归档的 \codename{monthly_report} 保持不可变，前端标注“归档后的补录未计入”。
-  \item \textbf{账号封禁与会话即时吊销（U8）}：封禁事务更新账号状态并写审计日志，提交后删除 Redis 中该用户全部会话令牌；鉴权中间件只认 Redis 中仍存在的令牌，被删除的令牌在下一次请求即返回 401。
-  \item \textbf{内容审核并发控制（UC-12）}：\codename{recipe} 审核与 \codename{report_ticket} 举报处置采用 \codename{version} 乐观锁条件更新，影响行数为 0 返回 409 冲突提示；核实下架在同一事务内联动更新菜谱状态、工单状态并写站内结果通知。
+  \item \textbf{批次确认。}\opref{PRE-04} 至 06 先锁定本人批次。确认时库存、账单、批次与清单一起提交。确认后禁止编辑和删项，重复确认按 \opref{X32} 恢复账单编号并返回首次结果。
+  \item \textbf{参数与审计。}参数修改与审计记录同时提交。\opref{X02} 直接读库，提交后新值即生效。
+  \item \textbf{金额补录。}食材改价与更新或补建食品账一起提交。账单仍属原购买月，已归档月报不重算。
+  \item \textbf{会话吊销。}封禁或改密与审计记录一起提交，提交后删除该用户的全部 Redis 令牌。旧令牌失效，见表 \ref{tab:error_classification} 中的 20001。
+  \item \textbf{内容审核。}菜谱和举报工单按版本更新，冲突处理见第 \ref{sec:api-conventions} 节。核实下架时一并提交菜谱状态、工单状态与站内通知。
 \end{enumerate}
 
-\subsubsection{性能设计与压测验证方案}
+\Needspace{8\baselineskip}
+\subsubsection{性能与压测}\label{sec:load-test}
 
-常规接口、外部调用和定时任务的指标见《需求分析规约》3.1.2 节表 5，验证方法见《详细设计规约》7.3 节。每账号 500 条库存和 1000 条月度账单是压测数据规模，不限制用户实际记录数。库存与账单查询以用户编号为索引前导列，J1 按分区批量更新。外部请求在数据库事务外执行，超时处理见第 5 章。
+库存与账单查询以用户编号为索引前导列。按《需求分析规约》3.1.2 节和图 \ref{fig:deploy_arch}，用独立主机运行 JMeter。200 个账号以密码登录，每账号准备 500 条库存与 1000 条当月账单。200 并发按读写比 7:3 持续 5 分钟，核对平均耗时、P95、错误率和 TPS。另测 J1 千名活跃用户的分区更新和启动补偿。

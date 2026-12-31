@@ -8,6 +8,7 @@
 \usepackage{booktabs}
 \usepackage{tabularx}
 \usepackage{longtable}
+\usepackage{needspace}
 \usepackage{array}
 \usepackage{multirow}
 \usepackage{colortbl}
@@ -105,4 +106,7 @@
 % ================= 正文开始 =================
 
 \setlength{\headheight}{14pt}
+% 编号的定义和引用共用一个目标。
+\newcommand{\opref}[1]{\hyperref[op:#1]{#1}}
+\newcommand{\opdef}[1]{\phantomsection\label{op:#1}#1}
 \newcommand{\codename}[1]{\texttt{\detokenize{#1}}}

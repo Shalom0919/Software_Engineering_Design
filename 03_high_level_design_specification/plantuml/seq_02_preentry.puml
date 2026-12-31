@@ -1,71 +1,57 @@
 @startuml
 !include style.iuml
-scale 3100 width
-skinparam maxMessageSize 320
-autonumber
+scale 1960 width
+hide footbox
+skinparam sequenceArrowFontSize 20
+skinparam sequenceParticipantFontSize 20
+skinparam sequenceGroupHeaderFontSize 19
+skinparam sequenceGroupFontSize 19
+skinparam sequenceDividerFontSize 20
+skinparam sequenceMessageAlign center
+skinparam sequenceLifeLineBorderColor #888888
 
-actor "小程序" as Client
-participant "preentry" as Pre
-participant "integration\n(Bill/LlmGateway)" as Ext
-participant "sysadmin\n(字典)" as Dict
-participant "inventory" as Inv
-participant "ledger" as Ledger
-participant "common\n(事件总线)" as Bus
-participant "shopping" as Shop
+participant "小程序" as Client
+participant "采购\nshopping" as Shop
+participant "预录入\npreentry" as Pre
+participant "事件\ncommon" as Bus
+participant "外部网关\nintegration" as Ext
+participant "字典\nsysadmin" as Dict
+participant "库存\ninventory" as Inv
+participant "账本\nledger" as Ledger
 
-== 阶段一：外部导入或采购转入生成预录入批次（强制隔离） ==
-alt 条码 / 支付账单 / 生鲜订单（API-PRE-01）或小票识别（API-PRE-02）
-  Client -> Pre : PRE-01 或 PRE-02 建批
-  Pre -> Ext : 调用条码/账单（3s）或小票识别（8s）
-  Ext --> Pre : 原始商品明细与总额（可选）
-else 采购清单一键转入（U6）
-  Client -> Shop : API-SHOP-06 一键转入冰箱
-  Shop -> Pre : fromShopping(cmd)
+alt 扫码、账单或小票
+  Client -> Pre : PRE-01 或 PRE-02
+  Pre -> Ext : X06 或 X07
+  Ext --> Pre : 单据明细
+else 采购转入
+  Client -> Shop : SHOP-06
+  Shop -> Pre : X17 已购项
 end
-
-Pre -> Pre : 过滤无效行，记录过滤数
-Pre -> Dict : 逐项 match(rawName)
-Dict --> Pre : 类型、品类、默认分区和保质期
-Pre -> Pre : 未命中、食材缺分区或过期日\n或小票置信度低于 0.85 时置 REVIEW
-Pre -> Pre : 按实际差额判断是否超过总额的 5%
-Pre -> Pre : 保存批次与条目，不写库存
+Pre -> Pre : 过滤无效行，总额偏差超 5% 告警
+Pre -> Dict : X08 匹配词条
+Pre -> Pre : 标记待复核项，只保存批次和条目
 alt 采购转入
-  Pre --> Shop : BatchView
-  Shop --> Client : 200 返回 batchId
+  Pre --> Shop : 批次
+  Shop --> Client : 批次号
 else 外部导入
-  Pre --> Client : 200 返回批次、告警与条目
+  Pre --> Client : 批次、条目与告警
 end
+Client -> Pre : [按需] PRE-05 补填购买日或复核
 
-== 阶段二：人工复核后单事务双轨分流落库（API-PRE-04） ==
-Client -> Pre : PRE-04 确认批次（totalReviewed）
-Pre -> Pre : 锁定本人批次
-break 已确认，按来源条目恢复原结果
-  Pre -> Inv : confirmedFoodIds(userId, preIds)
-  Pre -> Ledger : confirmedExpenseIds(userId, paidPreIds)
-  Pre --> Client : 200 原确认时间、条数和编号
-end
-Pre -> Pre : 复核条目、总额和数量金额范围
-loop 遍历未删除的 PENDING 条目（单事务内）
-  alt item_type == FOOD（食材）
-    Pre -> Inv : acceptConfirmed(ConfirmedFood)
-    Inv -> Inv : 写库存，按来源条目防重
-    Inv -> Ledger : [金额 > 0] record(ExpenseCommand)
-    Pre -> Pre : 置条目为 CONFIRMED_FOOD
-  else item_type == NON_FOOD（非食材日用品）
-    Pre -> Ledger : [金额 > 0] record(ExpenseCommand)
-    Pre -> Pre : 置为 CONFIRMED_NON_FOOD
+== 确认与分账（同一事务） ==
+Client -> Pre : PRE-04 确认批次
+Pre -> Pre : 锁定并核对批次，重复确认返回原结果
+loop 首次确认的保留项
+  alt 食材
+    Pre -> Inv : acceptConfirmed 按购买日入库
+    Inv -> Ledger : [正金额]\nX05 食品账
+  else 正金额日用品
+    Pre -> Ledger : X09 日用账
   end
 end
-Pre -> Pre : 写 confirmed_at，释放采购去重键
-opt 来源为 SHOPPING_LIST（U6 / U24）
-  Pre -> Bus : publish(BatchConfirmed(batchId, userId, sourceItemIds))
-  Bus -> Shop : onBatchConfirmed(event)
-  Shop -> Shop : 确认项置 STOCKED\n释放同批已删项
+opt 首次确认采购批次
+  Pre -> Bus : X10 发布确认事件
+  Bus -> Shop : 回写清单
 end
-alt 任一步校验或落库失败
-  Pre -> Pre : 回滚库存、账单、批次和清单
-  Pre --> Client : 越界 10001，未复核 31001\n写入失败 10500
-else 提交成功
-  Pre --> Client : 200 返回确认时间、条数和编号
-end
+Pre --> Client : 首次确认结果或回滚原因
 @enduml

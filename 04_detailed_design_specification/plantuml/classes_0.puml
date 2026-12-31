@@ -1,49 +1,61 @@
 @startuml
-!include style.iuml
-left to right direction
-package auth as p_auth {
-class AuthController
-class AdminAuthController
-interface AuthService {
-+ login(cmd): SessionView
+!include classes.iuml
+
+package auth {
+  class AuthController
+  interface AuthService <<interface>> {
+    + login(cmd)
+    + register(cmd)
+  }
+  class AuthServiceImpl
+  interface AccountRowMapper <<interface>>
+  class AccountRow {
+    - userId
+    - accountStatus
+  }
+  AuthController --> AuthService
+  AuthService <|. AuthServiceImpl
+  class AdminAuthController
+  AdminAuthController --> AuthService
+  AuthServiceImpl -> AccountRowMapper
+  AccountRowMapper .up.> AccountRow
 }
-class AuthServiceImpl
-interface AccountMapper
-class AccountRow
-AccountMapper ..> AccountRow
-AuthController --> AuthService
-AdminAuthController --> AuthService
-AuthServiceImpl ..|> AuthService
-AuthServiceImpl --> AccountMapper
+
+package profile {
+  class ProfileController
+  interface ProfileService <<interface>> {
+    + getOwned(userId)
+    + update(actor, cmd)
+  }
+  class ProfileServiceImpl
+  interface UserProfileMapper <<interface>>
+  class UserProfile {
+    - userId
+    - nickname
+  }
+  ProfileController --> ProfileService
+  ProfileService <|. ProfileServiceImpl
+  ProfileServiceImpl -> UserProfileMapper
+  UserProfileMapper .up.> UserProfile
 }
-package profile as p_profile {
-class ProfileController
-interface ProfileService {
-+ update(actor, cmd): ProfileView
+
+package sysadmin {
+  class SystemAdminController
+  interface SystemAdminService <<interface>> {
+    + updateConfig(actor, cmd)
+    + resetConfig(actor)
+  }
+  class SystemAdminServiceImpl
+  interface SystemConfigMapper <<interface>>
+  class SystemConfig {
+    - configKey
+    - configValue
+  }
+  SystemAdminController --> SystemAdminService
+  SystemAdminService <|. SystemAdminServiceImpl
+  SystemAdminServiceImpl -> SystemConfigMapper
+  SystemConfigMapper .up.> SystemConfig
 }
-class ProfileServiceImpl
-interface UserProfileMapper
-class UserProfile
-UserProfileMapper ..> UserProfile
-ProfileController --> ProfileService
-ProfileServiceImpl ..|> ProfileService
-ProfileServiceImpl --> UserProfileMapper
-}
-package sysadmin as p_sysadmin {
-class SystemAdminController
-interface SystemAdminService {
-+ updateConfig(actor, cmd): ConfigSnapshot
-}
-class SystemAdminServiceImpl
-interface SystemConfigMapper
-class SystemConfig
-SystemConfigMapper ..> SystemConfig
-SystemAdminController --> SystemAdminService
-SystemAdminServiceImpl ..|> SystemAdminService
-SystemAdminServiceImpl --> SystemConfigMapper
-}
-SystemAdminServiceImpl --> AuthService
-AuthServiceImpl --> ProfileService
-p_auth -[hidden]down-> p_profile
-p_profile -[hidden]down-> p_sysadmin
+AuthService -[hidden]down-> ProfileController
+ProfileService -[hidden]down-> SystemAdminController
 @enduml

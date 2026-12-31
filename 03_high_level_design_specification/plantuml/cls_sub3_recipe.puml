@@ -1,30 +1,36 @@
 @startuml
 !include style.iuml
 scale 2400 width
-left to right direction
+hide circle
 skinparam packageStyle rectangle
-skinparam nodesep 26
-skinparam ranksep 38
-skinparam linetype ortho
+skinparam classBackgroundColor White
+skinparam classAttributeFontSize 17
+skinparam classFontSize 17
+skinparam classFontStyle bold
+skinparam nodesep 52
+skinparam ranksep 78
+skinparam linetype polyline
+skinparam classBorderThickness 1.5
+skinparam packageBorderColor #BBBBBB
 
-package "recipe 模块" as p_rcp {
-  class RecipeController <<boundary / Controller>> {
-    处理公开菜谱、保鲜常识与匹配扣减
+package "菜谱  recipe" {
+  class RecipeController {
+    菜谱查询与扣减
   }
-  class AdminRecipeController <<boundary / Controller>> {
-    维护官方菜谱与保鲜常识
+  class AdminRecipeController {
+    官方内容维护
   }
-  interface RecipeService <<public api>> {
-    临期加权匹配、拆解原料与常识维护
+  interface RecipeService {
+    匹配菜谱与换算配料
   }
   class Recipe {
-    官方与用户公开菜谱及审核状态实体
+    菜谱内容与审核状态
   }
   class RecipeIngredient {
-    菜谱主料调料明细与适量标记实体
+    配料及用量
   }
   class FreshnessTip {
-    食材冷藏冷冻保鲜常识实体
+    保鲜常识
   }
   RecipeController --> RecipeService
   AdminRecipeController --> RecipeService
@@ -33,73 +39,41 @@ package "recipe 模块" as p_rcp {
   Recipe "1" *-- "1..*" RecipeIngredient
 }
 
-package "shopping 模块" as p_shop {
-  class ShoppingController <<boundary / Controller>> {
-    处理选菜清单、离线同步与一键入库
+package "采购清单  shopping" {
+  class ShoppingController {
+    清单编辑与转入
   }
-  interface ShoppingService <<public api>> {
-    清单合并、双防浪费提示与批次转入
+  interface ShoppingService {
+    合并需求与转入预录入
   }
   class ShoppingItem {
-    待采购条目、来源与勾选状态实体
+    采购数量与勾选状态
   }
   class ShoppingItemRecipe {
-    采购清单项与来源菜谱贡献量关联表
+    单道菜的需求量
   }
   ShoppingController --> ShoppingService
   ShoppingService ..> ShoppingItem
   ShoppingItem "1" *-- "0..*" ShoppingItemRecipe
 }
 
-package "aichef 模块" as p_ai {
-  class AiChefController <<boundary / Controller>> {
-    处理 AI 配菜生成、历史查询与反馈
+package "智能配菜  aichef" {
+  class AiChefController {
+    配菜与反馈入口
   }
-  interface AiChefService <<public api>> {
-    日额度预占、脱敏调用、降级与留存
+  interface AiChefService {
+    生成方案或本地匹配
   }
   class AIRecipeRecord {
-    AI 配菜输入快照、方案与反馈留存实体
+    方案快照与反馈
   }
   AiChefController --> AiChefService
   AiChefService ..> AIRecipeRecord
 }
 
-package "跨模块协作与外部网关" as p_ext {
-  interface InventoryService <<inventory>> {
-    查询库存与执行菜谱扣减
-  }
-  interface ProfileService <<profile>> {
-    查询居家人数与忌口标签
-  }
-  interface PreEntryService <<preentry>> {
-    接收采购清单转入预录入批次
-  }
-  interface ReportService <<report>> {
-    读取当月品类减量建议系数
-  }
-  interface SystemAdminService <<sysadmin>> {
-    读取字典默认分区与保质期基准
-  }
-  interface LlmGateway <<integration>> {
-    多模态大模型创意配菜网关
-  }
-}
 
-RecipeService --> InventoryService
-RecipeService --> ProfileService
+RecipeService <.right. ShoppingService
+ShoppingService .[norank].> AiChefService
+AiChefService .left.> RecipeService
 Recipe "1" -- "0..*" ShoppingItemRecipe
-ShoppingService --> RecipeService
-ShoppingService --> AiChefService
-ShoppingService --> InventoryService
-ShoppingService --> PreEntryService
-ShoppingService --> ReportService
-ShoppingService --> ProfileService
-ShoppingService --> SystemAdminService
-AiChefService --> InventoryService
-AiChefService --> ProfileService
-AiChefService --> RecipeService
-AiChefService ..> LlmGateway
-p_rcp -[hidden]down-> p_shop
-p_shop -[hidden]down-> p_ai
 @enduml

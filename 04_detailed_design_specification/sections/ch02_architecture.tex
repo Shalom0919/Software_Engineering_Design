@@ -1,39 +1,50 @@
-\section{软件结构与实现约定}
+\section{软件体系结构}
 \subsection{分层与包结构}
-项目根包为 \codename{cn.freshchef}，下设 auth、profile、sysadmin、inventory、preentry、expiry、recipe、shopping、aichef、ledger、report、community、notify、integration、common。各业务模块内分 api、application、domain、infrastructure 四层。
+四个子系统通过服务接口协作（图 \ref{fig:layers}），与定时任务 J1 至 J4 在同一 Spring Boot 进程内运行。根包 \codename{cn.freshchef} 下，每个业务模块通过 api 包公开服务和数据传输对象。application 包实现控制器与服务，domain 包定义实体，infrastructure 包负责持久化和外部接入。
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\linewidth]{../03_high_level_design_specification/figures/sw_arch_subsystems.png}
+  \caption{四个业务子系统及其调用关系}\label{fig:layers}
+\end{figure}
 
-Controller 执行身份提取、参数校验与统一响应转换；ServiceImpl 编排业务并定义事务；领域对象与规则类执行状态和计算规则；Mapper 只访问本模块拥有的表。模块间依赖 api 下的服务接口和不可变 DTO，禁止引用对方 Mapper。integration 实现微信、账单、大模型与文件存储端口，Mock 与真实实现按配置装配。
-\designfig{figures/layers.png}{模块内部依赖与外部适配器}{fig:layers}
-\subsection{事务与异常约定}
-同一数据源使用 Spring 声明式事务，业务写入与审计失败均回滚。外部 HTTP 请求在数据库事务外执行；事务内仅执行校验、数据库变更和本地同步事件。只读跨模块查询经过公开服务接口。
+\subsection{事务与异常处理}
+服务实现类按概要设计 2.3.3 节划定事务。业务变更、审计和同步事件的处理结果一起提交，监听失败则一起回滚。外部请求在事务外执行。登录失败计数的提交规则见第 \ref{mod:auth} 节。全局异常处理器按概要设计 7.1 节返回业务码。
 
-Mapper 默认继承 BaseMapper；audit\_log 使用独立只读查询/追加接口，避免暴露更新与删除方法。普通用户私有查询均包含 userId；未命中与不属于当前用户统一返回 404。业务异常统一携带业务码和可公开提示，堆栈仅写服务日志。
-\subsection{领域对象与持久化映射}
-User 为抽象领域基类，RegisteredUser、ContentAdmin、SystemAdmin 继承其身份与风控状态。MyBatis 使用 AccountRow 映射单表 user\_account，由 AccountAssembler 按 role 构造领域子类；RegisteredUser 的偏好由 profile 服务独立查询。管理员 adminId 复用 userId，不增加另一套主键。
+同一请求的日志用 traceId 关联，记录 timestamp、level、module、action、durationMs、resultCode 和 exceptionClass。脱敏与归档规则见概要设计 7.3、6.4 节。
 
-SystemConfig 的分析模型参数集合在数据库中按键值行保存，业务通过 ConfigReader 读取类型化 ConfigSnapshot。WechatAuthService、LLMService 的外部访问职责对应 WechatGateway、LlmGateway。涉及外部调用的领域分析方法由应用服务实现，实体本身不发起 HTTP。
-\subsection{允许的模块调用}
-{\small\setlength{\tabcolsep}{4pt}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3cm}>{\raggedright\arraybackslash}p{12.5cm}@{}}
-\toprule
-调用模块 & 允许的被调用模块\\\midrule
-\endfirsthead
-\toprule
-调用模块 & 允许的被调用模块\\\midrule
-\endhead
-auth & profile、integration\\
-profile & 无\\
-sysadmin & auth\\
-inventory & profile、sysadmin、ledger\\
-preentry & inventory、ledger、sysadmin、integration\\
-expiry & inventory、profile、notify\\
-recipe & inventory、profile\\
-shopping & recipe、aichef、inventory、preentry、report、profile、sysadmin\\
-aichef & inventory、profile、recipe、integration\\
-ledger & 无\\
-report & ledger、inventory\\
-community & recipe、aichef、notify\\
-notify & integration\\
-integration & 无\\
+\subsection{实体与持久化映射}\label{sec:types}
+分析类如何拆表见概要设计 6.1 节。第 4 章给出各实体的专有属性与 Mapper，以下约定适用于全部实体。
+\begin{itemize}
+\item Mapper 继承 BaseMapper，只访问所属模块的表。更新时按主键、归属和状态限定范围。列名由下划线形式转为驼峰形式，集合与快照用 JSON 类型处理器读写。
+\item 主键用 Long，deleted 用 Boolean。日期、提醒时刻和时间点分别用 LocalDate、LocalTime 和 LocalDateTime。createdAt、updatedAt 取时间点。业务日按东八区 Clock 计算，YearMonth 以 YYYY-MM 写入 CHAR(7)。
+\item 金额、数量和比率用 BigDecimal。中间计算保留精度，按概要设计 6.3 节的列精度用 HALF\_UP 舍入。末次扣减的尾差见第 \ref{mod:inventory} 节。
+\end{itemize}
+
+\Needspace{14\baselineskip}
+\subsection{模块调用方向（U24）}\label{sec:u24}
+按调用方查找服务。X 编号见概要设计 3.2 节，子系统内调用见 3.3 节。跨模块只传命令、查询条件和结果对象，持久化实体留在本模块。
+
+{\small\setlength{\tabcolsep}{4pt}\setlength{\LTpre}{4pt}\setlength{\LTpost}{4pt}
+\begin{longtable}{@{}p{2.45cm}p{3.05cm}>{\raggedright\arraybackslash}p{10.8cm}@{}}
+\toprule\rowcolor{HeaderBg} 调用方 & 本子系统 & 其他子系统与公共服务\\\midrule\endfirsthead
+\toprule\rowcolor{HeaderBg} 调用方 & 本子系统 & 其他子系统与公共服务（续）\\\midrule\endhead
+auth & profile & integration（X01）\\
+profile & — & —\\
+sysadmin & auth & —\\
+\midrule
+inventory & — & profile（X03）、sysadmin（X04）、ledger（X05）\\
+preentry & inventory & ledger（X09、X32）、sysadmin（X08）、integration（X06、X07）\\
+expiry & inventory & profile（X11）、notify（X12）\\
+\midrule
+recipe & — & inventory（X13、X14）、profile（X15）\\
+shopping & recipe、aichef & inventory（X16）、preentry（X17）、report（X18）、profile（X19）、sysadmin（X20）\\
+aichef & recipe & inventory（X21）、profile（X22）、integration（X23）\\
+\midrule
+ledger & — & —\\
+report & ledger & inventory（X25、X31）\\
+community & — & recipe（X26）、aichef（X27）、notify（X28）\\
+\midrule
+notify & — & integration（X29）\\
+integration & — & —\\
 \bottomrule\end{longtable}}
-上表省略所有模块到 common 的调用。ConfigReader、FileStore 和 ActorResolver 定义在 common，分别由 sysadmin、integration 和 auth 实现。事件类型定义在 common，生产者仅发布事件；订阅者通过自身服务更新数据，不引入反向的模块直接依赖。
+各模块共用 common。其 ConfigReader（X02）、FileStore（X30）和 ActorResolver 分别由 sysadmin、integration 和 auth 实现。X02a、X10、X24 为同步事件，发布方无需引用订阅方。

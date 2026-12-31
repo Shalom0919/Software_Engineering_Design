@@ -1,0 +1,181 @@
+\clearpage
+\subsection{菜谱规划与采购清单子系统}
+
+\designfig{figures/classes_6.png}{菜谱规划与采购清单子系统类图}{fig:classes6}
+
+\Needspace{10\baselineskip}\subsubsection{recipe：RecipeService}\label{mod:recipe}
+
+\begin{entityfields}{Recipe}{recipe}{RecipeMapper}
+recipeId & Long & 菜谱主键\\
+authorId & Long & 作者用户编号（官方菜谱为内容管理员 ID）\\
+title & String & 菜谱标题\\
+steps & List<String> & 按顺序排列的烹饪步骤\\
+imageKeys & List<String> & 配图对象键，最多 3 张\\
+tags & List<String> & 菜谱分类标签，与食材品类分开\\
+cookTimeMinutes & Integer & 预计烹饪时长（分钟）\\
+servings & Integer & 基准份数，默认 2 人份\\
+source & RecipeSource & 官方菜谱或用户投稿\\
+auditStatus & AuditStatus & 草稿、待审核、已发布、已驳回或已下架\\
+isFeatured & Boolean & 是否设为首页精选\\
+rejectReason & String & 审核驳回或违规下架原因（须 $\ge 5$ 字）\\
+version & Integer & 乐观锁版本号\\
+\end{entityfields}
+\begin{entityfields}{RecipeIngredient}{recipe\_ingredient}{RecipeIngredientMapper}
+id & Long & 主键\\
+recipeId & Long & 所属菜谱编号\\
+dictId & Long & 关联标准字典编号（未命中为空）\\
+name & String & 食材或调料名称\\
+quantity & BigDecimal & 基准份数用量（为空表示“适量”，不缩放、不与定量相加）\\
+unit & Unit & 计量单位（“适量”时可空）\\
+mainIngredient & Boolean & 是否为主料，用于筛选缺少主料的菜谱\\
+\end{entityfields}
+\begin{entityfields}{FreshnessTip}{freshness\_tip}{FreshnessTipMapper}
+id & Long & 主键\\
+dictId & Long & 关联词条编号，可空\\
+title & String & 保鲜常识标题\\
+content & String & 保鲜常识与存放技巧正文\\
+published & Boolean & 发布后游客可读\\
+\end{entityfields}
+\paragraph{RecipeServiceImpl 的方法}
+\method{Page<RecipeView> browse(RecipeQuery query)}{RCP-01、RCP-02、RCP-08 公开端只查已发布菜谱，详情按人数缩放，游客不查库存。管理端返回原始用量、步骤和配图键。I2 供 community 按作者或审核状态查询投稿。}
+
+\method{List<MatchView> match(Long userId, MatchQuery query)}{RCP-05 按下文规则过滤、评分，返回排序后的匹配列表。}
+
+\method{IngredientPlan ingredients(Long userId, RecipePlanCommand cmd)}{按下文的用量规则向 shopping 返回配料清单。}
+
+\method{DeductionPlan previewDeduction(Actor actor, RecipePlanCommand cmd)}{RCP-06 按过期日期先到先用生成库存扣减预览，携带批次编号与可用量快照。}
+
+\method{List<FlowView> consumeRecipe(Actor actor, RecipeConsumeCommand cmd)}{RCP-07 经 X14 将确认行交给第 \ref{mod:inventory} 节的 consumePlan，返回本次流水。}
+
+\method{Long submit(Actor actor, RecipeDraftCommand cmd)}{创建/编辑本人草稿，提交后置 PENDING；community 可通过公开接口编排投稿。}
+
+\method{RecipeView audit(Actor admin, AuditRecipeCommand cmd)}{校验 CONTENT\_ADMIN、version 和原状态。驳回原因至少 5 字。更新成功发布 X24，通知作者。}
+
+\method{void saveTip(Actor admin, TipCommand cmd)}{RCP-13、RCP-14 新增常识后把生成的 tipId 写回 cmd，修改时按指定编号更新。}
+
+\method{RecipeView saveOfficial(Actor admin, OfficialRecipeCommand cmd)}{RCP-09、RCP-10 新增或按 version 修改官方菜谱。按原料名保存用量、单位及主料标记，允许字典编号为空。}
+
+\method{RecipeView changeStatus(Actor admin, RecipeStatusCommand cmd)}{RCP-11 按 version 上下架或设精选。下架用户投稿时须附至少 5 字的原因，沿用 audit 的 X24 通知。}
+
+\method{Page<TipView> tips(TipQuery query)}{RCP-03、RCP-04、RCP-12 匿名只返回已发布常识；管理端可见全部。}
+
+\method{void deleteTip(Actor admin, Long tipId)}{RCP-15 逻辑删除保鲜常识。}
+
+\paragraph{配料匹配与用量换算}
+配料与库存均有字典编号时比较编号，否则比较规范化名称。排除超期、终态和无余量批次。定量配料乘以所选人数与基准份数之比，保留两位小数，计件小数由用户确认。适量项不缩放，采购时见第 \ref{mod:shopping} 节。
+
+\paragraph{匹配与扣减}
+\begin{enumerate}[label=（\arabic*）]
+\item \textbf{准备候选。}用集合去重手选食材，按菜谱编号组织配料列表。只取已发布、满足时长限制且不含忌口的菜谱。未标主料时用全部配料评分。
+\item \textbf{评分。}手选食材只限定候选。按全部有效库存匹配主料，每种主料只计一次，命中黄、红批次权重为 1.5，其他命中为 1。加权和、命中数分别除以主料数得到得分和命中率，均保留两位小数。
+\item \textbf{筛选和排序。}手选时优先保留包含全部所选食材的菜谱，若没有，保留至少命中一样的菜谱并按手选命中数降序。未手选时先取主料齐全的菜谱，无结果才取有命中且缺一至两样主料的菜谱。各组再按得分降序、缺料数和菜谱编号升序排列。
+\item \textbf{先到期先扣减（FEFO）。}把有效库存按过期日、批次号升序排列。用余量映射和两个列表分别记录批次可用量、预览行和跳过项。逐项取缩放后的需求量，适量或无库存项记入跳过列表。若所有匹配批次的单位均不可换算，标记 unitMismatch 交给用户确认。
+\item \textbf{分配并退出。}对有可换算批次的配料逐批分配。预览只更新内存，确认后按第 \ref{mod:inventory} 节重新校验。
+\begin{quote}\small
+$need \gets$ 缩放后的配料用量\\
+\textbf{依次遍历} 同一食材、单位可换算且有余量的批次 $b$\\
+\hspace*{1.5em}若 $need \le 0$，结束该配料的分配\\
+\hspace*{1.5em}$q \gets \min(remaining[b.id],\, \text{换算到批次单位}(need))$\\
+\hspace*{1.5em}追加预览行，记录批次、可用量和建议扣减量 $q$\\
+\hspace*{1.5em}$remaining[b.id] \gets remaining[b.id] - q$\\
+\hspace*{1.5em}$need \gets need - \text{换算到配料单位}(q)$
+\end{quote}
+\end{enumerate}
+
+\paragraph{RecipeController 与 AdminRecipeController}
+小程序受理 RCP-01～07，管理端受理 RCP-08～15。两端共用 browse 和 tips，详情按编号取单条。小程序对 match 结果先取总数和首项的 matchMode（空列表取 PARTIAL），再分页。确认扣减后从流水提取 logIds 和各批次余量、状态。投稿与审核入口见第 \ref{mod:community} 节。
+
+\Needspace{10\baselineskip}\subsubsection{shopping：ShoppingService}\label{mod:shopping}
+
+\begin{entityfields}{ShoppingItem}{shopping\_item}{ShoppingItemMapper}
+itemId & Long & 清单项主键\\
+userId & Long & 所属用户编号\\
+dictId & Long & 关联标准字典编号（可空）\\
+ingredientName & String & 待购食材或调料名称\\
+quantity & BigDecimal & 待购数量（“适量”调料条目可空）\\
+unit & Unit & 计量单位（不可换算单位不自动合并）\\
+buyStatus & ShoppingStatus & 待买、已买、已入库或已移除\\
+source & ShoppingSource & 手动添加、菜谱、匹配缺料或 AI 方案\\
+aiRecordId & Long & 来源 AI 配菜记录编号，可空\\
+preEntryBatchId & Long & 转入的预录入批次编号，可空\\
+\end{entityfields}
+\begin{entityfields}{ShoppingItemRecipe}{shopping\_item\_recipe}{ShoppingItemRecipeMapper}
+id & Long & 主键\\
+userId & Long & 所属用户编号\\
+shoppingItemId & Long & 关联采购清单项编号\\
+recipeId & Long & 来源菜谱编号\\
+contributionQuantity & BigDecimal & 贡献量按清单项单位记录，适量为空\\
+\end{entityfields}
+\paragraph{ShoppingServiceImpl 的方法}
+\method{FromRecipesResult addFromRecipes(Actor actor, FromRecipesCommand cmd)}{SHOP-03 按菜谱顺序计算采购量，返回变更行 items 和名称列表 skipped。}
+
+\method{List<ShoppingView> addFromAi(Actor actor, AiSelectionCommand cmd)}{SHOP-04 读取 aichef 已保存方案，导入缺料，来源 AI\_PLAN 并记录 aiRecordId。}
+
+\method{ShoppingView saveManual(Actor actor, ShoppingCommand cmd)}{SHOP-02 支持食品与日用品；校验基本单位与数量。}
+
+\method{ShoppingListResult list(Actor actor, boolean includeStocked)}{SHOP-01 从 profile、inventory、report、sysadmin 取人数、耗速、建议和默认保质期。按第 \ref{mod:inventory} 节的采购规则计算 estimatedDays，仅在返回视图中提供。}
+
+\method{SyncResult syncChecked(Actor actor, CheckedSyncCommand cmd)}{SHOP-08 按下文的离线同步规则逐项返回 accepted 和当前状态。}
+
+\method{ShoppingView updateItem(Actor actor, ShoppingUpdateCommand cmd)}{SHOP-05、SHOP-07 修改 TO\_BUY/BOUGHT 条目的数量或置 REMOVED。}
+
+\method{BatchView transfer(Actor actor, ShoppingTransferCommand cmd)}{SHOP-06 锁定已购且未关联批次的清单项，经 X17 建批并关联，状态待 X10 回写。}
+
+\method{void onBatchConfirmed(BatchConfirmed event)}{监听 X10，按用户与批次匹配。将保留项置为 STOCKED，解除同批其余项的关联。保留项为空时全部解除关联，重复事件无副作用。}
+
+\method{List<ShoppingView> removeRecipe(Actor actor, Long recipeId)}{SHOP-09 按菜谱贡献量回减，返回受影响行及 zero 标志。归零时由客户端询问是否移除。}
+
+\paragraph{多道菜共用库存时的采购量}
+选择“只买缺料”（\mbox{deductStock=true}）时先抵扣库存，否则计入全部用量。配料缺字典编号时先查字典，再按第 \ref{mod:recipe} 节的规则比较编号或规范化名称。所有菜谱共用一份库存副本，实际库存保持不变。
+\begin{quote}\small
+若只买缺料，复制有效批次的字典编号、名称、单位和余量到 stockPool\\
+按请求顺序调用 RecipeService.ingredients，逐道遍历缩放后的配料\\
+\hspace*{1em}适量项有货且只买缺料时跳过\\
+\hspace*{1em}其余适量项复用或新增同名适量行，记录菜谱来源，继续下一项\\
+\hspace*{1em}定量项以缩放后用量为初值。只买缺料时调用 deductFromStockPool\\
+\hspace*{2em}依次抵扣同种且单位可换算的批次，同时减少需求量与副本余量\\
+\hspace*{1em}剩余需求为零则跳过。否则换算后合并到清单，单位不相容时另列一行\\
+\hspace*{1em}调用 upsertContribution 记录该菜谱对该行的实际增加量\\
+按清单项编号汇集变更行，用集合去重已满足或未能合并的名称，返回两者
+\end{quote}
+以第 \ref{sec:collaboration} 节的番茄为例。若在购买前取消第二道菜，removeRecipe 按贡献量从 600 克中减去 500 克，清单还剩 100 克。
+\paragraph{离线采购勾选同步}
+syncChecked 仅允许 TO\_BUY 与 BOUGHT 互转。对 STOCKED、REMOVED 返回 accepted=false 和当前状态。按目标值写入，重复同步结果相同。
+
+\paragraph{ShoppingController}
+修改数量和移除条目共用 updateItem。转入预录入只返回 batchId。离线时客户端按账号缓存清单项和待同步的勾选值，禁止确认入库。联网后逐项同步，收到应答后按返回状态更新缓存并清除对应操作，退出账号时清空缓存。
+
+\Needspace{10\baselineskip}\subsubsection{aichef：AiChefService}\label{mod:aichef}
+
+\begin{entityfields}{AIRecipeRecord}{ai\_recipe\_record}{AIRecipeRecordMapper}
+recordId & Long & AI 配菜记录主键\\
+userId & Long & 所属用户编号\\
+urgentSnapshot & List<FoodSnapshot> & 生成时选中的临期食材快照\\
+recipesContent & List<AiDish> & 生成的 1 至 3 道菜及缺料清单\\
+householdSize & Integer & 生成时的居家用餐人数（1～10）\\
+feedback & AiFeedback & 未反馈、好用或不合适\\
+requestId & String & 用户内唯一，重试时复用同一编号\\
+\end{entityfields}
+\paragraph{AiChefServiceImpl 的方法}
+{\setlength{\parskip}{1pt}
+\method{AiPlanView generate(Actor actor, AiGenerateCommand cmd)}{AI-01 按第 \ref{mod:integration} 节调用模型。校验通过后保存方案再返回。失败时复用 RCP-05，返回 source=LOCAL，不写历史。}
+
+\method{Page<AiPlanView> history(Actor actor, PageQuery query)}{AI-02 分页读取本人未删除的方案摘要。}
+
+\method{AiPlanView getRecord(Actor actor, Long recordId)}{AI-03 （I2 待接入）按用户和 recordId 读取未删除的方案。COMM-01 按 dishKey 另存收藏快照。}
+
+\method{List<IngredientView> ingredients(Long userId, Long recordId, String dishKey)}{按用户、方案和菜品编号取缺料，供清单的 addFromAi 调用。}
+
+\method{void feedback(Actor actor, AiFeedbackCommand cmd)}{AI-04 校验反馈枚举并更新本人记录。}
+
+\method{void deleteHistory(Actor actor, Long recordId)}{AI-05 逻辑删除；不级联删除 community 已保存的 AI 菜品快照。}
+
+\method{QuotaView quota(Actor actor)}{AI-08 经 integration 读取当日上限、已用与剩余次数。}
+
+\method{DeductionPlan preview(Actor actor, AiSelectionCommand cmd)}{AI-06 按 recordId 和 dishKey 读取本人方案，按第 \ref{mod:recipe} 节生成扣减预览。}
+
+\method{List<FlowView> consume(Actor actor, AiSelectionCommand cmd, DeductionPlan plan)}{AI-07 （I2 待接入）核验方案与菜品后，经 X21 沿用 RCP-07 的预览键、扣减及结果组装规则。}
+}
+
+\paragraph{AiChefController}
+生成和换一批共用 generate。历史详情由 recordId 定位，预览和扣减还须指定 dishKey。反馈成功后返回已保存的 feedback。

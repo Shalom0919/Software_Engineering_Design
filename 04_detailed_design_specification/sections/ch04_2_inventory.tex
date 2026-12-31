@@ -1,0 +1,187 @@
+\clearpage
+\subsection{冰箱库存与临期预警子系统}
+
+\designfig{figures/classes_3.png}{冰箱库存与临期预警子系统类图}{fig:classes3}
+
+\Needspace{10\baselineskip}\subsubsection{inventory：InventoryService}\label{mod:inventory}
+
+\begin{entityfields}{FoodItem}{food\_item}{FoodItemMapper}
+foodId & Long & 食材批次主键\\
+userId & Long & 所属用户编号\\
+dictId & Long & 关联标准字典编号（未命中为空）\\
+familySpaceId & Long & 本期为空，不进入 DTO\\
+name & String & 食材名称（1～20 字）\\
+category & Category & 食材品类\\
+storageZone & StorageZone & 冷藏、冷冻或常温\\
+quantity & BigDecimal & 按基本单位记录的余量\\
+initialQuantity & BigDecimal & 入库时数量，用于折算份数\\
+price & BigDecimal & 整批购入金额，可补录或修改\\
+unit & Unit & 计量单位\\
+expireDate & LocalDate & 过期日期（东八区自然日）\\
+purchaseDate & LocalDate & 购买日期（决定关联食品账单归属月份）\\
+status & FoodStatus & 库存状态，进入终态后停止迁移\\
+overdueDays & Integer & 按日期差计算，未超期为 0\\
+preEntryItemId & Long & 来源条目编号，唯一，手动入库时为空\\
+\end{entityfields}
+\begin{entityfields}{ConsumptionLog}{consumption\_log}{ConsumptionLogMapper}
+logId & Long & 流水主键\\
+userId & Long & 所属用户编号\\
+foodId & Long & 关联食材批次编号\\
+dictId & Long & 流转时的词条编号快照，用于估算耗速\\
+category & Category & 流转时的品类快照，用于月报汇总\\
+actionType & FlowType & 消耗或丢弃\\
+quantity & BigDecimal & 本次消耗或丢弃数量（基本单位）\\
+portionRatio & BigDecimal & 本次折算标准份数占比（0～1）\\
+wasteAmount & BigDecimal & 过期丢弃时冻结的浪费金额，消耗时为 0\\
+usedDays & Integer & 本次消耗区间天数（CONSUME 必填且 $\ge 1$）\\
+householdSize & Integer & 发生流转时的居家用餐人数（1～10）\\
+operationId & String & 操作编号，与用户、动作类型和批次编号一起防止重复扣减\\
+occurredAt & LocalDateTime & 流转发生时间（月报统计归属依据）\\
+warnedSnapshot & Boolean & 流转时是否已预警，用于计算临期挽救率\\
+expireDateSnapshot & LocalDate & 动作时批次过期日期快照\\
+\end{entityfields}
+\paragraph{InventoryServiceImpl 的方法}
+\method{FoodView addManual(Actor actor, FoodCommand cmd)}{INV-04 按名称查食品字典，未匹配时保留原名。与 acceptConfirmed 共用入库步骤。}
+
+\method{Page<FoodView> list(Actor actor, FoodQuery query)}{INV-01 按分区、品类、状态筛选，默认按紧急度与过期日排序。}
+
+\method{InventoryOverview overview(Actor actor)}{INV-02 按分区与状态计数，并统计超过 14 天未核对的调料。}
+
+\method{FoodEstimate estimate(Actor actor, EstimateQuery query)}{INV-03 查字典、历史耗速与人数。计算建议过期日、预计天数及剩余天数预警。}
+
+\method{FoodView acceptConfirmed(ConfirmedFood cmd)}{按来源条目查重，已有记录则沿用原库存编号。新条目在确认事务中按下文步骤入库，向 preentry 返回食材与账单编号。}
+
+\method{FlowView consume(Actor actor, ConsumeCommand cmd)}{INV-06 按下文扣减流程写入 CONSUME 流水，余量归零转 CONSUMED。}
+
+\method{FlowView discard(Actor actor, DiscardCommand cmd)}{INV-07 核销数量并记录 WASTE、金额和份数；余量归零转 DISCARDED。}
+
+\method{FlowView updateLevel(Actor actor, LevelCommand cmd)}{INV-08 按调料档位换算余量，下调时将差额记为 CONSUME 流水。}
+
+\method{FoodView revoke(Actor actor, Long logId)}{INV-09 仅当最近一笔流水发生在当天时允许撤销。删除流水并恢复余量和状态。}
+
+\method{List<FlowView> consumePlan(Actor actor, DeductionPlan plan)}{接收菜谱或 AI 方案的扣减行，单事务逐批扣减。}
+
+\method{FoodView update(Actor actor, FoodUpdateCommand cmd)}{INV-05 修改分区/日期时重算状态；补录金额时同事务更新 ledger，原购买月份保持不变。}
+
+\method{BatchProgress transitBatch(LocalDate today)}{J1 调用。按冷藏、冷冻、常温各执行一次 FoodItemMapper.transitZone，用 CASE 批量更新非终态食材，返回各分区更新数与总数。}
+
+\method{List<FoodSnapshot> listAvailable(Long userId)}{公开库存快照；菜谱计算排除超期和终态，临期列表另保留超期展示。}
+
+\method{List<String> listUrgentNames(Long userId, LocalDate today)}{J2 按提醒日和当前分区阈值重算非终态批次，只返回红色食材名，不改写库存。}
+\method{List<Long> confirmedFoodIds(Long userId, List<Long> preIds)}{重复确认时按来源条目顺序返回本人已入库的食材编号。}
+\method{List<Long> activeUsers(YearMonth month, Long cursor, int size)}{按流转时间筛选有流水的用户，按用户编号升序去重，返回游标之后的一页。}
+\method{FlowAggregate aggregateFlows(Long userId, YearMonth month)}{按月和品类汇总流转。另按字典编号汇总全部历史消耗，结果中的 dictRates 供采购清单使用。}
+
+\paragraph{入库与临期状态}
+addManual 和 acceptConfirmed 共用 \mbox{insertFoodAndLedger}。先把数量换成基本单位，同时写入初始量和余量。调用 \mbox{computeStatus} 计算状态后保存库存。金额为正时，调用第 \ref{mod:ledger} 节的 record 按购买日记食品账。零价入库后补价，update 调用 reviseFoodAmount 补建账单。
+
+入库、修改日期或分区、每日迁移和提醒筛选使用相同的分区阈值。令 $D=\text{过期日}-\text{当天日期}$。若 $D<0$，状态为 OVERDUE，超期天数取 $-D$。否则依次判断 $D\leq\mathrm{urgent}$、$D\leq\mathrm{near}$，分别取 URGENT、NEAR，均不满足取 NORMAL。常温沿用冷藏阈值，终态跳过。
+
+\paragraph{库存扣减、份数与金额}
+consume、discard、consumePlan 与下调调料余量的 updateLevel 共用 \mbox{executeDeduction}。先核对归属，以 userId、动作类型、foodId 和 operationId 查重。重复请求返回原结果，否则将用量换为批次单位。质量、体积和不同计件单位之间不能互换。
+\begin{enumerate}[label=（\arabic*）]
+\item 调用 FoodItemMapper.deductStock，要求非终态且余量足够。影响行数为零时，手动核销返回 30002，按菜谱扣减整组回滚并返回 40002。
+\item 重读余量，按时间和流水编号倒序查本批历史。\mbox{computePortionRatio} 算份数，丢弃时用 \mbox{computeWasteAmount} 算浪费额，消耗时用 \mbox{computeUsedDays} 算间隔。
+\item 将份数、金额、间隔、当时人数和预警快照写入流水，返回流水编号、余量与状态。
+\end{enumerate}
+
+一次入库计一份。单次扣减份数为扣减量除以 initialQuantity，最后一笔取 1 减累计份数。
+
+浪费金额按当时的批次价格乘丢弃份数，四舍五入到分，累计上限为批次价格。整批丢弃时，最后一笔取价格减已计浪费额。补价只更新库存价格和原购买月的账单，既有流水与已归档月报保持原值（U23）。
+
+多批扣减在同一事务内提交。
+\paragraph{入库与采购共用的耗速估算}
+按《需求规约》5.3.2 节计算人均日耗速和预计天数。只取 CONSUME 流水，按字典编号累计样本数、消耗量和人日数。每笔人日数为历史人数乘以距上次消耗的自然日差，首次从购买日算起，最少 1 天。样本不足两条时改用字典基准。拟购量先换算到基准单位，预计天数向上取整，至少 1 天。耗速缺失、为零或单位不相容时不估算。
+
+采购清单与默认分区保质期比较。入库时优先用用户指定的过期日，否则用购买日加分区保质期。仅当预计天数与剩余天数均可得且前者更大时，overstock 为真。
+
+\paragraph{InventoryController}
+查询和修改均由会话确定库存归属。修改、消耗、丢弃和调料调整从路径取 foodId，撤销从路径取 logId。
+
+\Needspace{10\baselineskip}\subsubsection{preentry：PreEntryService}\label{mod:preentry}
+
+\begin{entityfields}{PreEntryBatch}{pre\_entry\_batch}{PreEntryBatchMapper}
+id & Long & 预录入批次主键\\
+userId & Long & 所属用户编号\\
+source & PreEntrySource & 条码、支付账单、生鲜订单、小票或采购清单\\
+sourceRef & String & 来源号或请求标识，采购批次确认后释放去重键\\
+purchaseDate & LocalDate & 全批购买日，决定默认过期日和支出月份\\
+totalAmount & BigDecimal & 单据原始总额，可空\\
+filteredCount & Integer & 已过滤的无效行数\\
+totalWarning & Boolean & 明细与实付总额偏差是否超过 5\%\\
+totalReviewed & Boolean & 用户是否已核对总额\\
+confirmedAt & LocalDateTime & 批次确认时间，未确认时为空\\
+receiptObjectKey & String & 小票原图的存储键，可空\\
+\end{entityfields}
+\begin{entityfields}{PreEntryItem}{pre\_entry\_item}{PreEntryItemMapper}
+preId & Long & 预录入条目主键\\
+userId & Long & 所属用户编号\\
+batchId & Long & 所属预录入批次编号\\
+dictId & Long & 命中标准字典编号（未命中为空并标黄）\\
+rawName & String & 原始或用户复核后商品名称\\
+itemType & ItemType & 用户确认的食品或日用品分类\\
+category & Category & 品类（11 个共用品类）\\
+quantity & BigDecimal & 商品数量\\
+price & BigDecimal & 行总价金额（元，非负）\\
+confidence & BigDecimal & 识别置信度，可空，低于 0.85 时标黄\\
+unit & Unit & 计量单位\\
+storageZone & StorageZone & 存放分区，食品确认时必填\\
+expireDate & LocalDate & 过期日期，食品确认时必填\\
+processStatus & PreEntryStatus & 待复核、待确认、食品或日用已确认、已删除\\
+shoppingItemId & Long & 来源清单项编号，确认事件据此回写\\
+\end{entityfields}
+\paragraph{PreEntryServiceImpl 的方法}
+\method{BatchView importBill(Actor actor, ImportCommand cmd)}{PRE-01 在事务外经 X06 获取账单，再按下文校验流程建批。}
+
+\method{BatchView recognizeReceipt(Actor actor, ReceiptCommand cmd)}{PRE-02 I2 按第 \ref{mod:integration} 节调用模型。识别结果沿用账单的三层校验，保存批次时用 sourceRef 关联请求，复核前不入库。}
+
+\method{BatchView fromShopping(ShoppingBatchCommand cmd)}{shopping 传入来源项快照；同一组清单项仅复用待确认的 SHOPPING\_LIST 批次。}
+
+\method{BatchView reviseItem(Actor actor, ReviseItemCommand cmd)}{PRE-05 仅在批次缺购买日时允许补填。已确认批次不可改。只有 reviewed 为真才将该项从 \mbox{REVIEW} 转为 PENDING。}
+
+\method{BatchView deleteItem(Actor actor, Long batchId, Long preId)}{PRE-06 条目置 DELETED，不入库也不记账。}
+
+\method{BatchView getBatch(Actor actor, Long batchId)}{PRE-03 返回批次购买日、条目和金额合计。告警在建批、编辑或删项时计算。}
+
+\method{Page<BatchSummary> listBatches(Actor actor, BatchQuery query)}{PRE-07 按是否确认分页。}
+
+\method{List<BillSummary> listBills(Actor actor, BillQuery query)}{PRE-08 事务外经 BillGateway 列出模拟账单并标注已导入。}
+
+\method{Page<NonFoodItemView> listNonFood(Actor actor, YearMonth month, PageQuery page)}{PRE-09 按购买月份列出已确认日用品，confirmedAt 仍为实际确认时间。}
+
+\method{ConfirmationView confirm(Actor actor, ConfirmBatchCommand cmd)}{PRE-04 按图 \ref{fig:confirm-flow} 在同一事务内完成入库、分账与清单回写。}
+
+\method{void archive(LocalDate today)}{J4 按保留期归档已确认记录并调用 FileStore 清理原图；先删对象再更新数据库，重试时对象已不存在视为成功。}
+
+\paragraph{建批、日期补填与三层校验}
+importBill 保存原单购买日，条码和采购转入用建批日。原单缺日期时暂不推算过期日。reviseItem 补填购买日后，仅为尚无过期日的食材补算建议值，保持其余条目的复核状态。
+\begin{enumerate}[label=（\arabic*）]
+\item 行过滤。账单跳过空行、无名称、数量非正、金额缺失或金额为负的条目。小票识别（I2）还需过滤优惠、找零和乱码行。
+\item 批次核对。未删除行的金额合计为 $S$。无总额时跳过。总额为 $A$ 时，直接判断 $|S-A|>0.05A$，等于阈值不告警。
+\item 条目复核。按名称查字典，调用 applyFoodDefaults 预填分区，以购买日加分区保质期推算过期日。未命中字典、食材缺分区或过期日、识别置信度低于 0.85，满足任一条件即置 REVIEW，其余置 PENDING。
+\end{enumerate}
+
+\paragraph{确认、回写与重试}
+reviseItem、deleteItem 和 confirm 先用 PreEntryBatchMapper.lockOwned 锁定本人批次。首次确认有保留项时须有购买日。每条食材须有分区，过期日晚于购买日。总额告警独立于逐项复核，全部删空仍须处理已有告警。
+
+\designfig{figures/confirm_flow.png}{预录入批次确认流程（confirm）}{fig:confirm-flow}
+ConfirmationView 分别统计食材与日用品条数。foodIds 仅含入库编号，expenseIds 仅含正金额账单编号，两者不能按下标配对。按条目编号升序恢复首次结果时，X32 只查原正金额条目，排除事后补价。重复确认不再次发布事件。
+
+X10 的清单回写见第 \ref{mod:shopping} 节的 onBatchConfirmed，模块调用顺序见《概要设计规约》2.3 节。
+
+\paragraph{PreEntryController}
+账单与小票入口分别调用 importBill、recognizeReceipt，后续共用批次查询、修改和确认接口。采购转入由采购清单调用 fromShopping，沿用同一复核流程。
+
+\Needspace{10\baselineskip}\subsubsection{expiry：ExpiryService}\label{mod:expiry}
+
+\paragraph{ExpiryServiceImpl 的方法}
+\method{void migrateDay(LocalDate day)}{J1 每日 00:05 用 beginJob 领取当天任务，返回空则退出。调用第 \ref{mod:inventory} 节的 transitBatch 后用 finishJob 记录更新数，失败则记录原因并重新抛出异常。任务接口见第 \ref{mod:common} 节。}
+
+\method{void remindDue(LocalDateTime now)}{J2 每分钟经 X11 分页查到点用户，逐人调用 listUrgentNames。非空时交给第 \ref{mod:notify} 节的 notifyExpiry 发送红色食材汇总。}
+
+\method{void recover(LocalDateTime now)}{启动时依次调用 migrateDay 和 remindDue，补跑当天未完成的迁移和到点提醒。补跑与定时调度在进程内互斥。}
+
+\method{ExpirySummary summarize(Actor actor)}{EXP-01 用 actor.userId 调用 listAvailable，按已落库状态分黄、红、灰三组，返回明细和各组项数。用 NotificationService.list 判断当天是否有未读临期提醒。}
+
+\paragraph{ExpiryController 与 ExpiryJobs}
+控制器调用 summarize 查询本人预警。定时任务分别调用 migrateDay 和 remindDue，启动时调用 recover。

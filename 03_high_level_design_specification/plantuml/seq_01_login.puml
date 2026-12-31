@@ -1,60 +1,51 @@
 @startuml
 !include style.iuml
-skinparam dpi 200
-autonumber
+scale 2110 width
+hide footbox
+skinparam sequenceArrowFontSize 19
+skinparam sequenceParticipantFontSize 19
+skinparam sequenceGroupHeaderFontSize 18
+skinparam sequenceGroupFontSize 18
+skinparam sequenceDividerFontSize 19
+skinparam sequenceMessageAlign center
+skinparam sequenceLifeLineBorderColor #888888
 
-actor "客户端\n(小程序/工作台)" as Client
-participant "auth" as Auth
-participant "common\n(ConfigReader/Audit)" as Common
-participant "profile" as Profile
-participant "integration\n(WechatGateway)" as Wechat
+participant "客户端" as Client
+participant "认证\nauth" as Auth
+participant "公共服务\ncommon" as Common
+participant "微信网关\nWechatGateway" as Wechat
+participant "个人偏好\nprofile" as Profile
 participant "Redis" as Redis
-participant "notify" as Ntf
 
-alt 账号密码登录（API-AUTH-01）
-  Client -> Auth : POST /api/v1/auth/login (username, password)
-  Auth -> Common : readConfig()
-  Common --> Auth : 返回 K_max, T_lock（读取 system_config 表）
-  Auth -> Auth : 读取 user_account 并校验入口角色、BANNED 与 LOCKED
-  alt 账号已封禁或仍在锁定期
-    Auth -> Common : appendAudit(LOGIN_BLOCKED, FAIL)
-    Auth --> Client : 403 账号已封禁或已锁定（返回剩余解锁时间）
-  else 锁定已到期自动恢复 NORMAL 并执行 BCrypt 校验
-    alt 密码正确
-      Auth -> Auth : 清零 failed_count、lock_until
-      Auth -> Redis : 写入会话令牌（绑定 userId, role，7 天有效）
-      Auth -> Common : appendAudit(LOGIN_PWD, SUCCESS)
-      Auth --> Client : 200 返回 Bearer 令牌与用户角色
-    else 密码错误
-      Auth -> Auth : failed_count + 1；若 >= K_max 则置 LOCKED 并设 lock_until = now + T_lock
-      Auth -> Common : appendAudit(LOGIN_PWD, FAIL / LOCKED)
-      Auth --> Client : 401 用户名或密码错误 / 403 已触发临时锁定
-    end
+alt 密码登录
+  Client -> Auth : AUTH-01 或 AUTH-09
+  Auth -> Common : X02 读取锁定参数
+  Common --> Auth : 失败上限 K<sub>max</sub> 和锁定时长 T<sub>lock</sub>
+  Auth -> Auth : 校验入口角色与账号状态
+  alt 封禁或锁定未到期
+    Auth -> Auth : 拒绝登录
+  else 密码错误
+    Auth -> Auth : 失败次数加一\n达上限则临时锁定
+  else 密码正确
+    Auth -> Auth : 清零失败次数
+    Auth -> Redis : 保存会话
   end
-else 微信快捷登录（API-AUTH-02，仅小程序 USER）
-  Client -> Auth : POST /api/v1/auth/wechat-login (jsCode)
-  Auth -> Wechat : exchangeCode(jsCode)（硬超时 3s）
-  alt 微信接口正常返回 openId
-    Wechat --> Auth : openId
-    Auth -> Auth : 按 open_id 查询 user_account
-    opt 首次建号
-      Auth -> Auth : 创建 USER 账号（password_hash 为空，提示可补设密码 U21）
-      Auth -> Profile : initialize(userId, nickname)
-      Auth -> Common : publish(RecipientBound(userId, openId))
-      Common -> Ntf : onRecipientBound(event)
+else 微信登录
+  Client -> Auth : AUTH-02 临时凭证
+  Auth -> Wechat : X01 换取 OpenID
+  alt 3 秒超时或服务异常
+    Auth -> Auth : 已设密码可改用账密\n否则提示稍后重试
+  else 账号已封禁
+    Auth -> Auth : 拒绝登录
+  else 身份有效
+    opt 首次登录
+      Auth -> Auth : 创建账号
+      Auth -> Profile : initialize 初始化偏好
+      Auth -> Common : X02a 发布微信绑定事件
     end
-    alt 账号状态为 BANNED
-      Auth -> Common : appendAudit(LOGIN_WX, FAIL)
-      Auth --> Client : 403 账号已封禁
-    else 状态正常
-      Auth -> Redis : 写入会话令牌
-      Auth -> Common : appendAudit(LOGIN_WX, SUCCESS)
-      Auth --> Client : 200 返回令牌与 needSetPassword 引导标记
-    end
-  else 微信接口超时或异常（>3s）
-    Wechat --> Auth : 超时/不可用
-    Auth -> Common : appendAudit(LOGIN_WX_TIMEOUT, FAIL)
-    Auth --> Client : 503 降级提示（已设密码引导改用账密；无密码提示稍后重试 U21）
+    Auth -> Redis : 保存会话
   end
 end
+Auth -> Common : 记录登录审计
+Auth --> Client : 令牌或失败原因
 @enduml

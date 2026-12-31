@@ -1,52 +1,49 @@
 @startuml
 !include style.iuml
-skinparam dpi 200
-autonumber
+scale 2110 width
+hide footbox
+skinparam sequenceArrowFontSize 19
+skinparam sequenceParticipantFontSize 19
+skinparam sequenceGroupHeaderFontSize 18
+skinparam sequenceGroupFontSize 18
+skinparam sequenceDividerFontSize 19
+skinparam sequenceMessageAlign center
+skinparam sequenceLifeLineBorderColor #888888
 
-participant "定时调度 / 启动检查\n(expiry)" as Exp
-participant "common\n(job_run_log/Clock)" as Common
-participant "inventory" as Inv
-participant "profile" as Prof
-participant "notify" as Ntf
-participant "integration\n(WechatGateway)" as Wechat
+participant "临期调度\nexpiry" as Exp
+participant "任务记录\ncommon" as Common
+participant "个人偏好\nprofile" as Prof
+participant "库存\ninventory" as Inv
+participant "通知\nnotify" as Ntf
+participant "微信网关\nWechatGateway" as Wechat
 
-== 定时任务 J1：每日 00:05 全分区批量状态迁移（U1） ==
-Exp -> Common : beginJob(J1, today)
-opt 定时或启动补跑取得任务执行权（当日未成功）
-  Exp -> Inv : transitBatch(today)
-  Inv -> Inv : 按分区批量更新非终态食材
-  Inv --> Exp : 返回各分区更新条数
-  Exp -> Common : finishJob(lease, SUCCESS, summary)
+Exp -> Exp : [重启] recover 依次补跑 J1、J2
+== J1  每日 00:05 迁移库存状态 ==
+Exp -> Common : beginJob
+opt 取得当日任务
+  Exp -> Inv : transitBatch 分区更新在库食材
+  Inv --> Exp : 各分区更新数
+  Exp -> Common : finishJob
 end
 
-== 定时任务 J2：每分钟扫描到点用户并合并提醒（U1 / U2） ==
-Exp -> Prof : findDue(today, time, cursor)
-loop 遍历到点用户，notify 按用户与日期去重
-  Exp -> Inv : listUrgentNames(userId, today)\n按当日阈值重算
-  Inv --> Exp : 返回当前处于 URGENT（红）的食材清单（黄/灰仅站内展示）
-  opt 存在至少 1 条红色临期食材
-    Exp -> Ntf : notifyExpiry(ExpiryMessage)
-    Ntf -> Ntf : 查询 msg_subscription 剩余授权次数（U2）
-    alt remaining_count > 0
-      Ntf -> Wechat : sendSubscribe(openId, templateId, summary)（首调 3s 超时）
-      alt 推送成功
-        Ntf -> Ntf : 扣减 1 次 remaining_count 并写 push_log(SUCCESS)
-      else 用户拒收（不重试）
-        Ntf -> Ntf : 不扣次数，写 push_log(NO_QUOTA) 并写站内 notification 兜底
-      else 网络/服务超时失败
-        loop 5s 内最多重试 2 次
-          Ntf -> Wechat : sendSubscribe 重试
-          Wechat --> Ntf : 成功 / 失败
-        end
-        alt 重试成功
-          Ntf -> Ntf : 扣减 1 次 remaining_count 并写 push_log(SUCCESS)
-        else 重试仍失败
-          Ntf -> Ntf : 不扣次数，写 push_log(FAILED) 并写站内 notification 兜底
-        end
-      end
-    else remaining_count == 0
-      Ntf -> Ntf : 写 push_log(NO_QUOTA) 并写站内 notification（点亮首页红点）
+== J2  每分钟检查到点用户 ==
+Exp -> Prof : X11 查询到点用户
+loop 逐个用户
+  Exp -> Inv : listUrgentNames 按当日阈值重算
+  Inv --> Exp : 红色临期食材名
+  opt 有红色食材
+    Exp -> Ntf : X12 合并提醒
+    Ntf -> Ntf : 同一用户当天已处理则跳过
+    opt 有授权次数
+      Ntf -> Wechat : X29 发送订阅消息
+      Wechat --> Ntf : 发送结果
     end
+    alt 发送成功
+      Ntf -> Ntf : 扣一次授权
+    else 无授权、拒收或重试失败
+      Ntf -> Ntf : 保留次数，转站内提醒
+    end
+    Ntf -> Ntf : 写入推送日志
   end
 end
 @enduml

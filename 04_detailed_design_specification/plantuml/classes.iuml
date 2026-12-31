@@ -1,0 +1,10 @@
+!include style.iuml
+hide circle
+skinparam classBackgroundColor white
+skinparam classFontStyle bold
+skinparam nodesep 58
+skinparam ranksep 20
+skinparam packageStyle rectangle
+skinparam classBorderThickness 1.4
+skinparam arrowThickness 1.4
+skinparam roundcorner 0

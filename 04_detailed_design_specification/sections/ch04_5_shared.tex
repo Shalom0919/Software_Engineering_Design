@@ -1,0 +1,123 @@
+\clearpage
+\subsection{横切与基础设施}
+
+\Needspace{10\baselineskip}\subsubsection{notify：NotificationService}\label{mod:notify}
+
+\begin{entityfields}{Notification}{notification}{NotificationMapper}
+id & Long & 通知主键\\
+userId & Long & 接收人用户编号\\
+businessKey & String & 用户内唯一的通知去重键\\
+title & String & 通知标题\\
+content & String & 通知正文（临期汇总或审核/举报处置说明）\\
+readAt & LocalDateTime & 已读时间，未读时为空\\
+\end{entityfields}
+\begin{entityfields}{MsgSubscription}{msg\_subscription}{MsgSubscriptionMapper}
+id & Long & 主键\\
+userId & Long & 所属用户编号\\
+templateId & String & 微信订阅消息模板编号\\
+openId & String & 收件人标识，仅由登录绑定事件同步\\
+remainingCount & Integer & 剩余可推送授权次数（同意加 1、成功减 1）\\
+\end{entityfields}
+\begin{entityfields}{PushLog}{push\_log}{PushLogMapper}
+id & Long & 推送日志主键\\
+userId & Long & 接收用户编号\\
+businessDate & LocalDate & 合并推送的业务日，同一用户每天一条\\
+result & PushResult & 成功、失败或无可用授权\\
+attempts & Integer & 累计投递尝试次数（含重试，最多 3 次）\\
+providerCode & String & 微信错误码（未取得时为空）\\
+completedAt & LocalDateTime & 投递结束时间\\
+\end{entityfields}
+\paragraph{NotificationServiceImpl 的方法}
+\method{void registerGrant(Actor actor, GrantCommand cmd)}{NTF-04 校验本人及模板，按请求标识去重登记。}
+
+\method{void notifyExpiry(ExpiryMessage cmd)}{按下文的授权规则选择微信或站内通知，结果写入 push\_log。}
+
+\method{void saveResult(ResultMessage cmd)}{在业务事务内写站内通知。X24 用对象、状态版本和接收人组成业务键通知作者。X28 按工单业务键通知举报人。}
+
+\method{void onRecipientBound(RecipientBound event)}{监听 X02a 更新收件人。解绑时清空 openId 和授权次数。}
+
+\method{void markRead(Actor actor, Long notificationId)}{NTF-02 将本人通知标为已读，重复操作幂等。}
+
+\method{NotificationPage list(Actor actor, NotificationQuery query)}{NTF-01 本人通知分页与未读数。}
+
+\method{SubscriptionView subscription(Actor actor)}{NTF-03 返回模板编号与剩余授权次数。}
+
+\paragraph{授权推送与站内通知}
+notify 以 userId+businessDate 去重领取当天任务；有授权次数时发送微信，成功后以条件更新（remainingCount > 0）减 1，失败不扣次数并转站内。拒收、无次数直接站内。站内通知 businessKey 唯一，保证重复调度不重复落通知。
+
+推送在数据库事务外执行，超时与重试见概要设计 5.1 节。响应丢失时按超时处理，可能重复送达。
+
+\paragraph{NotificationController}
+标记已读后调用 list 返回 unreadCount。登记授权后调用 subscription 返回 remainingCount。
+
+\Needspace{10\baselineskip}\subsubsection{integration：外部网关与文件存储}\label{mod:integration}
+
+外部请求与失败处理见概要设计第 5 章。以下按对业务模块提供的接口列出实现职责。
+
+\paragraph{WechatGateway 与 BillGateway}
+
+\method{WechatIdentity exchangeCode(String code)}{从环境配置读取密钥，校验微信返回的身份字段。}
+
+\method{PushResult sendSubscribe(String openId, String templateId, Map<String, String> data)}{微信网关执行单次推送，返回成功、拒收或失败，由 notify 决定重试与站内降级。}
+\method{BillPayload fetchBill(BillQuery query)}{向模拟接口查询条码、支付账单或生鲜订单，返回候选明细，建批由 preentry 负责。}
+
+\paragraph{QuotaManager 与 LlmGateway}
+小票识别和配菜共用当天额度。调用方先按用户和 requestId 查批次或方案，命中即返回。未命中才依次执行 reserve、execute、保存结果和 settle。
+
+\method{QuotaTicket reserve(Long userId, String requestId)}{从 ConfigReader 取上限，为零时拒绝。Redis 按日期与用户计数，首次加 1 时设为次日零点过期。超限立即减回，返回拒绝凭证，由调用方按概要设计 7.1 节返回对应错误。}
+
+\method{LlmResult execute(LlmRequest request, QuotaTicket ticket)}{凭获准的额度调用模型并检查输出结构。超时、服务错误或结构非法时返回失败，调用方按概要设计 5.3 节处理。}
+
+\method{void settle(QuotaTicket ticket, QuotaOutcome outcome)}{模型调用失败或确认未保存结果时退还一次额度。保存成功或结果未明时保留计数。进程中断导致的误扣随当日计数过期。}
+
+\paragraph{FileStore}
+
+\method{ObjectKey put(UploadSource source)}{实现 common.FileStore；只处理已通过校验的上传流，返回对象键与临时访问地址。}
+
+\method{void delete(String objectKey)}{实现 common.FileStore；删除对象，不存在视为成功（J4 使用）。}
+
+\Needspace{10\baselineskip}\subsubsection{common：公共接口}\label{mod:common}
+
+公共接口与实现类的归属见第 \ref{sec:u24} 节。
+
+\begin{entityfields}{AuditLog}{audit\_log}{AuditLogMapper}
+id & Long & 审计日志主键\\
+operatorId & Long & 操作人用户编号（匿名登录失败可空）\\
+traceId & String & 请求链路追踪编号\\
+action & String & 审计动作编码（登录/封禁/改参/审核等）\\
+target & String & 操作目标对象标识\\
+beforeValue & String & 变更前脱敏数据快照\\
+afterValue & String & 变更后脱敏数据快照\\
+result & String & 操作成功或失败，只允许追加和查询\\
+occurredAt & LocalDateTime & 操作发生时间（超保留天数由运维归档清理）\\
+\end{entityfields}
+\begin{entityfields}{JobRunLog}{job\_run\_log}{JobRunLogMapper}
+id & Long & 任务运行记录主键\\
+jobKey & String & 任务编号 J1 至 J4\\
+businessDate & LocalDate & 同一任务每个业务日一条记录\\
+status & JobStatus & 执行中、成功或失败\\
+attempt & Integer & 当日累计执行或重试次数\\
+startedAt & LocalDateTime & 任务启动时间\\
+completedAt & LocalDateTime & 任务结束时间\\
+summary & String & 执行结果脱敏摘要（处理条数或失败原因）\\
+\end{entityfields}
+\paragraph{身份、配置与审计}
+\method{Actor requireActor(String bearerToken)}{按令牌查 Redis 会话构造 Actor，查不到返回 20001；角色和资源约束仍在业务服务检查。}
+
+\method{ConfigSnapshot readConfig()}{SYS-03 由 SysConfigReader 直接读取当前生效配置。}
+
+\method{void appendAudit(AuditCommand cmd)}{追加脱敏审计，与调用方变更同事务；登录失败时按登录方法的事务规则保留审计。}
+
+\method{Page<AuditView> queryAudit(AuditQuery query)}{只读分页查询审计记录，时间跨度不超过 90 天；供 sysadmin 调用（SYS-10）。}
+
+\paragraph{任务、文件与事件}
+\method{JobLease beginJob(JobCommand cmd)}{按任务和业务日互斥。J1、J3、J4 当日成功后跳过。J2 只滚动更新当天摘要，每分钟的提醒按第 \ref{mod:notify} 节的用户和日期去重。}
+
+\method{void finishJob(JobLease lease, JobStatus status, String summary)}{任务结束时记 SUCCESS 或 FAILED、完成时间与脱敏摘要，并释放本地互斥。}
+
+\method{FileView upload(Actor actor, UploadCommand cmd)}{FILE-01 核验文件签名、大小、用途和归属，再经 X30 存储。}
+
+\method{void publish(DomainEvent event)}{发布进程内同步事件；关键写入监听器异常向上传播，统一事务回滚。}
+
+\paragraph{FileController}
+FILE-01 将上传流和用途交给 upload，返回对象键与访问地址。上传限制见《概要设计规约》4.3.1 节。

@@ -1,0 +1,21 @@
+\section{用例验证方案}\label{app:verify}
+用固定时钟复现跨日与跨月场景，用 MySQL 和 Redis 验证事务、唯一约束与会话，用 WireMock 模拟外部超时和拒收。压测方法见概要设计 2.3.4 节。下表列出预期结果，节号链接到对应方法。
+
+{\small\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}p{1.65cm}p{1.2cm}>{\raggedright\arraybackslash}p{5.65cm}>{\raggedright\arraybackslash}p{7.5cm}@{}}
+\toprule\rowcolor{HeaderBg} 用例 & 详设 & 输入或操作 & 预期结果\\\midrule\endfirsthead
+\toprule\rowcolor{HeaderBg} 用例 & 详设 & 输入或操作 & 预期结果（续）\\\midrule\endhead
+UC-01 & \ref{mod:auth} & 连续输错达到上限，锁定到期后重试。未设密码时微信登录超时。 & 保留失败计数，到期后可重新校验。微信超时提示稍后重试。\\
+UC-02 & \ref{mod:profile} & 人数从 4 改为 2，增加忌口。 & 按新人数重新估算用量，匹配结果排除新增忌口。\\
+UC-03 & \ref{mod:sysadmin} & 封禁后使用旧令牌。模拟审计写入失败。 & 旧令牌失效。审计失败时账号或参数变更回滚。\\
+UC-04 & \ref{mod:inventory} & 预计 6 天用完，分别剩 6 天和 4 天。并发扣减并部分丢弃。 & 只在剩 4 天时提醒。余量非负，累计份数不超过 1。\\
+UC-05 & \ref{mod:preentry} & 跨月补填购买日，补价后重试。分别测试越界输入和恰好 5\% 的总额偏差。 & 按购买日推算过期日和支出月份。重试返回原编号。越界返回 10001，偏差超过阈值才核对总额。\\
+UC-06 & \ref{mod:expiry} & 跨日重跑 J1，J2 无授权，重启补跑。 & 全部分区按日期差计算超期天数。仅红色触发提醒，站内通知不重复。\\
+UC-07 & \ref{mod:recipe} & 同时存在忌口、过期批次和适量配料。 & 先过滤再排序，按到期顺序分配有效库存，适量项不自动扣减。\\
+UC-08 & \ref{mod:shopping} & 复用第 \ref{sec:collaboration} 节示例，取消一道菜。离线勾选后删项再确认。 & 按贡献量回减。旧勾选不改变终态，部分或全部删项均可重新转入，旧事件不干扰新批次。\\
+UC-09 & \ref{mod:aichef} & 模型超时，重放 requestId，模拟历史写入失败。 & 超时只退一次额度并转本地匹配。已有方案可复用，未写入时不显示已保存。\\
+UC-10 & \ref{mod:report} & 无当月支出、跨月丢弃、重复归档和事后补价。 & 缺少分母时注明原因。金额浪费率可超过 100\%。建议唯一，归档金额不变。\\
+UC-11a & \ref{mod:recipe} & 游客访问已下架菜谱。 & 仅公开已发布内容，私人操作要求登录。\\
+UC-11b & \ref{mod:community} & 重复收藏后删除 AI 历史，提交菜谱。 & 收藏唯一且快照仍可读，投稿由菜谱服务保存。\\
+UC-12 & \ref{mod:community} & 两名管理员同时审核，模拟举报下架中断。 & 同一版本只有一次更新成功。下架失败时菜谱、工单和通知一并回滚。\\
+\bottomrule\end{longtable}}

@@ -1,333 +1,113 @@
-\section{类与服务方法设计}
-
-下列接口方法表示应用服务的公开契约；实现类统一加 Impl 后缀。Actor 为服务端构造的身份对象；Command 为输入命令，View/Snapshot 为不可变输出。返回业务数据由控制器包装 ApiResponse。每个模块的实体与 Mapper 见第 3 章；主要依赖遵循第 2 章。
-
+\section{类设计}
+各子系统类图按模块展示主要类、属性和方法，跨模块调用见第 \ref{sec:u24} 节。方法说明中的接口编号对应《概要设计规约》3.1 节，X 编号对应 3.2 节。公共属性与类型见第 \ref{sec:types} 节。
 \subsection{用户与权限管理子系统}
 
-\designfig{figures/classes_0.png}{用户与权限管理子系统实现类协作}{fig:classes0}
+\designfig{figures/classes_0.png}{用户与权限管理子系统类图}{fig:classes0}
 
-\subsubsection{auth：AuthService}
+\Needspace{10\baselineskip}\subsubsection{auth：AuthService}\label{mod:auth}
 
-对应：UC-01、UC-03。AuthController：注册、账密/微信登录、退出、账号安全查询、补设账密、绑定与解绑微信（API-AUTH-01～08）；AdminAuthController：管理员登录（API-AUTH-09）。
+\begin{entityfields}{AccountRow}{user\_account}{AccountRowMapper}
+userId & Long & 用户主键\\
+username & String & 登录名，与 openId 至少填写一项\\
+passwordHash & String & 密码哈希，微信首次建号时可空\\
+openId & String & 绑定微信 OpenID（跨账号不可复用）\\
+role & Role & 普通用户、系统管理员或内容管理员\\
+accountStatus & AccountStatus & 正常、锁定或封禁\\
+failedCount & Integer & 连续输错密码的次数\\
+lockUntil & LocalDateTime & 临时锁定的截止时间\\
+\end{entityfields}
+\paragraph{AuthServiceImpl 的方法}
+\method{SessionView login(LoginCommand cmd)}{AUTH-01、AUTH-09 按入口限定角色，校验密码和账号状态，成功后建立会话。}
 
-\method{SessionView login(LoginCommand cmd)}{按客户端类型限制角色；锁定账号检查、BCrypt 校验、错误计数与审计后签发会话。}
+\method{SessionView loginWechat(String code)}{AUTH-02 通过 X01 换取 OpenID 并查找普通用户。首次登录时在同一事务内创建账号、调用第 \ref{mod:profile} 节的 initialize，并发布 X02a。}
 
-\method{SessionView loginWechat(String code)}{通过 WechatGateway 换取 OpenID，创建或加载普通用户；首次建号在同一事务调用 profile 初始化偏好并发布 RecipientBound(userId, openId)，由 notify 保存收件人。}
+\method{Long register(RegisterCommand cmd)}{AUTH-03 校验账号与密码，创建普通账号和默认偏好，返回用户编号。}
 
-\method{Long register(RegisterCommand cmd)}{校验账号唯一与密码规则，事务内建普通账号和偏好，禁止注册管理员。}
+\method{void bindWechat(Actor actor, String code)}{AUTH-07 经 X01 核对微信身份。绑定冲突返回 409，成功后写审计并发布 X02a。}
 
-\method{void bindWechat(Actor actor, String code)}{校验归属冲突；成功后写审计并发布可信收件人更新事件；冲突返回 409，不合并账号。}
+\method{void setCredentials(Actor actor, CredentialsCommand cmd)}{AUTH-06 验证会话与凭据，允许微信用户首次补设账密。}
 
-\method{void setCredentials(Actor actor, CredentialsCommand cmd)}{重新验证当前会话与凭据，微信无密码账号可首次补设账密。}
+\method{void changeAccountState(Actor admin, AccountStateCommand cmd)}{禁止管理员封禁自己。更新账号状态并写审计，封禁后吊销会话。}
 
-\method{void changeAccountState(Actor admin, AccountStateCommand cmd)}{供 sysadmin 调用；禁止自封禁，更新状态、写审计，提交后删除该用户全部 Redis 令牌。}
+\method{void logout(String token)}{AUTH-04 删除当前会话及其令牌索引，重复退出仍成功。}
 
-\method{void logout(String token)}{删除当前会话映射与用户令牌索引；幂等返回。}
+\method{SecurityView security(Actor actor)}{AUTH-05 返回登录名、是否设密码与是否绑定微信，不含哈希与 OpenID。}
 
-\method{SecurityView security(Actor actor)}{返回登录名、是否设密码与是否绑定微信，不含哈希与 OpenID（API-AUTH-05）。}
+\method{void unbindWechat(Actor actor)}{AUTH-08 未设密码返回 20007。解绑后清空 openId，写审计并发布 X02a，见第 \ref{mod:notify} 节。}
 
-\method{void unbindWechat(Actor actor)}{未设密码时拒绝（20007）；清空 open\_id 并发布 RecipientBound(userId, null)，由 notify 清零订阅次数，写审计（API-AUTH-08）。}
+\method{Page<AccountSummary> listAccounts(String keyword, Role role, AccountStatus status, PageQuery page)}{向系统管理模块分页提供账号和锁定信息，排除密码哈希与 OpenID。}
 
-\method{Page<AccountSummary> listAccounts(String keyword, Role role, AccountStatus status, PageQuery page)}{供 sysadmin 只读分页查询账号凭证与风控字段，不含哈希与 OpenID（API-SYS-01）。}
+\paragraph{登录风控与会话吊销}
+login 先拒绝 BANNED 账号，再检查 LOCKED 的截止时间。锁定到期后恢复 NORMAL 并校验密码。失败时递增 failedCount，达到上限则写入 lockUntil，成功时清零。登录方法设置 \mbox{noRollbackFor = BizException}，使凭据错误时的计数和审计仍能提交。
 
-\subsubsection{profile：ProfileService}
+Redis 按 256 位随机令牌保存 userId 和 role，有效期固定为 7 天。认证过滤器经第 \ref{mod:common} 节的 requireActor 读取会话。封禁或改密事务提交后，按用户的令牌索引删除全部会话。解封不恢复旧会话。Redis 不可用时拒绝建立新会话。
 
-对应：UC-02。ProfileController：查询/修改昵称、人数、忌口和提醒时段（API-PROF-01～03）。
+\paragraph{AuthController 与 AdminAuthController}
+小程序和工作台分别通过 AUTH-01、AUTH-09 调用 login。小程序注册成功后再调用 login 取得会话，设置凭据后调用 security 取得登录名。两端共用 AUTH-04 退出。
 
+\Needspace{10\baselineskip}\subsubsection{profile：ProfileService}\label{mod:profile}
+
+\begin{entityfields}{UserProfile}{user\_profile}{UserProfileMapper}
+id & Long & 主键\\
+userId & Long & 普通用户编号，每人最多一条记录\\
+nickname & String & 用户昵称（2～12 字）\\
+householdSize & Integer & 当前居家用餐人数（1～10 整数）\\
+allergies & List<String> & 忌口与过敏原列表\\
+reminderTime & LocalTime & 每日临期提醒时刻（默认 09:00:00）\\
+\end{entityfields}
+\paragraph{ProfileServiceImpl 的方法}
 \method{void initialize(Long userId, String nickname)}{注册或微信首次建号事务内建立唯一偏好记录，默认 2 人、提醒 09:00。}
 
-\method{ProfileView getOwned(Long userId)}{返回偏好快照，不返回账号凭据。}
+\method{ProfileView getOwned(Long userId)}{PROF-01 返回偏好快照，不返回账号凭据。}
 
-\method{ProfileView update(Actor actor, ProfileCommand cmd)}{校验昵称、1～10 人、忌口词；写入后查询采购清单时即时使用新人数。}
+\method{ProfileView update(Actor actor, ProfileCommand cmd)}{PROF-02 校验昵称、1～10 人、忌口词；写入后查询采购清单时即时使用新人数。}
 
-\method{Integer changeHousehold(Actor actor, Integer size)}{只改居家人数，供首页与清单步进器使用（API-PROF-03）。}
+\method{Integer changeHousehold(Actor actor, Integer size)}{PROF-03 只改居家人数，供首页与清单步进器使用。}
 
-\method{Page<ReminderTarget> findDue(LocalDate day, LocalTime time, Long cursor)}{提供提醒候选用户和提醒时间；已通知筛选由 notify 提供查询，expiry 编排。}
+\method{Page<ReminderTarget> findDue(LocalDate day, LocalTime time, Long cursor)}{按用户编号分页返回当天已到提醒时间的用户，供第 \ref{mod:expiry} 节的 remindDue 调用。}
 
-\subsubsection{sysadmin：SystemAdminService}
+\paragraph{ProfileController}
+由会话确定 getOwned 的用户编号。首页与清单共用 changeHousehold，只提交人数，保留其余偏好。
 
-对应：UC-03。SystemAdminController：账号列表与封禁/解封、参数查询/更新/重置、字典维护和审计查询（API-SYS-01～10）。
+\Needspace{10\baselineskip}\subsubsection{sysadmin：SystemAdminService}\label{mod:sysadmin}
 
-\method{void changeAccount(Actor admin, AccountStateCommand cmd)}{验证 SYSTEM\_ADMIN 和不少于 5 字原因后委托 auth 修改账号。}
+\begin{entityfields}{SystemConfig}{system\_config}{SystemConfigMapper}
+id & Long & 主键\\
+configKey & String & 参数名，唯一\\
+configValue & String & 当前值，由 ConfigReader 按类型解析\\
+valueType & ConfigValueType & 整数、小数或文本\\
+description & String & 参数用途与取值范围\\
+\end{entityfields}
+\begin{entityfields}{FoodDictItem}{food\_dict\_item}{FoodDictItemMapper}
+dictId & Long & 字典项主键\\
+stdName & String & 标准商品名称\\
+itemType & ItemType & 食材或日用品\\
+category & Category & 标准品类\\
+defaultZone & StorageZone & 采购时估算保质期的参考分区\\
+fridgeDefaultDays & Integer & 冷藏默认保质期天数（1～365）\\
+freezerDefaultDays & Integer & 冷冻默认保质期天数（1～365）\\
+ambientDefaultDays & Integer & 常温默认保质期天数（1～365，可空）\\
+baseUnit & Unit & 基本计量单位（非食材可空）\\
+dailyRatePerPerson & BigDecimal & 按基本单位计的人均日耗速，保留四位小数\\
+\end{entityfields}
+\paragraph{SystemAdminServiceImpl 的方法}
+\method{void changeAccount(Actor admin, AccountStateCommand cmd)}{SYS-02 核对管理员身份和至少 5 字的原因，委托第 \ref{mod:auth} 节的 changeAccountState 封禁或解封。}
 
-\method{AccountPage listAccounts(Actor admin, AccountQuery query)}{经 auth 只读查询账号凭证与风控字段，附锁定数与封禁数（API-SYS-01）。}
+\method{AccountPage listAccounts(Actor admin, AccountQuery query)}{SYS-01 调用第 \ref{mod:auth} 节的 listAccounts，附锁定数与封禁数。}
 
-\method{ConfigSnapshot updateConfig(Actor admin, ConfigCommand cmd)}{校验参数白名单、取值范围及临期阈值大小关系；MySQL 更新与审计同事务，提交后即生效（参数不设缓存）。}
+\method{ConfigSnapshot updateConfig(Actor admin, ConfigCommand cmd)}{SYS-04 校验参数白名单、取值范围及临期阈值大小关系；MySQL 更新与审计同事务，提交后即生效（参数不设缓存）。}
 
-\method{void resetConfig(Actor admin)}{复用参数批量变更与审计流程，原子恢复基线默认值。}
+\method{void resetConfig(Actor admin)}{SYS-05 在同一事务内恢复默认值并写审计。}
 
-\method{FoodDictItemView saveDictionary(Actor admin, DictionaryCommand cmd)}{校验基本单位、默认分区、保质期、日耗速与品类；保鲜常识由 recipe 维护。}
+\method{FoodDictItemView saveDictionary(Actor admin, DictionaryCommand cmd)}{SYS-07、SYS-08 校验基本单位、默认分区、保质期、日耗速与品类；保鲜常识由 recipe 维护。}
 
-\method{Page<DictionaryView> listDictionary(Actor admin, DictionaryQuery query)}{按名称、类型与品类分页（API-SYS-06）。}
+\method{Page<DictionaryView> listDictionary(Actor admin, DictionaryQuery query)}{SYS-06 按名称、类型与品类分页。}
 
-\method{void deleteDictionary(Actor admin, Long dictId)}{逻辑删除并写审计；已引用的库存与配料保留原名称（API-SYS-09）。}
+\method{void deleteDictionary(Actor admin, Long dictId)}{SYS-09 逻辑删除并写审计；已引用的库存与配料保留原名称。}
 
 \method{Optional<DictionaryView> match(String rawName)}{公开给 inventory/preentry/shopping 查询，未命中返回空而非猜测食品类别。}
 
-\method{Page<AuditView> queryAudit(Actor admin, AuditQuery query)}{通过 common 的只读审计服务分页查询并脱敏。}
+\method{Page<AuditView> queryAudit(Actor admin, AuditQuery query)}{SYS-10 调用第 \ref{mod:common} 节的同名方法，分页返回脱敏审计记录。}
 
-\subsection{冰箱库存与临期预警子系统}
-
-\designfig{figures/classes_3.png}{冰箱库存与临期预警子系统实现类协作}{fig:classes3}
-
-\subsubsection{inventory：InventoryService}
-
-对应：UC-04、UC-06。InventoryController：库存列表与概览、入库预估、手动入库、修改、消耗、丢弃、调料余量与撤销（API-INV-01～09）；跨模块提供确认入库和扣减。
-
-\method{FoodView addManual(Actor actor, FoodCommand cmd)}{创建库存并由 ledger 记食品账；金额为 0 时不记账，后续补录时由 ledger 按 foodId 补建。}
-
-\method{Page<FoodView> list(Actor actor, FoodQuery query)}{按分区、品类、状态筛选，默认按紧急度与过期日排序（API-INV-01）。}
-
-\method{InventoryOverview overview(Actor actor)}{按分区与状态计数，并统计超过 14 天未核对的调料（API-INV-02）。}
-
-\method{FoodEstimate estimate(Actor actor, EstimateQuery query)}{查字典与人数，给出建议过期日和 $T_{\text{est}}$，不写库（API-INV-03）。}
-
-\method{FoodView acceptConfirmed(ConfirmedFood cmd)}{在预录入确认事务内写库存。金额为正时调用 ledger 记食品账，preentry 直接使用返回的账单编号。}
-
-\method{FlowView consume(Actor actor, ConsumeCommand cmd)}{校验数量和单位、锁定库存、条件扣减，写 ConsumptionLog，余量归零转 CONSUMED。}
-
-\method{FlowView discard(Actor actor, DiscardCommand cmd)}{核销数量并记录 WASTE、金额和份数；余量归零转 DISCARDED。}
-
-\method{FlowView updateLevel(Actor actor, LevelCommand cmd)}{仅调料；按四档换算新余量，差额记 CONSUME 流水（API-INV-08）。}
-
-\method{FoodView revoke(Actor actor, Long logId)}{只撤销该批最近一条、当日的流水：删流水、恢复余量与状态（API-INV-09）。}
-
-\method{List<FlowView> consumePlan(Actor actor, DeductionPlan plan)}{供 recipe/aichef 编排；单事务内逐批条件扣减，任一批不足整体回滚。}
-
-\method{FoodView update(Actor actor, FoodUpdateCommand cmd)}{修改分区/日期时重算状态；补录金额时同事务更新 ledger，原购买月份保持不变。}
-
-\method{BatchProgress transitBatch(LocalDate today)}{J1 调用：按分区批量 CASE 更新非终态食材的日期状态，返回更新条数。}
-
-\method{List<FoodSnapshot> listAvailable(Long userId)}{公开库存快照；菜谱计算排除超期和终态，临期列表另保留超期展示。}
-
-\method{List<String> listUrgentNames(Long userId, LocalDate today)}{J2 按提醒日和当前分区阈值重算非终态批次，只返回红色食材名，不改写库存。}
-\method{List<Long> confirmedFoodIds(Long userId, List<Long> preIds)}{重复确认时按来源条目顺序返回本人已入库的食材编号。}
-\method{List<Long> activeUsers(YearMonth month, Long cursor, int size)}{按流转时间筛选有流水的用户，按用户编号升序去重，返回游标之后的一页。}
-\method{FlowAggregate aggregateFlows(Long userId, YearMonth month)}{向 report 暴露流水汇总；向 shopping 提供耗速统计，禁止跨模块直接访问流水表。}
-
-\subsubsection{preentry：PreEntryService}
-
-对应：UC-05。PreEntryController：条码/账单/小票导入、可同步账单与批次查询、修改与删除条目、确认批次、日用品明细（API-PRE-01～09）。
-
-\method{BatchView importBill(Actor actor, ImportCommand cmd)}{事务外调用 BillGateway；格式过滤、字典分类与总额校验后持久化批次及条目。}
-
-\method{BatchView recognizeReceipt(Actor actor, ReceiptCommand cmd)}{I2 小票识别通过 integration 共享额度，执行 6.2 节三层校验后建批，复核前不入库。}
-
-\method{BatchView fromShopping(ShoppingBatchCommand cmd)}{shopping 传入来源项快照；同一组清单项仅复用待确认的 SHOPPING\_LIST 批次。}
-
-\method{BatchView reviseItem(Actor actor, ReviseItemCommand cmd)}{已确认批次不可修改。仅当 reviewed 为真时，将待复核条目从 REVIEW 转为 PENDING。}
-
-\method{BatchView deleteItem(Actor actor, Long batchId, Long preId)}{条目置 DELETED，不入库也不记账（API-PRE-06）。}
-
-\method{BatchView getBatch(Actor actor, Long batchId)}{返回批次、条目与重新计算的合计告警（API-PRE-03）。}
-
-\method{Page<BatchSummary> listBatches(Actor actor, BatchQuery query)}{按是否确认分页（API-PRE-07）。}
-
-\method{List<BillSummary> listBills(Actor actor, BillQuery query)}{事务外经 BillGateway 列出模拟账单并标注已导入（API-PRE-08）。}
-
-\method{Page<NonFoodItemView> listNonFood(Actor actor, YearMonth month, PageQuery page)}{按批次确认月份列出已确认日用品（API-PRE-09）。}
-
-\method{ConfirmationView confirm(Actor actor, ConfirmBatchCommand cmd)}{锁定批次并校验条目与总额。食材入库，正金额条目记账。采购批次同步发布确认事件。}
-
-\method{void archive(LocalDate today)}{J4 按保留期归档已确认记录并调用 FileStore 清理原图；幂等记录每项处理结果。}
-
-\subsubsection{expiry：ExpiryService}
-
-对应：UC-06。ExpiryController：临期汇总（API-EXP-01）；ExpiryJobs：J1/J2 与启动补偿。
-
-\method{void migrateDay(LocalDate day)}{通过 inventory 批量迁移，使用 job\_run\_log 记录开始、进度与成功。}
-
-\method{void remindDue(LocalDateTime now)}{分页取得到点用户；先重算该用户状态，再向 notify 发送当天红色食材汇总。}
-
-\method{void recover(LocalDateTime now)}{启动时检查当天 J1 成功记录并补跑；J2 补当天到点且未完成提醒的用户。}
-
-\method{ExpirySummary summarize(Actor actor)}{读取库存的已落库状态，按黄/红/灰分组展示。}
-
-\subsection{菜谱规划与采购清单子系统}
-
-\designfig{figures/classes_6.png}{菜谱规划与采购清单子系统实现类协作}{fig:classes6}
-
-\subsubsection{recipe：RecipeService}
-
-对应：UC-07、UC-11a、UC-12。RecipeController：公开浏览、保鲜常识、匹配与按菜谱扣减（API-RCP-01～07）；AdminRecipeController：官方菜谱、上下架与精选、保鲜常识维护（API-RCP-08～15）。用户投稿的审核入口在 community（API-COMM-07、08），由其调用本服务的 audit。
-
-\method{Page<RecipeView> browse(RecipeQuery query)}{公开浏览只返回已发布菜谱。详情按所选人数缩放定量配料，游客不查库存。管理端列表按页加载原始配料、基准份数、步骤和配图键，供编辑回填。}
-
-\method{List<MatchView> match(Long userId, MatchQuery query)}{先过滤忌口，再计算食材命中与黄/红加权，返回缺料及评分依据。}
-
-\method{IngredientPlan ingredients(Long userId, RecipePlanCommand cmd)}{按当前人数/servings 缩放；适量项只判断存在性；供 shopping 查询。}
-
-\method{DeductionPlan previewDeduction(Actor actor, RecipePlanCommand cmd)}{按过期日期先到先用生成库存扣减预览，携带批次编号与可用量快照。}
-
-\method{List<FlowView> consumeRecipe(Actor actor, RecipeConsumeCommand cmd)}{确认用户修改后的预览后调用 inventory.consumePlan；不跨表写库存。}
-
-\method{Long submit(Actor actor, RecipeDraftCommand cmd)}{创建/编辑本人草稿，提交后置 PENDING；community 可通过公开接口编排投稿。}
-
-\method{RecipeView audit(Actor admin, AuditRecipeCommand cmd)}{校验 CONTENT\_ADMIN、version 和原状态；驳回/下架原因至少 5 字；发布同步审核结果事件供 notify 保存。}
-
-\method{void saveTip(Actor admin, TipCommand cmd)}{由内容管理员维护 freshness\_tip；可空关联字典 id，不改字典。}
-
-\method{RecipeView saveOfficial(Actor admin, OfficialRecipeCommand cmd)}{新增或按 version 修改官方菜谱。按原料名保存用量、单位及主料标记，允许字典编号为空（RCP-09、10）。}
-
-\method{RecipeView changeStatus(Actor admin, RecipeStatusCommand cmd)}{按 version 上下架或设精选；下架用户投稿时发布结果事件（API-RCP-11）。}
-
-\method{Page<TipView> tips(TipQuery query)}{匿名只返回已发布常识；管理端可见全部（API-RCP-03、04、12）。}
-
-\method{void deleteTip(Actor admin, Long tipId)}{逻辑删除保鲜常识（API-RCP-15）。}
-
-\subsubsection{shopping：ShoppingService}
-
-对应：UC-08。ShoppingController：清单查询、手动添加、菜谱/缺料/AI 导入、清单编辑与删除、勾选同步、一键转入和取消计划菜谱（API-SHOP-01～09）。
-
-\method{FromRecipesResult addFromRecipes(Actor actor, FromRecipesCommand cmd)}{读取缩放用料，缺字典编号时按名称查词条。只买缺料时在内存中抵扣库存。合并同种、单位可换算的配料并记录各菜谱贡献量。}
-
-\method{List<ShoppingView> addFromAi(Actor actor, AiSelectionCommand cmd)}{读取 aichef 已保存方案，导入缺料，来源 AI\_PLAN 并记录 aiRecordId。}
-
-\method{ShoppingView saveManual(Actor actor, ShoppingCommand cmd)}{支持食品与日用品；校验基本单位与数量。}
-
-\method{ShoppingListResult list(Actor actor, boolean includeStocked)}{经 profile、inventory、report、sysadmin 获取人数、耗速、建议和默认保质期；现算 estimatedDays。}
-
-\method{SyncResult syncChecked(Actor actor, CheckedSyncCommand cmd)}{只同步 TO\_BUY/BOUGHT 勾选；已入库或已移除的条目不改动，返回每项是否接受及当前状态。}
-
-\method{ShoppingView updateItem(Actor actor, ShoppingUpdateCommand cmd)}{修改 TO\_BUY/BOUGHT 条目的数量或置 REMOVED（API-SHOP-05、07）。}
-
-\method{BatchView transfer(Actor actor, ShoppingTransferCommand cmd)}{锁选择项，校验 BOUGHT 且无活动批次；调用 preentry.fromShopping，关联批次后等待确认。}
-
-\method{void onBatchConfirmed(BatchConfirmed event)}{按用户与批次匹配，将确认项置为 STOCKED，解除同批其余项的关联。重复事件无副作用。}
-
-\method{List<ShoppingView> removeRecipe(Actor actor, Long recipeId)}{按 shopping\_item\_recipe 贡献量回减，归零先提示用户是否移除；锁定相关清单项。}
-
-\subsubsection{aichef：AiChefService}
-
-对应：UC-09。AiChefController：生成/换一批、历史查询、反馈、删除、按方案扣减和额度查询（API-AI-01～08）。
-
-\method{AiPlanView generate(Actor actor, AiGenerateCommand cmd)}{同 requestId 去重；读取库存/人数/忌口，额度计数加 1，调用 LlmGateway；校验后先存历史再返回。}
-
-\method{Page<AiPlanView> history(Actor actor, PageQuery query)}{只读取本人未删除记录；支持详情和回看。}
-
-\method{List<IngredientView> ingredients(Long userId, Long recordId, String dishKey)}{向 shopping 提供已保存菜品缺料；向 community 提供收藏快照。}
-
-\method{void feedback(Actor actor, AiFeedbackCommand cmd)}{只接受基线反馈枚举并更新本人记录。}
-
-\method{void deleteHistory(Actor actor, Long recordId)}{逻辑删除；不级联删除 community 已保存的 AI 菜品快照。}
-
-\method{QuotaView quota(Actor actor)}{经 integration 读取当日上限、已用与剩余次数（API-AI-08）。}
-
-\method{DeductionPlan preview(Actor actor, AiSelectionCommand cmd)}{根据已存菜品和 inventory 快照生成可确认扣减计划；确认时委托 inventory。}
-
-\subsection{消费损耗分析与社区子系统}
-
-\designfig{figures/classes_9.png}{消费损耗分析与社区子系统实现类协作（含 common 文件上传）}{fig:classes9}
-
-\subsubsection{ledger：LedgerService}
-
-对应：UC-04、UC-05、UC-08。LedgerController：按日汇总、本人账单分页与筛选（API-LEDG-01、02）；写入由库存/预录入服务发起。
-
-\method{ExpenseView record(ExpenseCommand cmd)}{写食品或日用品支出；同一食材或预录入条目只记一次（food\_id、pre\_entry\_item\_id 唯一），重复调用返回原记录。}
-
-\method{void reviseFoodAmount(FoodAmountCommand cmd)}{按 foodId 更新或补建食品账；沿用原购买日期，加入调用方事务。}
-
-\method{List<Long> confirmedExpenseIds(Long userId, List<Long> preIds)}{按原正金额条目的顺序返回本人首次确认产生的账单编号。}
-\method{List<Long> activeUsers(YearMonth month, Long cursor, int size)}{按购买日期筛选有账单的用户，游标规则同 inventory。}
-\method{ExpenseAggregate aggregate(Long userId, YearMonth month)}{提供食品/日用品、品类金额汇总，供 report 使用。}
-
-\method{Page<ExpenseView> list(Actor actor, ExpenseQuery query)}{带 userId、日期区间和品类条件查询。}
-
-\method{List<DailyExpense> daily(Actor actor, YearMonth month)}{按购买日期汇总食品与日用支出（API-LEDG-01）。}
-
-\subsubsection{report：ReportService}
-
-对应：UC-10。ReportController：月报、月份列表、品类明细、减量建议采纳/忽略（API-RPT-01～04）；ReportJobs：J3。
-
-\method{ReportView query(Actor actor, YearMonth month)}{历史月优先读归档；本月经 ledger/inventory 生成实时视图。}
-
-\method{MonthlyReport archive(Long userId, YearMonth month)}{一致性读快照内汇总并固化月报，与下月减量建议一起提交；用户/月唯一避免重复。}
-
-\method{List<AdviceView> advice(Long userId, YearMonth month)}{提供适用当月的 SUGGESTED/APPLIED 建议给 shopping，排除 IGNORED。}
-
-\method{void changeAdvice(Actor actor, AdviceCommand cmd)}{仅修改本人建议状态；应用建议不直接写采购数量，由采购操作确认后执行。}
-
-\method{List<MonthView> months(Actor actor)}{列出有数据的月份及是否归档（API-RPT-02）。}
-
-\method{CategoryDetail category(Actor actor, YearMonth month, Category category)}{归档月的品类金额与损耗率取自快照。缺失品类返回零金额、空损耗率和空单品列表（RPT-03）。}
-
-\method{void archiveAll(YearMonth month)}{按 ledger 与 inventory 的公开活动用户分页查询并取并集；使用任务日志记录进度。}
-
-\subsubsection{community：CommunityService}
-
-对应：UC-11b、UC-12。CommunityController：收藏、投稿与我的发布、举报（API-COMM-01～06）；AdminCommunityController：投稿审核与举报处理（API-COMM-07～10）。
-
-\method{FavoriteView favorite(Actor actor, FavoriteCommand cmd)}{公开菜谱按 id 收藏；AI 菜品通过 aichef 读取并保存独立快照，按对象唯一约束去重。}
-
-\method{void unfavorite(Actor actor, Long favoriteId)}{删除本人收藏；目标下架时仍允许取消。}
-
-\method{Page<FavoriteView> favorites(Actor actor, FavoriteQuery query)}{合并展示公开菜谱与 AI 菜品快照，标注已下架（API-COMM-03）。}
-
-\method{Long submitRecipe(Actor actor, RecipeDraftCommand cmd)}{委托 recipe 创建/提交投稿，community 不写 recipe 表。}
-
-\method{PostPage myPosts(Actor actor, PostQuery query)}{经 recipe 查询本人投稿及各状态计数（API-COMM-05）。}
-
-\method{RecipeView auditPost(Actor admin, AuditRecipeCommand cmd)}{委托 recipe.audit 完成按 version 的状态变更；作者通知由 recipe 发布的状态变更事件经 notify 落库（API-COMM-07、08）。}
-
-\method{Long report(Actor actor, ReportCommand cmd)}{验证目标公开菜谱，记录举报人和原因后创建 OPEN 工单。}
-
-\method{void handle(Actor admin, HandleTicketCommand cmd)}{校验工单版本；核实时调用 recipe 下架，更新工单和 notify 站内结果在同一数据库事务提交。}
-
-\Needspace{12\baselineskip}\subsection{横切与基础设施}
-
-\subsubsection{notify：NotificationService}
-
-对应：UC-06、UC-12。NotificationController：通知列表、已读、授权查询与登记（API-NTF-01～04）；监听审核与收件人更新事件。
-
-\method{void registerGrant(Actor actor, GrantCommand cmd)}{校验授权请求关联当前用户和模板；按请求标识去重增加授权次数，真实上游仍可能拒收。}
-
-\method{void notifyExpiry(ExpiryMessage cmd)}{按用户/日期去重；有授权次数则发微信，成功后次数减 1，失败或无次数转站内，记录 push\_log。}
-
-\method{void saveResult(ResultMessage cmd)}{业务事务内写站内通知；按业务键去重，避免审核重复通知。}
-
-\method{void onRecipientBound(RecipientBound event)}{消费 auth 发出的可信绑定事件，更新本模块订阅收件人映射。}
-
-\method{void markRead(Actor actor, Long notificationId)}{仅本人可读；重复已读操作幂等。}
-
-\method{NotificationPage list(Actor actor, NotificationQuery query)}{本人通知分页与未读数（API-NTF-01）。}
-
-\method{SubscriptionView subscription(Actor actor)}{返回模板编号与剩余授权次数（API-NTF-03）。}
-
-\subsubsection{integration：外部网关与文件存储}
-
-对应：外部协作。业务模块分别通过 WechatGateway、BillGateway 和 LlmGateway 调用微信、账单与模型服务，文件经 common.FileStore 存取。
-
-\method{WechatIdentity exchangeCode(String code)}{认证请求 3 秒截止，验证上游字段；密钥从环境配置读取。}
-
-\method{PushResult sendSubscribe(String openId, String templateId, Map<String, String> data)}{微信网关执行单次推送，返回成功、拒收或失败，由 notify 决定重试与站内降级。}
-\method{BillPayload fetchBill(BillQuery query)}{条码/支付账单/生鲜订单 Mock，3 秒截止；返回外部候选数据，不写业务表。}
-
-\method{LlmResult execute(LlmRequest request, QuotaTicket ticket)}{小票和配菜使用同一 QuotaManager；8 秒端到端上游截止，结构错误向调用方返回受控失败。}
-
-\method{QuotaTicket reserve(Long userId, String requestId)}{读取 ConfigReader 中当日上限，Redis 计数加 1，超限立即减回并拒绝；同一 requestId 已有历史时调用方直接返回，不再计数。}
-
-\method{void settle(QuotaTicket ticket, QuotaOutcome outcome)}{成功不做处理；失败将当日计数减 1。}
-
-\method{ObjectKey put(UploadSource source)}{实现 common.FileStore；只处理已通过校验的上传流，返回对象键与临时访问地址。}
-
-\method{void delete(String objectKey)}{实现 common.FileStore；删除对象，不存在视为成功（J4 使用）。}
-
-\Needspace{25\baselineskip}\subsubsection{common：CommonServices}
-
-对应：全部用例。FileController：上传（API-FILE-01）；其余为内部公共接口，其中 requireActor 属 ActorResolver 端口，由 auth 实现。
-
-\method{Actor requireActor(String bearerToken)}{按令牌查 Redis 会话构造 Actor，查不到返回 20001；角色和资源约束仍在业务服务检查。}
-
-\method{ConfigSnapshot readConfig()}{由 sysadmin 提供实现；强制安全参数在敏感动作前读取权威版本。}
-
-\method{void appendAudit(AuditCommand cmd)}{追加脱敏审计，与调用方变更同事务；认证失败独立事务提交后再向外抛业务错误。}
-
-\method{Page<AuditView> queryAudit(AuditQuery query)}{只读分页查询审计记录，时间跨度不超过 90 天；供 sysadmin 调用（API-SYS-10）。}
-
-\method{JobLease beginJob(JobCommand cmd)}{记录任务运行状态；单实例本地互斥配合唯一任务/日期，成功任务不重跑。}
-
-\method{void finishJob(JobLease lease, JobStatus status, String summary)}{任务结束时记 SUCCESS 或 FAILED、完成时间与脱敏摘要，并释放本地互斥。}
-
-\method{FileView upload(Actor actor, UploadCommand cmd)}{校验魔数、单图 5 MB、用途和归属，调用 FileStore 返回对象键；菜谱保存时另验最多 3 张。}
-
-\method{void publish(DomainEvent event)}{发布进程内同步事件；关键写入监听器异常向上传播，统一事务回滚。}
+\paragraph{SystemAdminController}
+SYS-03 通过 ConfigReader.readConfig 查询参数，重置后复用该查询。新增和修改字典项共用 saveDictionary，修改时从路径中取 dictId。

@@ -1,56 +1,75 @@
 % 负责人：李柏言
 \section{系统出错处理设计}\label{sec:errors}
-
-本章依据需求分析规约 3.1.3、4.3 及设计基线决策（D6、U1--U2、U4、U9--U12、U16、U21），定义系统的错误分类、统一业务码码段、面向用户的中文提示规范、各类异常的业务补救措施，以及日常备份恢复与可维护性设计。完整的逐条错误码枚举表由《详细设计规约》按本章划定的码段补全（R11）。
-
 \subsection{出错信息}\label{sec:error-messages}
+表 \ref{tab:error_classification} 按业务码列出 HTTP 状态、用户提示和来源接口。成功或有替代结果时沿用第 \ref{sec:api-conventions} 节的成功响应。客户端用业务码选择提示，排查时用 traceId 关联日志。
 
-所有前后端接口统一返回包含 \codename{code}（5 位业务码，0 表示成功）、\codename{message}（面向用户的规范中文提示，严禁暴露服务端堆栈、SQL 语句或数据库字段名）、\codename{data} 与 \codename{traceId}（全链路追踪编号）的四字段响应体（D6）。
-
-{\sloppy 5 位业务码按“首位领域 + 第二位模块 + 三位序号”编码：\codename{10xxx} 通用、\codename{11xxx} 文件上传；\codename{20xxx} / \codename{21xxx} / \codename{22xxx} 对应 \codename{auth} / \codename{profile} / \codename{sysadmin}；\codename{30xxx} / \codename{31xxx} / \codename{32xxx} 对应 \codename{inventory} / \codename{preentry} / \codename{expiry}；\codename{40xxx} / \codename{41xxx} / \codename{42xxx} 对应 \codename{recipe} / \codename{shopping} / \codename{aichef}；\codename{50xxx} / \codename{51xxx} / \codename{52xxx} 对应 \codename{ledger} / \codename{report} / \codename{community}；\codename{60xxx} 对应 \codename{notify}；\codename{90xxx}--\codename{93xxx} 分别对应微信、条码账单、大模型与对象存储四类外部依赖。七大类典型出错信息及处置规则见表 \ref{tab:error_classification}。\par}
-
-{\footnotesize\setlength{\tabcolsep}{3.5pt}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{5.8cm}@{}}
-\caption{系统出错分类、典型业务码与前端处置规范}\label{tab:error_classification}\\
-\toprule 出错类别 & HTTP & 典型业务码 & 规范中文提示示例 & 服务端记录与客户端处置\\\midrule
+{\small\renewcommand{\arraystretch}{0.90}\setlength{\tabcolsep}{4pt}\setlength{\LTpre}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.3cm}>{\raggedright\arraybackslash}p{1.1cm}>{\raggedright\arraybackslash}p{7.4cm}>{\raggedright\arraybackslash}p{5.7cm}@{}}
+\caption{业务码、提示与来源接口}\label{tab:error_classification}\\
+\toprule\rowcolor{HeaderBg}
+业务码 & HTTP & 含义与提示 & 来源接口\\\midrule
 \endfirsthead
-\toprule 出错类别 & HTTP & 典型业务码 & 规范中文提示示例 & 服务端记录与客户端处置（续）\\\midrule
+\toprule\rowcolor{HeaderBg}
+业务码 & HTTP & 含义与提示 & 来源接口\\\midrule
 \endhead
-认证异常 & 401 & \codename{20001} / \codename{20002} & “登录状态已失效，请重新登录”；“用户名或密码错误” & 令牌缺失、过期或凭据不符；失败登录写 \codename{audit_log}，前端清除本地令牌并跳登录页。\\
-权限与风控 & 403 & \codename{20003} / \codename{20004} / \codename{22001} & “账号已临时锁定”（附解锁时间）；“账号已被封禁”；“无权限，或不能封禁当前登录账号” & 覆盖密码锁定、管理员封禁、角色越权及管理员自封禁拦截；写审计日志，封禁态强制登出。\\
-参数与业务校验 & 400 & \codename{10001} / \codename{11001} / \codename{22002} / \codename{31001} & “图片格式、大小或张数不符”；“参数取值越界或阈值关系不成立”（如临期天数须小于接近临期天数）；“请先逐条核对标黄条目并勾选已核对总额” & 拦截格式越界、文件魔数不符、参数区间非法、驳回原因不足 5 字、预录入未完成复核等；表单原地高亮引导修正。\\
-资源与状态冲突 & 404 / 409 & \codename{10002} / \codename{52001} / \codename{20005} / \codename{31004} & “资源不存在或不属于当前用户”；“该内容已被其他管理员处理，请刷新”；“该微信已绑定其他账号”；“批次已确认，不能再修改” & 私有资源非本人访问统一返 404 防枚举；涵盖管理员审核的乐观锁冲突、已确认批次再修改及微信重复绑定（U21）。\\
-每日额度超限 & 429 & \codename{42001} / \codename{31003} & “今日 AI 配菜次数已用完”（页面另提供历史方案与本地匹配入口） & 命中 \codename{llmDailyLimit} 上限或功能关闭（U4）；前端直接提供跳转历史方案或本地匹配入口。\\
-外部依赖异常 & 200（降级） / 503 & \codename{90001} / \codename{91001} / \codename{92001} / \codename{93001} & “智能推荐服务繁忙，已为您切换本地推荐结果”（降级提示，HTTP 200）；“微信服务暂不可用”（页面引导改用账号密码登录）；“条码或账单服务暂不可用，请手动录入” & 有替代结果（如 AI 降级本地匹配）返 HTTP 200 并附降级标记；无替代结果返 503 并提示替代入口或稍后重试。\\
-系统内部故障 & 500 & \codename{10500} & “系统开小差，请稍后重试（附 traceId）” & 捕获未预期异常，服务端记录完整堆栈与 \codename{traceId}，响应体绝不透传内部实现细节。\\
+10001 & 400 & 参数校验失败 & 全部\\
+10002 & 404 & 资源不存在或不属于当前用户 & 全部\\
+10500 & 500 & 系统开小差，请稍后重试（附 traceId） & 全部\\
+11001 & 400 & 图片格式、大小或张数不符 & \opref{FILE-01}、\opref{COMM-04}\\
+20001 & 401 & 登录状态已失效，请重新登录 & 全部需登录接口\\
+20002 & 401 & 用户名或密码错误（提示剩余次数） & \opref{AUTH-01}、09\\
+20003 & 403 & 账号已临时锁定（提示解锁时间） & \opref{AUTH-01}、09\\
+20004 & 403 & 账号已被封禁 & \opref{AUTH-01}、02、09\\
+20005 & 409 & 该微信已绑定其他账号 & \opref{AUTH-07}\\
+20006 & 409 & 用户名已被占用 & \opref{AUTH-03}、06\\
+20007 & 400 & 请先设置登录密码再解绑微信 & \opref{AUTH-08}\\
+20008 & 400 & 原密码错误 & \opref{AUTH-06}\\
+20009 & 403 & 入口与账号角色不符 & \opref{AUTH-01}、09\\
+22001 & 403 & 无权限，或不能封禁当前登录账号 & \opref{SYS-02} 及全部管理端接口\\
+22002 & 400 & 参数取值越界或阈值关系不成立 & \opref{SYS-04}\\
+22003 & 409 & 字典标准名称已存在 & \opref{SYS-07}、08\\
+30001 & 409 & 食材已用完或已丢弃，不能再修改 & \opref{INV-05}\\
+30002 & 409 & 用量超过当前余量 & \opref{INV-06}～08\\
+30003 & 400 & 单位不同，无法自动换算 & \opref{INV-06}、\opref{RCP-07}、\opref{AI-07}\\
+30004 & 409 & 该记录已不可撤销 & \opref{INV-09}\\
+31001 & 400 & 请先逐条核对标黄条目并勾选已核对总额 & \opref{PRE-04}\\
+31003 & 429 & 今日识别次数已用完 & \opref{PRE-02}\\
+31004 & 409 & 批次已确认，不能再修改 & \opref{PRE-05}、06\\
+31005 & 404 & 条码未收录，请手动录入 & \opref{PRE-01}\\
+40001 & 404 & 菜谱不存在或未发布 & \opref{RCP-02}、\opref{COMM-06}\\
+40002 & 409 & 库存已变化，请重新预览 & \opref{RCP-07}、\opref{AI-07}\\
+40003 & 409 & 菜谱已被其他管理员修改 & \opref{RCP-10}、11\\
+41002 & 409 & 所选项未购买或已在待确认批次中 & \opref{SHOP-06}\\
+42001 & 429 & 今日 AI 配菜次数已用完 & \opref{AI-01}\\
+51001 & 409 & 建议已过适用月份 & \opref{RPT-04}\\
+52001 & 409 & 该内容已被其他管理员处理，请刷新 & \opref{COMM-08}、10\\
+52002 & 409 & 已举报过该菜谱 & \opref{COMM-06}\\
+60001 & 400 & 未绑定微信，无法订阅提醒 & \opref{NTF-04}\\
+90001 & 503 & 微信服务暂不可用 & \opref{AUTH-02}、07\\
+91001 & 503 & 条码或账单服务暂不可用，请手动录入 & \opref{PRE-01}、08\\
+92001 & 503 & 识别服务暂不可用，请改用手动或账单导入 & \opref{PRE-02}\\
+93001 & 503 & 图片存储暂不可用，请稍后重试 & \opref{FILE-01}\\
 \bottomrule\end{longtable}}
 
-\subsection{补救措施}\label{sec:recovery}
-
-围绕“不丢账、不误入冰箱、不漏提醒、外部故障不拖垮本地”，系统为六类核心异常制定明确的业务补救策略（见表 \ref{tab:recovery_measures}），确保故障发生时用户可观察到清晰状态并能安全恢复。
-
-{\footnotesize\setlength{\tabcolsep}{3.5pt}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{4.2cm}@{}}
-\caption{异常场景与业务补救措施表}\label{tab:recovery_measures}\\
-\toprule 故障场景 & 触发条件 & 补救与恢复机制 & 用户可观察的业务效果\\\midrule
-\endfirsthead
-\toprule 故障场景 & 触发条件 & 补救与恢复机制 & 用户可观察的业务效果（续）\\\midrule
-\endhead
-预录入双轨落库失败 & 确认批次时库存写入、双轨记账或采购清单回写任一步异常。 & 整批数据库事务回滚，批次保持未确认态；若提交成功后网络超时，客户端重试按 \codename{confirmed_at} 幂等返回原结果。 & 不产生半条库存或重复账单；用户核对提示后可安全再次点击确认。\\
-外部接口超时或不可用 & 微信/账单超时 $>3\text{ s}$、大模型超时 $>8\text{ s}$ 或返回非合法结构。 & 超时或响应异常时按场景降级。微信登录引导改用账密（无密码账号提示稍后重试，U21）；账单/小票转手动入库；AI 配菜退还额度并切本地匹配（U4）。 & 核心冰箱库存、手录入库、消费记账与本地菜谱功能完全不受外部上游故障影响。\\
-微信订阅推送失败或无次数 & 推送超时、微信拒收或用户剩余授权次数为 0（U2）。 & 推送失败在 5 秒内自动重试 2 次；仍失败或无次数时不扣减授权次数、记 \codename{push_log}，立即转为站内 \codename{notification} 通知。 & 首页红点横幅与站内预警中心立即展示临期提醒，不因推送失败丢失预警。\\
-定时任务漏跑或进程重启 & 服务器重启导致 J1、J2、J3 或 J4 错过预定时间点（U1）。 & 应用启动后 5 分钟内检查 \codename{job_run_log}，对当日未成功的 J1、J3、J4 自动补跑；J2 筛选条件自动覆盖漏推用户。 & 当日临期状态、提醒、月报归档与原图清理自动补齐，无须人工介入。\\
-超市弱网或断网环境 & 菜市场、地下超市网络中断（UC-08）。 & 小程序本地缓存展示采购清单并允许离线勾选 \codename{TO_BUY}/\codename{BOUGHT}，禁止离线转入库存；联网后逐项提交离线勾选。 & 离线勾选不丢失；已入库或已移除的条目以服务端状态为准并提示用户。\\
-数据库故障与数据恢复 & 单台 MySQL 发生误删或磁盘故障。 & 依靠每日 03:00 自动化全量备份与异地/COS 备份副本，定期执行恢复演练，故障时按最近备份点重建库表与业务数据。本期为单机单实例部署，没有热备或自动切换，99.5\% 的可用率只作为运维目标，通过监控与及时恢复尽力达成，不作为备份机制提供的保证。 & 故障期间服务不可用，恢复后最多丢失最近一次备份之后的数据；历史台账与审计可按备份点找回。\\
+\Needspace{10\baselineskip}\subsection{补救措施}\label{sec:recovery}
+{\small\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}p{3.1cm}p{6.3cm}p{6.3cm}@{}}
+\caption{异常发生后的恢复与界面反馈}\label{tab:recovery_measures}\\
+\toprule\rowcolor{HeaderBg} 场景 & 服务端处理 & 用户可执行的操作\\\midrule\endfirsthead
+\toprule\rowcolor{HeaderBg} 场景 & 服务端处理 & 用户可执行的操作\\\midrule\endhead
+参数或身份错误 & 参数错误时不写入业务数据。密码错误仍记录失败次数和审计。 & 在原表单修改输入。会话失效时重新登录，密码错误时查看剩余次数。\\
+版本或库存冲突 & 条件更新失败时回滚整组变更。 & 刷新审核对象或重新预览库存，再决定是否提交。\\
+预录入确认中断 & 事务失败则整批回滚。已提交的批次按 \opref{X32} 和原库存记录恢复首次结果。 & 保留批次号重试，分别核对食材数量与正金额账单数量。\\
+外部调用失败 & 超时、拒收和额度处理见第 \ref{sec:external} 章。配菜降级成功时仍返回本地结果。 & 微信登录失败且已设密码时可改用账密。导入失败可手动录入，模型额度用完可查历史。\\
+推送失败或无授权 & 未成功不扣次数，按用户和日期防重，改发站内通知。 & 在预警中心查看提醒，按需重新授权。\\
+任务漏跑 & 按表 \ref{tab:scheduled_jobs} 补跑，到点提醒按当日记录去重。 & 启动补偿后复查临期状态、当日提醒与归档月份。\\
+离线勾选 & \opref{SHOP-08} 仅更新未入库、未移除的项目，逐项返回当前状态。 & 恢复联网后同步勾选，以返回值修正本地缓存。离线时不可转入库存。\\
+数据库故障 & 暂停写入，按最近可用备份恢复，核对备份点后的新增数据。 & 恢复期间服务不可用。备份后的记录可能缺失，恢复后核对账单与库存。\\
 \bottomrule\end{longtable}}
 
 \subsection{系统维护设计}\label{sec:maintenance}
-
-为支撑后续编码联调、性能压测与课程答辩运维，系统从日志追踪、配置分级、测试桩与时钟注入、数据备份与归档四个维度建立清晰维护边界：
-
-\begin{enumerate}[label=（\arabic*）]
-  \item \textbf{全链路日志与隐私脱敏}：日志中间件为每个请求生成或透传唯一 \codename{traceId}，结构化输出时间戳、日志级别、模块名、操作、耗时与业务码，便于按 \codename{traceId} 跨模块定位问题。应用日志严禁打印明文密码、会话令牌、微信 OpenID 与小票原图内容；安全与管理类写操作按 U11 同事务写入只追加的 \codename{audit_log}。
-  \item \textbf{配置分级维护（U10）}：明确区分“在线热配”与“静态配置”两类参数。10 个高频风控、临期阈值、AI 额度与保留天数参数存放于 \codename{system_config}，由系统管理员在工作台在线调整、同事务写审计，提交后即生效；算法公式常数（如临期加权 1.5、减量系数 0.8、损耗阈值 20\%、置信度 0.85、总额偏差 5\%）及外部接口超时阈值（3 秒、8 秒）集中置于应用配置文件，杜绝代码硬编码，变更后重启应用生效。
-  \item \textbf{可注入时钟与独立 Mock 桩（U12）}：所有自然日计算统一依赖 \codename{common} 提供的可注入时钟（东八区），测试与答辩演示环境支持推进逻辑日期，用于验证 J1 全分区临期状态迁移、J3 跨月归档及 0.8 减量建议生效，而无须修改宿主机系统时间。微信、条码账单与大模型三类外部依赖通过配置在真实上游与独立 WireMock 服务之间无缝切换，便于回归测试与故障注入。
-  \item \textbf{应用任务与运维脚本职责分离}：应用内定时任务（J1--J4）仅负责业务状态迁移、提醒、月报归档及小票原图/预录入周期清理；MySQL 每日 03:00 全量备份、恢复演练，以及超出 \codename{auditRetentionDays} 的 \codename{audit_log} 导出至 COS 后清理，统一由具备专用数据库账号的宿主机运维脚本执行，确保应用进程始终不拥有对审计表的修改和删除权限（U11）。
-\end{enumerate}
+\begin{itemize}
+\item \textbf{定位故障。}按 traceId 查询请求时间、模块、操作、耗时与业务码。堆栈只写服务日志，日志不记录密码、令牌、OpenID 或小票图像。审计权限见第 \ref{sec:security} 节。
+\item \textbf{维护参数。}系统管理员经 \opref{SYS-03} 至 05 维护表 \ref{tab:sysconfig_keys} 中的参数。公式常数与外部超时由应用配置提供，变更后重启。用固定时钟和 WireMock 复现跨日及上游故障。
+\item \textbf{备份与回退。}按表 \ref{tab:scheduled_jobs} 备份数据库，另存应用版本和配置，定期试恢复。升级后检查登录、入库、扣减和月报。失败时停止写入、保留日志，确认旧版本兼容当前数据后回退应用。
+\end{itemize}

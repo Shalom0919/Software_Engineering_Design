@@ -1,260 +1,527 @@
 % 负责人：李泽远（初稿由文档组按第 2、4、6、7 章与基线 D6 整理；2026-12-09 团队代为评审确认，2026-12-24 按课程设计点评重构瘦身）
-% 直接编辑本文件；修改接口编号时同步检查第 4 章页面说明、2.3 节时序图与《详细设计规约》第 4、5 章。
+% 直接编辑本文件；修改接口编号时同步检查第 4 章页面说明、2.3 节时序图与《详细设计规约》第 3、4 章。
 
 \begingroup\sloppy\setlength{\emergencystretch}{3em}
 \section{接口设计}\label{sec:interfaces}
 
-本章按设计基线 D6 给出系统全部前后端接口（3.1 节）、跨子系统方法调用接口（3.2 节）与子系统内部调用接口（3.3 节）。接口归属与调用方向严格遵循 2.2 节表 \ref{tab:modules} 与表 \ref{tab:call_dir}。按接口编号查阅《详细设计规约》5.3 节的请求与返回字段、5.5 节的业务码。
+点击引用的接口编号可查看定义。业务码见表 \ref{tab:error_classification}。
 
 \subsection{前后端接口}\label{sec:frontend-api}
-
 \subsubsection{通用约定}\label{sec:api-conventions}
-
-\begin{enumerate}[label=（\arabic*）]
-  \item \textbf{路径与编号}：小程序接口前缀为 \codename{/api/v1/{模块}/…}，管理工作台前缀为 \codename{/api/v1/admin/{模块}/…}，统一文件上传为 \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}common/\allowbreak{}files}。编号格式为 \codename{API-{模块缩写}-{两位序号}}，全系统共 94 个接口（I1 74 个、I2 新增 20 个）。
-  \item \textbf{认证、匿名与前缀特例}：除表 \ref{tab:api_overview}“匿名”列为“是”的接口（U29 白名单及管理员登录 API-AUTH-09）外，请求头必须携带 \texttt{Authorization:\allowbreak{} Bearer <\allowbreak{}令牌>}，缺失或失效返回 401（业务码 20001）。小程序前缀仅接受 \codename{USER}，管理工作台前缀仅接受 \texttt{CONTENT\_\allowbreak{}ADMIN}/\texttt{SYSTEM\_\allowbreak{}ADMIN}，角色不符返回 403；\textbf{两项前缀特例}：（a）\texttt{POST /\allowbreak{}api/\allowbreak{}v1/\allowbreak{}auth/\allowbreak{}logout}（API-AUTH-04）同样允许 \texttt{CONTENT\_\allowbreak{}ADMIN} 与 \texttt{SYSTEM\_\allowbreak{}ADMIN} 调用以统一登出，带已失效令牌重复登出仍返回成功；（b）\codename{API-FILE-01} 允许 \codename{USER} 与 \texttt{CONTENT\_\allowbreak{}ADMIN} 调用（U16、U30）。
-  \item \textbf{统一响应与数据格式}：响应体固定为 \codename{{code, message, data, traceId}}（\codename{code=0} 为成功）。金额、数量、比率在 JSON 中以十进制字符串传递；日期为 \codename{YYYY-MM-DD}，提醒时刻为 \codename{HH:mm}，时间点为带 \codename{+08:00} 的 ISO 8601；分页统一使用 \codename{page}（从 1 开始）与 \codename{size}（1--100，默认 20）。
-  \item \textbf{幂等、并发与通用业务码}：扣减、计费与额度消耗类写接口由客户端提供 \texttt{operation\allowbreak{}Id}/\codename{requestId}，按菜谱扣减沿用预览返回的操作键，重试直返首次结果；预录入确认以 \codename{batchId} 为幂等键。仅 UC-12 菜谱审核与举报工单使用 \codename{version} 乐观锁（冲突返回 409）。通用业务码 10001（400 参数错）、10002（404 不存在或非本人）、20001（401 未登录）、10500（500 内部错）适用于全部接口；前端控件输入格式约束统一归位于 4.4.1 节表 \ref{tab:form_constraints}。
-  \item 表 \ref{tab:api_overview} 列出全部路由。3.1.3 至 3.1.7 节说明代表性调用，字段与校验见详设 5.3 节。
-\end{enumerate}
+\begin{itemize}
+\item \textbf{请求。}同表共用的用例编号列在表题中。各表省略路径前缀 \codename{/api/v1} 和编号前缀 API-。问号表示可选或可空，方括号表示列表。字段格式见第 \ref{sec:api-fields} 节。
+\item \textbf{身份。}除表 \ref{tab:api_overview} 允许游客访问的操作外，请求头须带 \texttt{Authorization: Bearer <令牌>}。无效令牌返回 20001，不能自动切换为游客。\opref{AUTH-04} 须带令牌，重复退出仍成功。
+\item \textbf{响应。}统一返回整数 code、文本 message、业务结果 data 和文本 traceId。成功时 code 为 0，表中只列 data。无适用值的字段可为空或省略。“分页”指查询参数 page（从 1 起）和 size（默认 20，范围 1 至 100），结果中 list 为本页记录，total 为记录总数。
+\item \textbf{重复提交。}\opref{INV-06} 至 08、\opref{RCP-07} 和 \opref{AI-07} 按用户、动作、库存批次和 operationId 去重，后两者沿用预览键。\opref{PRE-04} 使用 batchId，\opref{PRE-02}、\opref{AI-01} 和 \opref{NTF-04} 使用 requestId。\opref{RCP-10}、11 和 \opref{COMM-08}、10 按 version 检查并发修改。
+\end{itemize}
 
 \subsubsection{接口总表}\label{sec:api-overview}
+94 个接口中，I1 提供 74 个，I2 新增 20 个。“用户”指普通用户。点击页码可查看接口字段。
 
-表 \ref{tab:api_overview} 按子系统列出全部 94 个接口及所属控制器类（“用户”指 \codename{USER}，“游客/用户”表示允许匿名访问）。
-
-{\scriptsize\setlength{\tabcolsep}{2.0pt}\renewcommand{\arraystretch}{1.06}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{2.05cm}>{\raggedright\arraybackslash}p{2.55cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{1.45cm}>{\centering\arraybackslash}p{0.6cm}>{\centering\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{1.2cm}@{}}
-\caption{鲜厨管家前后端接口总表（94 个接口与所属 Controller）}\label{tab:api_overview}\\
-\toprule 编号 & 名称 & 所属 Controller & 方法与路径 & 角色 & 匿名 & 迭代 & 用例\\\midrule\endfirsthead
-\toprule 编号 & 名称 & 所属 Controller & 方法与路径 & 角色 & 匿名 & 迭代 & 用例（续）\\\midrule\endhead
-\multicolumn{8}{@{}l}{\textbf{\color{PrimaryBlue}用户与权限管理子系统接口（22 个）}}\\
-\mbox{API-AUTH-01} & 账密登录 & \texttt{Auth\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}auth/\allowbreak{}login} & 游客 & 是 & I1 & UC-01\\
-\mbox{API-AUTH-02} & 微信登录 & \texttt{Auth\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}auth/\allowbreak{}wechat-login} & 游客 & 是 & I1 & UC-01\\
-\mbox{API-AUTH-03} & 注册账号 & \texttt{Auth\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}auth/\allowbreak{}register} & 游客 & 是 & I1 & UC-01\\
-\mbox{API-AUTH-04} & 退出登录 & \texttt{Auth\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}auth/\allowbreak{}logout} & 用户/管理员 & 否 & I1 & UC-01\\
-\mbox{API-AUTH-05} & 查询安全状态 & \texttt{Auth\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}auth/\allowbreak{}security} & 用户 & 否 & I1 & UC-01\\
-\mbox{API-AUTH-06} & 补设或改账密 & \texttt{Auth\allowbreak{}Controller} & PUT \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}auth/\allowbreak{}credentials} & 用户 & 否 & I1 & UC-01\\
-\mbox{API-AUTH-07} & 绑定微信 & \texttt{Auth\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}auth/\allowbreak{}wechat-binding} & 用户 & 否 & I1 & UC-01\\
-\mbox{API-AUTH-08} & 解绑微信 & \texttt{Auth\allowbreak{}Controller} & DELETE \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}auth/\allowbreak{}wechat-binding} & 用户 & 否 & I1 & UC-01\\
-\mbox{API-AUTH-09} & 管理员登录 & \texttt{AdminAuth\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}auth/\allowbreak{}login} & 游客(工作台) & 是 & I1 & UC-03,12\\
-\mbox{API-PROF-01} & 查询个人偏好 & \texttt{Profile\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}profile} & 用户 & 否 & I1 & UC-02\\
-\mbox{API-PROF-02} & 修改个人偏好 & \texttt{Profile\allowbreak{}Controller} & PUT \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}profile} & 用户 & 否 & I1 & UC-02\\
-\mbox{API-PROF-03} & 修改居家人数 & \texttt{Profile\allowbreak{}Controller} & PATCH \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}profile/\allowbreak{}household-size} & 用户 & 否 & I1 & UC-02\\
-\mbox{API-SYS-01} & 账号列表 & \texttt{SystemAdmin\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}accounts} & 系统管理员 & 否 & I1 & UC-03\\
-\mbox{API-SYS-02} & 封禁或解封 & \texttt{SystemAdmin\allowbreak{}Controller} & PUT \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}accounts/\allowbreak{}\{userId\}/\allowbreak{}status} & 系统管理员 & 否 & I1 & UC-03\\
-\mbox{API-SYS-03} & 查询系统参数 & \texttt{SystemAdmin\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}configs} & 系统管理员 & 否 & I1 & UC-03\\
-\mbox{API-SYS-04} & 修改系统参数 & \texttt{SystemAdmin\allowbreak{}Controller} & PUT \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}configs} & 系统管理员 & 否 & I1--I2 & UC-03\\
-\mbox{API-SYS-05} & 恢复默认参数 & \texttt{SystemAdmin\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}configs/\allowbreak{}reset} & 系统管理员 & 否 & I1 & UC-03\\
-\mbox{API-SYS-06} & 字典项列表 & \texttt{SystemAdmin\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}dict-items} & 系统管理员 & 否 & I1 & UC-03\\
-\mbox{API-SYS-07} & 新增字典项 & \texttt{SystemAdmin\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}dict-items} & 系统管理员 & 否 & I1 & UC-03\\
-\mbox{API-SYS-08} & 修改字典项 & \texttt{SystemAdmin\allowbreak{}Controller} & PUT \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}dict-items/\allowbreak{}\{dictId\}} & 系统管理员 & 否 & I1 & UC-03\\
-\mbox{API-SYS-09} & 删除字典项 & \texttt{SystemAdmin\allowbreak{}Controller} & DELETE \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}dict-items/\allowbreak{}\{dictId\}} & 系统管理员 & 否 & I1 & UC-03\\
-\mbox{API-SYS-10} & 审计日志查询 & \texttt{SystemAdmin\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}audit-logs} & 系统管理员 & 否 & I1 & UC-03\\
+{\linespread{1.02}\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.02}
+\begin{longtable}{@{}p{2.85cm}p{4.65cm}p{5.3cm}p{2.35cm}r@{}}
+\caption{接口编号、访问权限与控制器索引}\label{tab:api_overview}\\
+\toprule\rowcolor{HeaderBg} 编号 & 控制器 & 访问角色 & 迭代 & 页\\\midrule\endfirsthead
+\toprule\rowcolor{HeaderBg} 编号 & 控制器 & 访问角色 & 迭代 & 页\\\midrule\endhead
+\multicolumn{5}{@{}l}{\textbf{\color{PrimaryBlue}用户与权限管理}}\\*
+AUTH-01～08 & AuthController & 01～03 游客，04 用户或管理员，05～08 用户 & I1 & \pageref{api:AuthController}\\
+AUTH-09 & AdminAuthController & 游客 & I1 & \pageref{api:AdminAuthController}\\
+PROF-01～03 & ProfileController & 用户 & I1 & \pageref{api:ProfileController}\\
+SYS-01～10 & SystemAdminController & 系统管理员 & I1，04 跨两轮 & \pageref{api:SystemAdminController}\\
 \midrule
-\multicolumn{8}{@{}l}{\textbf{\color{PrimaryBlue}冰箱库存与临期预警子系统接口（19 个）}}\\
-\mbox{API-INV-01} & 库存列表 & \texttt{Inventory\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}inventory/\allowbreak{}foods} & 用户 & 否 & I1 & UC-04,06\\
-\mbox{API-INV-02} & 库存概览 & \texttt{Inventory\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}inventory/\allowbreak{}overview} & 用户 & 否 & I1 & UC-04\\
-\mbox{API-INV-03} & 入库预估 & \texttt{Inventory\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}inventory/\allowbreak{}foods/\allowbreak{}estimate} & 用户 & 否 & I1 & UC-04\\
-\mbox{API-INV-04} & 手动入库 & \texttt{Inventory\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}inventory/\allowbreak{}foods} & 用户 & 否 & I1 & UC-04\\
-\mbox{API-INV-05} & 修改食材信息 & \texttt{Inventory\allowbreak{}Controller} & PUT \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}inventory/\allowbreak{}foods/\allowbreak{}\{foodId\}} & 用户 & 否 & I1 & UC-04\\
-\mbox{API-INV-06} & 消耗扣减 & \texttt{Inventory\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}inventory/\allowbreak{}foods/\allowbreak{}\{foodId\}/\allowbreak{}consume} & 用户 & 否 & I1 & UC-04\\
-\mbox{API-INV-07} & 过期丢弃 & \texttt{Inventory\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}inventory/\allowbreak{}foods/\allowbreak{}\{foodId\}/\allowbreak{}discard} & 用户 & 否 & I1 & UC-04,10\\
-\mbox{API-INV-08} & 更新调料余量 & \texttt{Inventory\allowbreak{}Controller} & PUT \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}inventory/\allowbreak{}foods/\allowbreak{}\{foodId\}/\allowbreak{}remaining-level} & 用户 & 否 & I1 & UC-04\\
-\mbox{API-INV-09} & 撤销最近核销 & \texttt{Inventory\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}inventory/\allowbreak{}logs/\allowbreak{}\{logId\}/\allowbreak{}revoke} & 用户 & 否 & I1 & UC-04\\
-\mbox{API-EXP-01} & 临期预警汇总 & \texttt{Expiry\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}expiry/\allowbreak{}summary} & 用户 & 否 & I1 & UC-06\\
-\mbox{API-PRE-01} & 创建外部批次 & \texttt{PreEntry\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}preentry/\allowbreak{}batches} & 用户 & 否 & I1 & UC-05\\
-\mbox{API-PRE-02} & 小票识别建批 & \texttt{PreEntry\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}preentry/\allowbreak{}receipts} & 用户 & 否 & I2 & UC-05\\
-\mbox{API-PRE-03} & 批次详情 & \texttt{PreEntry\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}preentry/\allowbreak{}batches/\allowbreak{}\{batchId\}} & 用户 & 否 & I1 & UC-05\\
-\mbox{API-PRE-04} & 确认批次分账 & \texttt{PreEntry\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}preentry/\allowbreak{}batches/\allowbreak{}\{batchId\}/\allowbreak{}confirm} & 用户 & 否 & I1 & UC-05,08\\
-\mbox{API-PRE-05} & 修改预录入项 & \texttt{PreEntry\allowbreak{}Controller} & PUT \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}preentry/\allowbreak{}batches/\allowbreak{}\{batchId\}/\allowbreak{}items/\allowbreak{}\{preId\}} & 用户 & 否 & I1 & UC-05\\
-\mbox{API-PRE-06} & 删除预录入项 & \texttt{PreEntry\allowbreak{}Controller} & DELETE \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}preentry/\allowbreak{}batches/\allowbreak{}\{batchId\}/\allowbreak{}items/\allowbreak{}\{preId\}} & 用户 & 否 & I1 & UC-05\\
-\mbox{API-PRE-07} & 预录入批次表 & \texttt{PreEntry\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}preentry/\allowbreak{}batches} & 用户 & 否 & I1 & UC-05\\
-\mbox{API-PRE-08} & 可同步账单表 & \texttt{PreEntry\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}preentry/\allowbreak{}bills} & 用户 & 否 & I1 & UC-05\\
-\mbox{API-PRE-09} & 已确认日用品 & \texttt{PreEntry\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}preentry/\allowbreak{}non-food-items} & 用户 & 否 & I1 & UC-05,10\\
+\multicolumn{5}{@{}l}{\textbf{\color{PrimaryBlue}冰箱库存与临期预警}}\\*
+INV-01～09 & InventoryController & 用户 & I1 & \pageref{api:InventoryController}\\
+EXP-01 & ExpiryController & 用户 & I1 & \pageref{api:ExpiryController}\\
+PRE-01～09 & PreEntryController & 用户 & 仅 02 为 I2 & \pageref{api:PreEntryController}\\
 \midrule
-\multicolumn{8}{@{}l}{\textbf{\color{PrimaryBlue}菜谱规划与采购清单子系统接口（32 个）}}\\
-\mbox{API-RCP-01} & 公开菜谱列表 & \texttt{Recipe\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}recipe/\allowbreak{}recipes} & 游客/用户 & 是 & I1 & UC-11a\\
-\mbox{API-RCP-02} & 菜谱详情 & \texttt{Recipe\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}recipe/\allowbreak{}recipes/\allowbreak{}\{recipeId\}} & 游客/用户 & 是 & I1 & UC-07,11a\\
-\mbox{API-RCP-03} & 保鲜常识列表 & \texttt{Recipe\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}recipe/\allowbreak{}tips} & 游客/用户 & 是 & I1 & UC-11a\\
-\mbox{API-RCP-04} & 保鲜常识详情 & \texttt{Recipe\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}recipe/\allowbreak{}tips/\allowbreak{}\{tipId\}} & 游客/用户 & 是 & I1 & UC-11a\\
-\mbox{API-RCP-05} & 本地临期匹配 & \texttt{Recipe\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}recipe/\allowbreak{}match} & 用户 & 否 & I1 & UC-07\\
-\mbox{API-RCP-06} & 菜谱扣减预览 & \texttt{Recipe\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}recipe/\allowbreak{}recipes/\allowbreak{}\{recipeId\}/\allowbreak{}deduction-preview} & 用户 & 否 & I1 & UC-07\\
-\mbox{API-RCP-07} & 确认菜谱扣减 & \texttt{Recipe\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}recipe/\allowbreak{}recipes/\allowbreak{}\{recipeId\}/\allowbreak{}deduction} & 用户 & 否 & I1 & UC-07\\
-\mbox{API-RCP-08} & 管理菜谱列表 & \texttt{AdminRecipe\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}recipes} & 内容管理员 & 否 & I1 & UC-12\\
-\mbox{API-RCP-09} & 新增官方菜谱 & \texttt{AdminRecipe\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}recipes} & 内容管理员 & 否 & I1 & UC-12\\
-\mbox{API-RCP-10} & 修改官方菜谱 & \texttt{AdminRecipe\allowbreak{}Controller} & PUT \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}recipes/\allowbreak{}\{recipeId\}} & 内容管理员 & 否 & I1 & UC-12\\
-\mbox{API-RCP-11} & 上下架与精选 & \texttt{AdminRecipe\allowbreak{}Controller} & PATCH \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}recipes/\allowbreak{}\{recipeId\}/\allowbreak{}status} & 内容管理员 & 否 & I1 & UC-12\\
-\mbox{API-RCP-12} & 管理常识列表 & \texttt{AdminRecipe\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}tips} & 内容管理员 & 否 & I1 & UC-12\\
-\mbox{API-RCP-13} & 新增保鲜常识 & \texttt{AdminRecipe\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}tips} & 内容管理员 & 否 & I1 & UC-12\\
-\mbox{API-RCP-14} & 修改保鲜常识 & \texttt{AdminRecipe\allowbreak{}Controller} & PUT \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}tips/\allowbreak{}\{tipId\}} & 内容管理员 & 否 & I1 & UC-12\\
-\mbox{API-RCP-15} & 删除保鲜常识 & \texttt{AdminRecipe\allowbreak{}Controller} & DELETE \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}tips/\allowbreak{}\{tipId\}} & 内容管理员 & 否 & I1 & UC-12\\
-\mbox{API-SHOP-01} & 查询采购清单 & \texttt{Shopping\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}items} & 用户 & 否 & I1 & UC-08\\
-\mbox{API-SHOP-02} & 手动加清单项 & \texttt{Shopping\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}items} & 用户 & 否 & I1 & UC-08\\
-\mbox{API-SHOP-03} & 按菜谱加清单 & \texttt{Shopping\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}items/\allowbreak{}from-recipes} & 用户 & 否 & I1 & UC-07,08\\
-\mbox{API-SHOP-04} & AI 缺料加清单 & \texttt{Shopping\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}items/\allowbreak{}from-ai} & 用户 & 否 & I2 & UC-08,09\\
-\mbox{API-SHOP-05} & 修改清单项 & \texttt{Shopping\allowbreak{}Controller} & PUT \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}items/\allowbreak{}\{itemId\}} & 用户 & 否 & I1 & UC-08\\
-\mbox{API-SHOP-06} & 一键转入冰箱 & \texttt{Shopping\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}transfer} & 用户 & 否 & I1 & UC-08,05\\
-\mbox{API-SHOP-07} & 删除清单项 & \texttt{Shopping\allowbreak{}Controller} & DELETE \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}items/\allowbreak{}\{itemId\}} & 用户 & 否 & I1 & UC-08\\
-\mbox{API-SHOP-08} & 弱网勾选同步 & \texttt{Shopping\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}items/\allowbreak{}sync-checked} & 用户 & 否 & I1 & UC-08\\
-\mbox{API-SHOP-09} & 取消计划菜谱 & \texttt{Shopping\allowbreak{}Controller} & DELETE \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}shopping/\allowbreak{}recipes/\allowbreak{}\{recipeId\}} & 用户 & 否 & I1 & UC-08\\
-\mbox{API-AI-01} & 生成或换一批 & \texttt{AiChef\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}aichef/\allowbreak{}generate} & 用户 & 否 & I2 & UC-09\\
-\mbox{API-AI-02} & AI 历史列表 & \texttt{AiChef\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}aichef/\allowbreak{}records} & 用户 & 否 & I2 & UC-09\\
-\mbox{API-AI-03} & AI 历史详情 & \texttt{AiChef\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}aichef/\allowbreak{}records/\allowbreak{}\{recordId\}} & 用户 & 否 & I2 & UC-09\\
-\mbox{API-AI-04} & 提交方案反馈 & \texttt{AiChef\allowbreak{}Controller} & PUT \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}aichef/\allowbreak{}records/\allowbreak{}\{recordId\}/\allowbreak{}feedback} & 用户 & 否 & I2 & UC-09\\
-\mbox{API-AI-05} & 删除 AI 历史 & \texttt{AiChef\allowbreak{}Controller} & DELETE \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}aichef/\allowbreak{}records/\allowbreak{}\{recordId\}} & 用户 & 否 & I2 & UC-09\\
-\mbox{API-AI-06} & 方案扣减预览 & \texttt{AiChef\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}aichef/\allowbreak{}records/\allowbreak{}\{recordId\}/\allowbreak{}deduction-preview} & 用户 & 否 & I2 & UC-09\\
-\mbox{API-AI-07} & 确认方案扣减 & \texttt{AiChef\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}aichef/\allowbreak{}records/\allowbreak{}\{recordId\}/\allowbreak{}deduction} & 用户 & 否 & I2 & UC-09\\
-\mbox{API-AI-08} & 查询今日额度 & \texttt{AiChef\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}aichef/\allowbreak{}quota} & 用户 & 否 & I2 & UC-05,09\\
+\multicolumn{5}{@{}l}{\textbf{\color{PrimaryBlue}菜谱规划与采购清单}}\\*
+RCP-01～07 & RecipeController & 01～04 游客或用户，其余为用户 & I1 & \pageref{api:RecipeController}\\
+RCP-08～15 & AdminRecipeController & 内容管理员 & I1 & \pageref{api:AdminRecipeController}\\
+SHOP-01～09 & ShoppingController & 用户 & 仅 04 为 I2 & \pageref{api:ShoppingController}\\
+AI-01～08 & AiChefController & 用户 & I2 & \pageref{api:AiChefController}\\
 \midrule
-\multicolumn{8}{@{}l}{\textbf{\color{PrimaryBlue}消费损耗分析与社区子系统接口（16 个）}}\\
-\mbox{API-LEDG-01} & 按日消费汇总 & \texttt{Ledger\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}ledger/\allowbreak{}daily} & 用户 & 否 & I1 & UC-10\\
-\mbox{API-LEDG-02} & 账单明细 & \texttt{Ledger\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}ledger/\allowbreak{}expenses} & 用户 & 否 & I1 & UC-10\\
-\mbox{API-RPT-01} & 查询月报 & \texttt{Report\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}report/\allowbreak{}monthly} & 用户 & 否 & I1 & UC-10\\
-\mbox{API-RPT-02} & 月报月份列表 & \texttt{Report\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}report/\allowbreak{}months} & 用户 & 否 & I1 & UC-10\\
-\mbox{API-RPT-03} & 品类下钻 & \texttt{Report\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}report/\allowbreak{}monthly/\allowbreak{}\{month\}/\allowbreak{}categories/\allowbreak{}\{category\}} & 用户 & 否 & I1 & UC-10\\
-\mbox{API-RPT-04} & 处理减量建议 & \texttt{Report\allowbreak{}Controller} & PUT \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}report/\allowbreak{}advices/\allowbreak{}\{adviceId\}} & 用户 & 否 & I1 & UC-10,08\\
-\mbox{API-COMM-01} & 收藏菜谱/AI & \texttt{Community\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}community/\allowbreak{}favorites} & 用户 & 否 & I2 & UC-11b\\
-\mbox{API-COMM-02} & 取消收藏 & \texttt{Community\allowbreak{}Controller} & DELETE \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}community/\allowbreak{}favorites/\allowbreak{}\{favoriteId\}} & 用户 & 否 & I2 & UC-11b\\
-\mbox{API-COMM-03} & 我的收藏列表 & \texttt{Community\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}community/\allowbreak{}favorites} & 用户 & 否 & I2 & UC-11b\\
-\mbox{API-COMM-04} & 提交/重提投稿 & \texttt{Community\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}community/\allowbreak{}posts} & 用户 & 否 & I2 & UC-11b\\
-\mbox{API-COMM-05} & 我的发布 & \texttt{Community\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}community/\allowbreak{}posts/\allowbreak{}mine} & 用户 & 否 & I2 & UC-11b\\
-\mbox{API-COMM-06} & 举报菜谱 & \texttt{Community\allowbreak{}Controller} & POST \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}community/\allowbreak{}tickets} & 用户 & 否 & I2 & UC-12\\
-\mbox{API-COMM-07} & 待审投稿列表 & \texttt{Admin\allowbreak{}Community\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}community/\allowbreak{}posts} & 内容管理员 & 否 & I2 & UC-12\\
-\mbox{API-COMM-08} & 审核投稿 & \texttt{Admin\allowbreak{}Community\allowbreak{}Controller} & PUT \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}community/\allowbreak{}posts/\allowbreak{}\{recipeId\}/\allowbreak{}audit} & 内容管理员 & 否 & I2 & UC-12\\
-\mbox{API-COMM-09} & 举报工单列表 & \texttt{Admin\allowbreak{}Community\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}community/\allowbreak{}tickets} & 内容管理员 & 否 & I2 & UC-12\\
-\mbox{API-COMM-10} & 处理举报 & \texttt{Admin\allowbreak{}Community\allowbreak{}Controller} & PUT \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}admin/\allowbreak{}community/\allowbreak{}tickets/\allowbreak{}\{ticketId\}} & 内容管理员 & 否 & I2 & UC-12\\
+\multicolumn{5}{@{}l}{\textbf{\color{PrimaryBlue}消费损耗分析与社区}}\\*
+LEDG-01～02 & LedgerController & 用户 & I1 & \pageref{api:LedgerController}\\
+RPT-01～04 & ReportController & 用户 & I1 & \pageref{api:ReportController}\\
+COMM-01～06 & CommunityController & 用户 & I2 & \pageref{api:CommunityController}\\
+COMM-07～10 & AdminCommunityController & 内容管理员 & I2 & \pageref{api:AdminCommunityController}\\
 \midrule
-\multicolumn{8}{@{}l}{\textbf{\color{PrimaryBlue}横切模块接口（5 个）}}\\
-\mbox{API-NTF-01} & 站内通知列表 & \texttt{Notification\allowbreak{}Controller} & GET \texttt{/\allowbreak{}api/\allowbreak{}v1/\allowbreak{}notify/\allowbreak{}notifications} & 用户 & 否 & I1 & UC-06,12\\
-\mbox{API-NTF-02} & 标记通知已读 & \texttt{Notification\allowbreak Controller} & PUT \texttt{/\allowbreak api/\allowbreak v1/\allowbreak notify/\allowbreak notifications/\allowbreak \{id\}/\allowbreak read} & 用户 & 否 & I1 & UC-06\\
-\mbox{API-NTF-03} & 查询授权次数 & \texttt{Notification\allowbreak Controller} & GET \texttt{/\allowbreak api/\allowbreak v1/\allowbreak notify/\allowbreak subscriptions} & 用户 & 否 & I1 & UC-06\\
-\mbox{API-NTF-04} & 登记订阅授权 & \texttt{Notification\allowbreak Controller} & POST \texttt{/\allowbreak api/\allowbreak v1/\allowbreak notify/\allowbreak subscriptions} & 用户 & 否 & I1 & UC-06\\
-\mbox{API-FILE-01} & 上传图片 & \texttt{File\allowbreak Controller} & POST \texttt{/\allowbreak api/\allowbreak v1/\allowbreak common/\allowbreak files} & 用户/内容管理员 & 否 & I1 & UC-05,\allowbreak 11b,12\\
+\multicolumn{5}{@{}l}{\textbf{\color{PrimaryBlue}横切模块}}\\*
+NTF-01～04 & NotificationController & 用户 & I1 & \pageref{api:NotificationController}\\
+FILE-01 & FileController & 用户或内容管理员 & I1 & \pageref{api:FileController}\\
 \bottomrule\end{longtable}}
 
-\subsubsection{用户与权限管理子系统接口}\label{sec:api-user}
-小程序经 AuthController 提交凭据，工作台使用 AdminAuthController。以 AUTH-01 为例，AuthService 校验角色、锁定状态和密码，更新失败计数与审计，成功后签发令牌。安全规则见 2.4 节。
-\subsubsection{冰箱库存与临期预警子系统接口}\label{sec:api-fridge}
-INV-06 的 InventoryController 将扣减请求交给 InventoryService，按单位折算并记录流水，返回余量、状态与可撤销的流水编号。PRE-04 的 PreEntryController 接收复核结果，由 PreEntryService 在同一事务内分流入库和正金额记账。数量或金额越界返回 10001，未完成复核返回 31001，重复确认不计入后续补建的账单。
-\subsubsection{菜谱规划与采购清单子系统接口}\label{sec:api-recipe}
-RCP-05 经 RecipeController 匹配菜谱，排除忌口和无效库存。排序分数对临期主料按 1.5 计权，界面命中率不加权。SHOP-06 经 ShoppingController 将已购项转为预录入批次。已在待确认批次或尚未购买的项返回 41002，确认与释放规则见 X10。
-\subsubsection{消费损耗分析与社区子系统接口}\label{sec:api-analysis}
-RPT-01 经 ReportController 按月查报告，优先读归档。未归档时实时汇总账单和流水。归档缺失的品类返回零金额、空损耗率与空单品列表。零分母及减量条件见详设 6.8 节。
-\subsubsection{横切模块接口}\label{sec:api-infra}
-通知授权与站内消息由 NotificationController 处理。文件经 FileController 校验后存入 COS，业务记录只持有对象键。
+% 一组控制器只写一次调用双方。每行依次给出编号、操作、相对路径、用例、入参与结果。
+\newenvironment{apigroup}[3][]{%
+\def\sharedUC{#1}%
+\def\groupname{\texttt{#3}\ifx\sharedUC\empty\else\enspace（UC-#1）\fi}%
+\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.05cm}>{\raggedright\arraybackslash}p{5.25cm}>{\raggedright\arraybackslash}p{7cm}@{}}
+\caption{#2 $\rightarrow$ \groupname}\label{api:#3}\\
+\toprule\rowcolor{HeaderBg} 接口与路径 & 请求参数 & 返回数据\\\midrule\endfirsthead
+\toprule\multicolumn{3}{@{}l}{\textbf{\color{PrimaryBlue}\groupname（续）}}\\*
+\rowcolor{HeaderBg}接口与路径 & 请求参数 & 返回数据\\\midrule\endhead
+}{\bottomrule\end{longtable}}
+\newcommand{\apirow}[6]{\textbf{\opdef{#1}}\enspace #2\newline \texttt{#3}\ifx\sharedUC\empty\newline {\color{TextMuted}UC-#4}\fi & #5 & #6\\[2pt]}
 
+\clearpage
+\subsubsection{用户与权限管理接口}\label{sec:api-user}
+\begin{apigroup}[01]{小程序及管理工作台（工作台仅用 \opref{AUTH-04}）}{AuthController}
+\apirow{AUTH-01}{账密登录}{POST /\allowbreak{}auth/\allowbreak{}login}{01}
+  {请求体 username\,文本，password\,文本}
+  {token\,文本，userId\,整数，role\,枚举，nickname\,文本，passwordSet\,布尔，wechatBound\,布尔}
+\apirow{AUTH-02}{微信登录}{POST /\allowbreak{}auth/\allowbreak{}wechat-login}{01}
+  {请求体 jsCode\,文本}
+  {token\,文本，userId\,整数，nickname\,文本，newAccount\,布尔，needSetPassword\,布尔}
+\apirow{AUTH-03}{注册账号}{POST /\allowbreak{}auth/\allowbreak{}register}{01}
+  {请求体 username\,文本，password\,文本，nickname?\,文本}
+  {token\,文本，userId\,整数，nickname\,文本}
+\apirow{AUTH-04}{退出登录}{POST /\allowbreak{}auth/\allowbreak{}logout}{01}
+  {无}
+  {无}
+\apirow{AUTH-05}{查询安全状态}{GET /\allowbreak{}auth/\allowbreak{}security}{01}
+  {无}
+  {username\,文本，passwordSet\,布尔，wechatBound\,布尔}
+\apirow{AUTH-06}{补设或改账密}{PUT /\allowbreak{}auth/\allowbreak{}credentials}{01}
+  {请求体 username?\,文本，oldPassword?\,文本，newPassword\,文本}
+  {username\,文本，passwordSet\,布尔}
+\apirow{AUTH-07}{绑定微信}{POST /\allowbreak{}auth/\allowbreak{}wechat-binding}{01}
+  {请求体 jsCode\,文本}
+  {wechatBound\,布尔}
+\apirow{AUTH-08}{解绑微信}{DELETE /\allowbreak{}auth/\allowbreak{}wechat-binding}{01}
+  {无}
+  {wechatBound\,布尔}
+\end{apigroup}
+\begin{apigroup}{管理工作台}{AdminAuthController}
+\apirow{AUTH-09}{管理员登录}{POST /\allowbreak{}admin/\allowbreak{}auth/\allowbreak{}login}{03,12}
+  {请求体同 AUTH-01}
+  {token\,文本，userId\,整数，role\,枚举，username\,文本}
+\end{apigroup}
+\begin{apigroup}[02]{小程序}{ProfileController}
+\apirow{PROF-01}{查询个人偏好}{GET /\allowbreak{}profile}{02}
+  {无}
+  {nickname\,文本，householdSize\,整数，allergies\,文本[]，reminderTime\,时刻}
+\apirow{PROF-02}{修改个人偏好}{PUT /\allowbreak{}profile}{02}
+  {请求体同 \opref{PROF-01} 返回值，allergies 可省略}
+  {同 PROF-01}
+\apirow{PROF-03}{修改居家人数}{PATCH /\allowbreak{}profile/\allowbreak{}household-size}{02}
+  {请求体 householdSize\,整数}
+  {householdSize\,整数}
+\end{apigroup}
+\begin{apigroup}[03]{管理工作台}{SystemAdminController}
+\apirow{SYS-01}{账号列表}{GET /\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}accounts}{03}
+  {查询 keyword?\,文本，role?\,枚举，accountStatus?\,枚举，分页}
+  {list[]（userId\,整数，username?\,文本，role\,枚举，accountStatus\,枚举，lockUntil?\,时间点，wechatBound\,布尔，createdAt\,时间点），lockedCount\,整数，bannedCount\,整数，total\,整数}
+\apirow{SYS-02}{封禁或解封}{PUT /\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}accounts/\allowbreak{}\{userId\}/\allowbreak{}status}{03}
+  {路径 userId\,整数\newline 请求体 action\,枚举，reason\,文本}
+  {userId\,整数，accountStatus\,枚举}
+\apirow{SYS-03}{查询系统参数}{GET /\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}configs}{03}
+  {无}
+  {list[]（configKey\,文本，configValue\,文本，valueType\,枚举，description\,文本，updatedAt\,时间点）}
+\apirow{SYS-04}{修改系统参数}{PUT /\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}configs}{03}
+  {请求体 items[]（configKey\,文本，configValue\,文本）}
+  {同 SYS-03}
+\apirow{SYS-05}{恢复默认参数}{POST /\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}configs/\allowbreak{}reset}{03}
+  {无}
+  {同 SYS-03}
+\apirow{SYS-06}{字典项列表}{GET /\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}dict-items}{03}
+  {查询 keyword?\,文本，itemType?\,枚举，category?\,枚举，分页}
+  {list[]（dictId\,整数，stdName\,文本，itemType\,枚举，category\,枚举，defaultZone\,枚举，fridgeDefaultDays\,整数，freezerDefaultDays\,整数，ambientDefaultDays\,整数，baseUnit\,枚举，dailyRatePerPerson\,十进制），total\,整数}
+\apirow{SYS-07}{新增字典项}{POST /\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}dict-items}{03}
+  {请求体 stdName\,文本，itemType\,枚举，category\,枚举，defaultZone?\,枚举，fridgeDefaultDays?\,整数，freezerDefaultDays?\,整数，ambientDefaultDays?\,整数，baseUnit?\,枚举，dailyRatePerPerson?\,十进制}
+  {dictId\,整数}
+\apirow{SYS-08}{修改字典项}{PUT /\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}dict-items/\allowbreak{}\{dictId\}}{03}
+  {路径 dictId\,整数\newline 请求体同 SYS-07}
+  {dictId\,整数}
+\apirow{SYS-09}{删除字典项}{DELETE /\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}dict-items/\allowbreak{}\{dictId\}}{03}
+  {路径 dictId\,整数}
+  {无}
+\apirow{SYS-10}{审计日志查询}{GET /\allowbreak{}admin/\allowbreak{}sysadmin/\allowbreak{}audit-logs}{03}
+  {查询 traceId?\,文本，operatorId?\,整数，action?\,文本，from?\,时间点，to?\,时间点，分页}
+  {list[]（id\,整数，operatorId?\,整数，traceId\,文本，action\,文本，target\,文本，beforeValue\,对象，afterValue\,对象，result\,枚举，occurredAt\,时间点），total\,整数}
+\end{apigroup}
+
+\subsubsection{冰箱库存与临期预警接口}\label{sec:api-fridge}
+\begin{apigroup}{小程序}{InventoryController}
+\apirow{INV-01}{库存列表}{GET /\allowbreak{}inventory/\allowbreak{}foods}{04,06}
+  {查询 storageZone?\,枚举，category?\,枚举，status?\,枚举，keyword?\,文本，分页}
+  {list[]（foodId\,整数，name\,文本，category\,枚举，storageZone\,枚举，quantity\,十进制，initialQuantity\,十进制，unit\,枚举，price\,十进制，purchaseDate\,日期，expireDate\,日期，status\,枚举，remainingDays\,整数，overdueDays\,整数），total\,整数}
+\apirow{INV-02}{库存概览}{GET /\allowbreak{}inventory/\allowbreak{}overview}{04}
+  {无}
+  {totalCount\,整数，fridgeCount\,整数，freezerCount\,整数，ambientCount\,整数，nearCount\,整数，urgentCount\,整数，overdueCount\,整数，staleSeasoningCount\,整数}
+\apirow{INV-03}{入库预估}{GET /\allowbreak{}inventory/\allowbreak{}foods/\allowbreak{}estimate}{04}
+  {查询 name\,文本，storageZone?\,枚举，quantity?\,十进制，unit?\,枚举，purchaseDate?\,日期，expireDate?\,日期}
+  {dictId?\,整数，category?\,枚举，storageZone?\,枚举，suggestedExpireDate?\,日期，estimatedDays?\,整数，overstock\,布尔，hint?\,文本}
+\apirow{INV-04}{手动入库}{POST /\allowbreak{}inventory/\allowbreak{}foods}{04}
+  {请求体 name\,文本，category\,枚举，quantity\,十进制，unit\,枚举，price?\,十进制，storageZone\,枚举，purchaseDate\,日期，expireDate\,日期}
+  {foodId\,整数，status\,枚举，remainingDays\,整数，expenseId?\,整数}
+\apirow{INV-05}{修改食材信息}{PUT /\allowbreak{}inventory/\allowbreak{}foods/\allowbreak{}\{foodId\}}{04}
+  {路径 foodId\,整数\newline 请求体 name?\,文本，category?\,枚举，storageZone?\,枚举，expireDate?\,日期，price?\,十进制}
+  {同 \opref{INV-01} 的列表项}
+\apirow{INV-06}{消耗扣减}{POST /\allowbreak{}inventory/\allowbreak{}foods/\allowbreak{}\{foodId\}/\allowbreak{}consume}{04}
+  {路径 foodId\,整数\newline 请求体 operationId\,文本，quantity?\,十进制，unit?\,枚举，useAll?\,布尔}
+  {logId\,整数，remainingQuantity\,十进制，status\,枚举}
+\apirow{INV-07}{过期丢弃}{POST /\allowbreak{}inventory/\allowbreak{}foods/\allowbreak{}\{foodId\}/\allowbreak{}discard}{04,10}
+  {路径与请求体同 \opref{INV-06}，去掉 useAll}
+  {同 \opref{INV-06}，另含 wasteAmount\,十进制}
+\apirow{INV-08}{更新调料余量}{PUT /\allowbreak{}inventory/\allowbreak{}foods/\allowbreak{}\{foodId\}/\allowbreak{}remaining-level}{04}
+  {路径 foodId\,整数\newline 请求体 operationId\,文本，level\,枚举}
+  {同 \opref{INV-06}，余量未减少时 logId 为空}
+\apirow{INV-09}{撤销最近核销}{POST /\allowbreak{}inventory/\allowbreak{}logs/\allowbreak{}\{logId\}/\allowbreak{}revoke}{04}
+  {路径 logId\,整数}
+  {foodId\,整数，remainingQuantity\,十进制，status\,枚举}
+\end{apigroup}
+\begin{apigroup}{小程序}{ExpiryController}
+\apirow{EXP-01}{临期预警汇总}{GET /\allowbreak{}expiry/\allowbreak{}summary}{06}
+  {无}
+  {nearCount\,整数，urgentCount\,整数，overdueCount\,整数，urgentItems[]（foodId\,整数，name\,文本，storageZone\,枚举，expireDate\,日期，remainingDays\,整数），nearItems[]（同 urgentItems），overdueItems[]（同 urgentItems，另含 overdueDays\,整数），unreadExpiryNotice\,布尔}
+\end{apigroup}
+\begin{apigroup}{小程序}{PreEntryController}
+\apirow{PRE-01}{创建外部批次}{POST /\allowbreak{}preentry/\allowbreak{}batches}{05}
+  {请求体 source\,枚举，barcode?\,文本，billRef?\,文本}
+  {同 PRE-03}
+\apirow{PRE-02}{小票识别建批}{POST /\allowbreak{}preentry/\allowbreak{}receipts}{05}
+  {请求体 requestId\,文本，imageKey\,文本}
+  {同 \opref{PRE-03}，另含 remainingQuota\,整数}
+\apirow{PRE-03}{批次详情}{GET /\allowbreak{}preentry/\allowbreak{}batches/\allowbreak{}\{batchId\}}{05}
+  {路径 batchId\,整数}
+  {batchId\,整数，source\,枚举，purchaseDate?\,日期，totalAmount?\,十进制，itemsAmount\,十进制，totalWarning\,布尔，totalReviewed\,布尔，filteredCount\,整数，confirmedAt?\,时间点，items[]（preId\,整数，rawName\,文本，itemType\,枚举，category\,枚举，quantity\,十进制，unit\,枚举，price\,十进制，storageZone?\,枚举，expireDate?\,日期，confidence?\,十进制，processStatus\,枚举，dictMatched\,布尔）}
+\apirow{PRE-04}{确认批次分账}{POST /\allowbreak{}preentry/\allowbreak{}batches/\allowbreak{}\{batchId\}/\allowbreak{}confirm}{05,08}
+  {路径 batchId\,整数\newline 请求体 totalReviewed?\,布尔}
+  {batchId\,整数，confirmedAt\,时间点，foodCount\,整数，nonFoodCount\,整数，foodIds\,整数[]，expenseIds\,整数[]}
+\apirow{PRE-05}{修改预录入项}{PUT /\allowbreak{}preentry/\allowbreak{}batches/\allowbreak{}\{batchId\}/\allowbreak{}items/\allowbreak{}\{preId\}}{05}
+  {路径 batchId\,整数，preId\,整数\newline 请求体 purchaseDate?\,日期，rawName?\,文本，category?\,枚举，itemType?\,枚举，quantity?\,十进制，unit?\,枚举，price?\,十进制，storageZone?\,枚举，expireDate?\,日期，reviewed?\,布尔}
+  {同 PRE-03}
+\apirow{PRE-06}{删除预录入项}{DELETE /\allowbreak{}preentry/\allowbreak{}batches/\allowbreak{}\{batchId\}/\allowbreak{}items/\allowbreak{}\{preId\}}{05}
+  {路径 batchId\,整数，preId\,整数}
+  {同 PRE-03}
+\apirow{PRE-07}{预录入批次列表}{GET /\allowbreak{}preentry/\allowbreak{}batches}{05}
+  {查询 confirmed?\,布尔，分页}
+  {list[]（batchId\,整数，source\,枚举，itemCount\,整数，reviewCount\,整数，totalWarning\,布尔，createdAt\,时间点，confirmedAt?\,时间点），total\,整数}
+\apirow{PRE-08}{可同步账单列表}{GET /\allowbreak{}preentry/\allowbreak{}bills}{05}
+  {查询 source\,枚举，days?\,整数}
+  {数组（billRef\,文本，merchant\,文本，paidAt\,时间点，totalAmount\,十进制，itemCount\,整数，imported\,布尔）}
+\apirow{PRE-09}{已确认日用品}{GET /\allowbreak{}preentry/\allowbreak{}non-food-items}{05,10}
+  {查询 month\,文本，分页}
+  {list[]（preId\,整数，rawName\,文本，quantity\,十进制，unit\,枚举，price\,十进制，confirmedAt\,时间点），total\,整数}
+\end{apigroup}
+
+\subsubsection{菜谱规划与采购清单接口}\label{sec:api-recipe}
+\begin{apigroup}{小程序}{RecipeController}
+\apirow{RCP-01}{公开菜谱列表}{GET /\allowbreak{}recipe/\allowbreak{}recipes}{11a}
+  {查询 keyword?\,文本，tag?\,文本，featured?\,布尔，分页}
+  {list[]（recipeId\,整数，title\,文本，coverUrl\,文本，tags\,文本[]，cookTimeMinutes\,整数，source\,枚举，featured\,布尔），total\,整数}
+\apirow{RCP-02}{菜谱详情}{GET /\allowbreak{}recipe/\allowbreak{}recipes/\allowbreak{}\{recipeId\}}{07,11a}
+  {路径 recipeId\,整数\newline 查询 servings?\,整数}
+  {recipeId\,整数，title\,文本，tags\,文本[]，cookTimeMinutes\,整数，servings\,整数，imageUrls\,文本[]，steps\,文本[]，source\,枚举，authorNickname\,文本，ingredients[]（name\,文本，mainIngredient\,布尔，quantity?\,十进制，unit?\,枚举，stockState?\,枚举），favorited\,布尔}
+\apirow{RCP-03}{保鲜常识列表}{GET /\allowbreak{}recipe/\allowbreak{}tips}{11a}
+  {查询 keyword?\,文本，分页}
+  {list[]（tipId\,整数，title\,文本，dictName\,文本，summary\,文本），total\,整数}
+\apirow{RCP-04}{保鲜常识详情}{GET /\allowbreak{}recipe/\allowbreak{}tips/\allowbreak{}\{tipId\}}{11a}
+  {路径 tipId\,整数}
+  {tipId\,整数，title\,文本，content\,文本，dictName\,文本，updatedAt\,时间点}
+\apirow{RCP-05}{本地临期匹配}{POST /\allowbreak{}recipe/\allowbreak{}match}{07}
+  {查询分页\newline 请求体 foodIds?\,整数[]，maxMinutes?\,整数}
+  {matchMode\,枚举，list[]（recipeId\,整数，title\,文本，coverUrl\,文本，cookTimeMinutes\,整数，score\,十进制，hitRate\,十进制，urgentHits\,文本[]，missing\,文本[]），total\,整数}
+\apirow{RCP-06}{菜谱扣减预览}{POST /\allowbreak{}recipe/\allowbreak{}recipes/\allowbreak{}\{recipeId\}/\allowbreak{}deduction-preview}{07}
+  {路径 recipeId\,整数\newline 请求体 servings?\,整数}
+  {operationId\,文本，lines[]（ingredientName\,文本，needQuantity\,十进制，unit\,枚举，foodId\,整数，foodName\,文本，expireDate\,日期，availableQuantity\,十进制，deductQuantity?\,十进制，unitMismatch\,布尔），skipped\,文本[]}
+\apirow{RCP-07}{确认菜谱扣减}{POST /\allowbreak{}recipe/\allowbreak{}recipes/\allowbreak{}\{recipeId\}/\allowbreak{}deduction}{07}
+  {路径 recipeId\,整数\newline 请求体 operationId\,文本，lines[]（foodId\,整数，quantity\,十进制，unit\,枚举）}
+  {logIds\,整数[]，foods[]（foodId\,整数，remainingQuantity\,十进制，status\,枚举）}
+\end{apigroup}
+\begin{apigroup}[12]{管理工作台}{AdminRecipeController}
+\apirow{RCP-08}{管理菜谱列表}{GET /\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}recipes}{12}
+  {查询 keyword?\,文本，source?\,枚举，auditStatus?\,枚举，分页}
+  {list[]（recipeId\,整数，title\,文本，source\,枚举，auditStatus\,枚举，featured\,布尔，authorId\,整数，tags\,文本[]，servings\,整数，cookTimeMinutes\,整数，ingredients[]（同 \opref{RCP-09} 请求体），steps\,文本[]，imageUrls\,文本[]，version\,整数，updatedAt\,时间点），total\,整数}
+\apirow{RCP-09}{新增官方菜谱}{POST /\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}recipes}{12}
+  {请求体 title\,文本，tags?\,文本[]，servings?\,整数，cookTimeMinutes?\,整数，ingredients[]（name\,文本，quantity?\,十进制，unit?\,枚举，mainIngredient\,布尔），steps\,文本[]，imageKeys?\,文本[]，publish?\,布尔}
+  {recipeId\,整数，auditStatus\,枚举，version\,整数}
+\apirow{RCP-10}{修改官方菜谱}{PUT /\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}recipes/\allowbreak{}\{recipeId\}}{12}
+  {路径 recipeId\,整数\newline 请求体 version\,整数，其余同 RCP-09}
+  {recipeId\,整数，version\,整数}
+\apirow{RCP-11}{上下架与精选}{PATCH /\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}recipes/\allowbreak{}\{recipeId\}/\allowbreak{}status}{12}
+  {路径 recipeId\,整数\newline 请求体 version\,整数，auditStatus?\,枚举，featured?\,布尔，reason?\,文本}
+  {recipeId\,整数，auditStatus\,枚举，featured\,布尔，version\,整数}
+\apirow{RCP-12}{管理常识列表}{GET /\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}tips}{12}
+  {查询 keyword?\,文本，published?\,布尔，分页}
+  {list[]（tipId\,整数，title\,文本，dictId\,整数，dictName\,文本，content\,文本，published\,布尔，updatedAt\,时间点），total\,整数}
+\apirow{RCP-13}{新增保鲜常识}{POST /\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}tips}{12}
+  {请求体 title\,文本，content\,文本，dictId?\,整数，published?\,布尔}
+  {tipId\,整数}
+\apirow{RCP-14}{修改保鲜常识}{PUT /\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}tips/\allowbreak{}\{tipId\}}{12}
+  {路径 tipId\,整数\newline 请求体同 RCP-13}
+  {tipId\,整数}
+\apirow{RCP-15}{删除保鲜常识}{DELETE /\allowbreak{}admin/\allowbreak{}recipe/\allowbreak{}tips/\allowbreak{}\{tipId\}}{12}
+  {路径 tipId\,整数}
+  {无}
+\end{apigroup}
+\begin{apigroup}{小程序}{ShoppingController}
+\apirow{SHOP-01}{查询采购清单}{GET /\allowbreak{}shopping/\allowbreak{}items}{08}
+  {查询 includeStocked?\,布尔}
+  {householdSize\,整数，adviceMonth\,文本，items[]（itemId\,整数，ingredientName\,文本，quantity\,十进制，unit\,枚举，buyStatus\,枚举，source\,枚举，recipes[]（recipeId\,整数，title\,文本，contributionQuantity\,十进制），estimatedDays\,整数，shelfDays\,整数，overstock\,布尔，shelfHint\,文本，advice（adviceId\,整数，factor\,十进制，status\,枚举，defaultChecked\,布尔））}
+\apirow{SHOP-02}{手动加清单项}{POST /\allowbreak{}shopping/\allowbreak{}items}{08}
+  {请求体 ingredientName\,文本，quantity?\,十进制，unit?\,枚举}
+  {itemId\,整数，merged\,布尔，quantity\,十进制，unit\,枚举}
+\apirow{SHOP-03}{按菜谱加清单}{POST /\allowbreak{}shopping/\allowbreak{}items/\allowbreak{}from-recipes}{07,08}
+  {请求体 recipes[]（recipeId\,整数，servings?\,整数），source?\,枚举，deductStock?\,布尔}
+  {items[]（itemId\,整数，ingredientName\,文本，quantity\,十进制，unit\,枚举，merged\,布尔），skipped\,文本[]}
+\apirow{SHOP-04}{AI 缺料加清单}{POST /\allowbreak{}shopping/\allowbreak{}items/\allowbreak{}from-ai}{08,09}
+  {请求体 recordId\,整数，dishKeys?\,文本[]}
+  {同 SHOP-03}
+\apirow{SHOP-05}{修改清单项}{PUT /\allowbreak{}shopping/\allowbreak{}items/\allowbreak{}\{itemId\}}{08}
+  {路径 itemId\,整数\newline 请求体 quantity?\,十进制，unit?\,枚举}
+  {itemId\,整数，quantity\,十进制，unit\,枚举}
+\apirow{SHOP-06}{转入预录入}{POST /\allowbreak{}shopping/\allowbreak{}transfer}{08,05}
+  {请求体 itemIds\,整数[]}
+  {batchId\,整数}
+\apirow{SHOP-07}{删除清单项}{DELETE /\allowbreak{}shopping/\allowbreak{}items/\allowbreak{}\{itemId\}}{08}
+  {路径 itemId\,整数}
+  {无}
+\apirow{SHOP-08}{弱网勾选同步}{POST /\allowbreak{}shopping/\allowbreak{}items/\allowbreak{}sync-checked}{08}
+  {请求体 changes[]（itemId\,整数，checked\,布尔）}
+  {results[]（itemId\,整数，accepted\,布尔，buyStatus\,枚举）}
+\apirow{SHOP-09}{取消计划菜谱}{DELETE /\allowbreak{}shopping/\allowbreak{}recipes/\allowbreak{}\{recipeId\}}{08}
+  {路径 recipeId\,整数}
+  {items[]（itemId\,整数，quantity\,十进制，zero\,布尔）}
+\end{apigroup}
+\begin{apigroup}{小程序}{AiChefController}
+\apirow{AI-01}{生成或换一批}{POST /\allowbreak{}aichef/\allowbreak{}generate}{09}
+  {请求体 requestId\,文本，foodIds?\,整数[]，extraIngredients?\,文本[]，maxMinutes?\,整数}
+  {source\,枚举，recordId?\,整数，dishes[]（dishKey\,文本，name\,文本，cookTimeMinutes\,整数，ingredients[]（名称\,文本、用量\,十进制、单位\,枚举、是否在库\,布尔），steps\,文本[]，missing\,文本[]），localRecipes[]（同 \opref{RCP-05} 列表项），remainingQuota\,整数，degradeReason?\,文本}
+\apirow{AI-02}{AI 历史列表}{GET /\allowbreak{}aichef/\allowbreak{}records}{09}
+  {查询分页}
+  {list[]（recordId\,整数，createdAt\,时间点，householdSize\,整数，urgentFoods\,文本[]，dishNames\,文本[]，feedback\,枚举），total\,整数}
+\apirow{AI-03}{AI 历史详情}{GET /\allowbreak{}aichef/\allowbreak{}records/\allowbreak{}\{recordId\}}{09}
+  {路径 recordId\,整数}
+  {recordId\,整数，createdAt\,时间点，householdSize\,整数，urgentFoods\,文本[]，dishes[]（同 \opref{AI-01}），feedback\,枚举}
+\apirow{AI-04}{提交方案反馈}{PUT /\allowbreak{}aichef/\allowbreak{}records/\allowbreak{}\{recordId\}/\allowbreak{}feedback}{09}
+  {路径 recordId\,整数\newline 请求体 feedback\,枚举}
+  {feedback\,枚举}
+\apirow{AI-05}{删除 AI 历史}{DELETE /\allowbreak{}aichef/\allowbreak{}records/\allowbreak{}\{recordId\}}{09}
+  {路径 recordId\,整数}
+  {无}
+\apirow{AI-06}{方案扣减预览}{POST /\allowbreak{}aichef/\allowbreak{}records/\allowbreak{}\{recordId\}/\allowbreak{}deduction-preview}{09}
+  {路径 recordId\,整数\newline 请求体 dishKey\,文本}
+  {同 RCP-06}
+\apirow{AI-07}{确认方案扣减}{POST /\allowbreak{}aichef/\allowbreak{}records/\allowbreak{}\{recordId\}/\allowbreak{}deduction}{09}
+  {路径 recordId\,整数\newline 请求体 dishKey\,文本，其他同 \opref{RCP-07} 请求体}
+  {同 RCP-07}
+\apirow{AI-08}{查询今日额度}{GET /\allowbreak{}aichef/\allowbreak{}quota}{05,09}
+  {无}
+  {dailyLimit\,整数，used\,整数，remaining\,整数，enabled\,布尔}
+\end{apigroup}
+
+\clearpage
+\subsubsection{消费损耗分析与社区接口}\label{sec:api-analysis}
+\begin{apigroup}[10]{小程序}{LedgerController}
+\apirow{LEDG-01}{按日消费汇总}{GET /\allowbreak{}ledger/\allowbreak{}daily}{10}
+  {查询 month\,文本}
+  {days[]（date\,日期，foodAmount\,十进制，nonFoodAmount\,十进制，totalAmount\,十进制），monthFoodAmount\,十进制，monthNonFoodAmount\,十进制}
+\apirow{LEDG-02}{账单明细}{GET /\allowbreak{}ledger/\allowbreak{}expenses}{10}
+  {查询 month\,文本，expenseType?\,枚举，category?\,枚举，分页}
+  {list[]（expenseId\,整数，expenseType\,枚举，category\,枚举，amount\,十进制，purchaseDate\,日期，origin\,枚举），total\,整数，sumAmount\,十进制}
+\end{apigroup}
+\begin{apigroup}{小程序}{ReportController}
+\apirow{RPT-01}{查询月报}{GET /\allowbreak{}report/\allowbreak{}monthly}{10}
+  {查询 month\,文本}
+  {month\,文本，archived\,布尔，archivedAt?\,时间点，totalCost\,十进制，foodCost\,十进制，nonFoodCost\,十进制，wasteCost\,十进制，costWasteRate?\,十进制，utilRate?\,十进制，timelyRate\,十进制，score?\,十进制，categories[]（category\,枚举，purchaseAmount\,十进制，wasteAmount\,十进制，portionWasteRate?\,十进制，overThreshold\,布尔），notes\,文本[]，advices[]（adviceId\,整数，category\,枚举，factor\,十进制，status\,枚举，defaultChecked\,布尔）}
+\apirow{RPT-02}{月报月份列表}{GET /\allowbreak{}report/\allowbreak{}months}{10}
+  {无}
+  {数组（month\,文本，archived\,布尔）}
+\apirow{RPT-03}{品类下钻}{GET /\allowbreak{}report/\allowbreak{}monthly/\allowbreak{}\{month\}/\allowbreak{}categories/\allowbreak{}\{category\}}{10}
+  {路径 month\,文本，category\,枚举}
+  {沿用 \opref{RPT-01} 的品类项中 purchaseAmount、wasteAmount 和 portionWasteRate，另含 topWasted[]（name\,文本，count\,整数，wasteAmount\,十进制）}
+\apirow{RPT-04}{处理减量建议}{PUT /\allowbreak{}report/\allowbreak{}advices/\allowbreak{}\{adviceId\}}{10,08}
+  {路径 adviceId\,整数\newline 请求体 status\,枚举}
+  {adviceId\,整数，status\,枚举}
+\end{apigroup}
+\begin{apigroup}{小程序}{CommunityController}
+\apirow{COMM-01}{收藏菜谱/AI}{POST /\allowbreak{}community/\allowbreak{}favorites}{11b}
+  {请求体 targetType\,枚举，recipeId?\,整数，recordId?\,整数，dishKey?\,文本}
+  {favoriteId\,整数}
+\apirow{COMM-02}{取消收藏}{DELETE /\allowbreak{}community/\allowbreak{}favorites/\allowbreak{}\{favoriteId\}}{11b}
+  {路径 favoriteId\,整数}
+  {无}
+\apirow{COMM-03}{我的收藏列表}{GET /\allowbreak{}community/\allowbreak{}favorites}{11b}
+  {查询 targetType?\,枚举，分页}
+  {list[]（favoriteId\,整数，targetType\,枚举，recipeId?\,整数，title\,文本，coverUrl\,文本，takenDown\,布尔，dish?（\opref{AI-01} 的菜品快照），createdAt\,时间点），total\,整数}
+\apirow{COMM-04}{提交/重提投稿}{POST /\allowbreak{}community/\allowbreak{}posts}{11b}
+  {请求体 recipeId?\,整数，其余同 \opref{RCP-09}，省去 publish}
+  {recipeId\,整数，auditStatus\,枚举}
+\apirow{COMM-05}{我的发布}{GET /\allowbreak{}community/\allowbreak{}posts/\allowbreak{}mine}{11b}
+  {查询 auditStatus?\,枚举，分页}
+  {list[]（recipeId\,整数，title\,文本，auditStatus\,枚举，rejectReason\,文本，updatedAt\,时间点），pendingCount\,整数，publishedCount\,整数，rejectedCount\,整数，total\,整数}
+\apirow{COMM-06}{举报菜谱}{POST /\allowbreak{}community/\allowbreak{}tickets}{12}
+  {请求体 recipeId\,整数，reason\,文本}
+  {ticketId\,整数}
+\end{apigroup}
+\begin{apigroup}[12]{管理工作台}{AdminCommunityController}
+\apirow{COMM-07}{待审投稿列表}{GET /\allowbreak{}admin/\allowbreak{}community/\allowbreak{}posts}{12}
+  {查询 auditStatus?\,枚举，分页}
+  {同 \opref{RCP-08}，列表项去掉 source、featured 和 updatedAt，增加 rejectReason\,文本、submittedAt\,时间点}
+\apirow{COMM-08}{审核投稿}{PUT /\allowbreak{}admin/\allowbreak{}community/\allowbreak{}posts/\allowbreak{}\{recipeId\}/\allowbreak{}audit}{12}
+  {路径 recipeId\,整数\newline 请求体 version\,整数，decision\,枚举，reason?\,文本}
+  {同 \opref{RCP-09} 返回值}
+\apirow{COMM-09}{举报工单列表}{GET /\allowbreak{}admin/\allowbreak{}community/\allowbreak{}tickets}{12}
+  {查询 ticketStatus?\,枚举，分页}
+  {list[]（ticketId\,整数，version\,整数，recipeId\,整数，recipeTitle\,文本，reporterId\,整数，reason\,文本，ticketStatus\,枚举，createdAt\,时间点），total\,整数}
+\apirow{COMM-10}{处理举报}{PUT /\allowbreak{}admin/\allowbreak{}community/\allowbreak{}tickets/\allowbreak{}\{ticketId\}}{12}
+  {路径 ticketId\,整数\newline 请求体 version\,整数，decision\,枚举，handleNote?\,文本}
+  {ticketId\,整数，ticketStatus\,枚举，recipeAuditStatus\,枚举}
+\end{apigroup}
+
+\clearpage
+\subsubsection{横切模块接口}\label{sec:api-infra}
+\begin{apigroup}{小程序}{NotificationController}
+\apirow{NTF-01}{站内通知列表}{GET /\allowbreak{}notify/\allowbreak{}notifications}{06,12}
+  {查询 unreadOnly?\,布尔，分页}
+  {list[]（id\,整数，title\,文本，content\,文本，read\,布尔，createdAt\,时间点），total\,整数，unreadCount\,整数}
+\apirow{NTF-02}{标记通知已读}{PUT /\allowbreak{}notify/\allowbreak{}notifications/\allowbreak{}\{id\}/\allowbreak{}read}{06}
+  {路径 id\,整数}
+  {unreadCount\,整数}
+\apirow{NTF-03}{查询授权次数}{GET /\allowbreak{}notify/\allowbreak{}subscriptions}{06}
+  {无}
+  {templateId\,文本，remainingCount\,整数}
+\apirow{NTF-04}{登记订阅授权}{POST /\allowbreak{}notify/\allowbreak{}subscriptions}{06}
+  {请求体 requestId\,文本，templateId\,文本，accepted\,布尔}
+  {remainingCount\,整数}
+\end{apigroup}
+\begin{apigroup}{小程序与管理工作台}{FileController}
+\apirow{FILE-01}{上传图片}{POST /\allowbreak{}common/\allowbreak{}files}{05,11b,12}
+  {表单 file\,文件（MultipartFile），purpose\,枚举}
+  {objectKey\,文本，url\,文本，size\,整数}
+\end{apigroup}
+
+\subsubsection{字段类型与条件约束}\label{sec:api-fields}
+主键为 64 位整数，以 JSON 数字传输。十进制数用字符串表示。日期、月份和时刻分别用 YYYY-MM-DD、YYYY-MM、HH:mm，时间点采用带 +08:00 偏移的 ISO 8601 格式。表 \ref{tab:form_constraints} 统一规定输入限制，服务端执行相同校验。
+
+operationId、requestId、菜品标识、审计追踪编号和 templateId 最长 64 字符，billRef 最长 128 字符，小票对象键最长 255 字符。令牌、凭证和签名地址按签发值传递。\opref{SYS-04} 的 items 非空，\opref{SHOP-08} 每次最多 200 项。
+
+\begin{itemize}
+\item \textbf{入库。}\opref{INV-03} 的 quantity 和 unit 成对传入。购买日默认今天，分区默认取字典值。手选 expireDate 只重算提醒，suggestedExpireDate 仍为字典建议。无建议时提示手填。\opref{INV-04} 金额默认零。
+\item \textbf{预录入。}\opref{PRE-01} 扫码传 barcode，账单与订单传 billRef。\opref{PRE-08} 默认查最近 7 天。\opref{PRE-03} 缺少 purchaseDate 时，经 \opref{PRE-05} 在任一保留项补填全批购买日。条目复核传 reviewed=true，总额告警时 \opref{PRE-04} 另传 totalReviewed=true。日期或数值越界、保留项缺购买日返回 10001，未完成复核返回 31001。\opref{PRE-09} 按购买月查询。
+\item \textbf{菜谱。}\opref{RCP-02} 返回的 servings 是基准份数，配料按请求人数缩放。游客无 stockState。I1 的 favorited 固定为 false。\opref{RCP-05} 的 hitRate 为未加权主料命中率，score 为临期加权分数。\opref{RCP-06}、\opref{AI-06} 无法换算时留空 deductQuantity，确认时提交实际 quantity。
+\item \textbf{内容维护。}\opref{RCP-08} 的 ingredients 为原始用量，imageUrls 是原图对象键，编辑时用 imageKeys 回传。\opref{RCP-12} 的 content 为完整正文。\opref{FILE-01} 用 multipart 上传，purpose 取 RECEIPT 或 RECIPE，业务保存时只传 objectKey。
+\item \textbf{采购与收藏。}\opref{SHOP-03} 的 source 默认 RECIPE，也可传 MATCH\_GAP。仅 deductStock=true 时抵扣库存。\opref{COMM-01} 收藏公开菜谱传 recipeId，收藏 AI 菜品传 recordId 与 dishKey。
+\item \textbf{配菜。}\opref{AI-01} 未指定食材时用黄、红库存。成功返回 1 至 3 道菜，降级时返回 source=LOCAL、localRecipes 和 degradeReason，recordId 为空。
+\item \textbf{月报。}\opref{RPT-01} 优先读归档，未归档时实时汇总。\opref{RPT-03} 查不到归档品类时，金额为零、损耗率为空、单品列表为空。
+\end{itemize}
 \subsection{子系统间调用}\label{sec:cross-calls}
 
-表 \ref{tab:cross_calls} 按提供方分组，调用方通过公开服务接口访问。X02a、X10、X24（I2 投稿审核） 由发布方通过 common 的 DomainEventPublisher 同步投递，监听失败时事务回滚。方法签名见《详细设计规约》第 4 章。
+表 \ref{tab:cross_calls} 按提供方列出方法。X 编号标识调用场景，同一方法只定义一次。例如，\opref{X03}、\opref{X15}、\opref{X19}、\opref{X22} 都取用户偏好。事件另见表 \ref{tab:events}。各方法的处理步骤见《详细设计规约》第 4 章。
 
-{\scriptsize\setlength{\tabcolsep}{2.2pt}\renewcommand{\arraystretch}{1.1}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.7cm}>{\raggedright\arraybackslash}p{2.95cm}>{\raggedright\arraybackslash}p{3.35cm}>{\raggedright\arraybackslash}p{2.65cm}>{\raggedright\arraybackslash}p{2.35cm}>{\raggedright\arraybackslash}p{3.6cm}@{}}
-\caption{跨子系统方法调用接口清单（按提供方子系统分组）}\label{tab:cross_calls}\\
-\toprule 编号 & 提供方类与接口方法 & 输入形参（名称、类型、长度/范围） & 返回值（类型与说明） & 调用方（被谁调用） & 内部/下游调用（调用了谁）\\\midrule
-\endfirsthead
-\toprule 编号 & 提供方类与接口方法 & 输入形参（名称、类型、长度/范围） & 返回值（类型与说明） & 调用方（被谁调用） & 内部/下游调用（调用了谁，续）\\\midrule
-\endhead
-\multicolumn{6}{@{}l}{\textbf{\color{PrimaryBlue}（1）用户与权限管理子系统对外接口}}\\
-X02 & Config\allowbreak Reader.\allowbreak read\allowbreak Config() & 无 & Config\allowbreak Snapshot & 各模块经 common 调用 & sysadmin 的 Sys\allowbreak Config\allowbreak Reader 直接读全部 10 项参数。\\
-X02a & Auth\allowbreak Service 发布 Recipient\allowbreak Bound & user\allowbreak Id: Long、open\allowbreak Id: String（至多 64 字，解绑传 null） & 无 & 首次微信建号、绑定、解绑 & Notification\allowbreak Service.\allowbreak on\allowbreak Recipient\allowbreak Bound 更新收件人，解绑清零次数。\\
-X03 & \texttt{Profile\allowbreak Service.\allowbreak get\allowbreak Owned(\allowbreak )} & \texttt{user\allowbreak Id:\allowbreak Long(\allowbreak >0)} & \texttt{Profile\allowbreak View}（含 \texttt{household\allowbreak Size} 1--10） & \texttt{inventory}（API-INV-03/06） & 读 \texttt{user\_\allowbreak profile}。\\
-X04 & \texttt{System\allowbreak Admin\allowbreak Service.\allowbreak match(\allowbreak )} & \texttt{raw\allowbreak Name:\allowbreak String(\allowbreak 1.\allowbreak .\allowbreak 40)} & \texttt{Optional<\allowbreak Dictionary\allowbreak View>}（品类、默认分区、保质期、耗速） & \texttt{inventory}（API-INV-03/04） & 读 \texttt{food\_\allowbreak dict\_\allowbreak item}（未命中返回空）。\\
-X08 & \multicolumn{3}{l}{\texttt{SystemAdminService.match}，签名见 X04} & \texttt{preentry}（PRE-01、02 及 X17） & 建批请求内完成分类（U18）。\\
-X11 & Profile\allowbreak Service.\allowbreak find\allowbreak Due() & day: Local\allowbreak Date、time: Local\allowbreak Time、cursor: Long（首次 null） & Page<Reminder\allowbreak Target> & Expiry\allowbreak Service.\allowbreak remind\allowbreak Due & 按用户编号分页查已到提醒时间的用户。\\
-X15 & \multicolumn{3}{l}{\texttt{ProfileService.getOwned}，签名见 X03} & recipe（RCP-02、05、06 及 SHOP-03 取用料） & 详情按需读作者昵称。登录用户未指定份数时取居家人数。\\
-X19 & \multicolumn{3}{l}{\texttt{ProfileService.getOwned}，签名见 X03} & shopping（SHOP-01） & 查询清单时取当前居家人数。\\
-X20 & \multicolumn{3}{l}{\texttt{SystemAdminService.match}，签名见 X04} & shopping（SHOP-01、02、03） & 查询保质期（U27），手填或导入无编号配料时按名称查词条。\\
-X22 & \multicolumn{3}{l}{\texttt{ProfileService.getOwned}，签名见 X03} & \codename{aichef}（API-AI-01） & 从服务端读取人数与忌口。\\
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.05cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{4.9cm}>{\raggedright\arraybackslash}p{6.0cm}@{}}
+\caption{跨子系统调用}\label{tab:cross_calls}\\
+\toprule\rowcolor{HeaderBg} 编号 & 提供方与方法 & 参数与返回值 & 调用方与实参\\\midrule\endfirsthead
+\toprule\rowcolor{HeaderBg} 编号 & 提供方与方法 & 参数与返回值 & 调用方与实参（续）\\\midrule\endhead
+\multicolumn{4}{@{}l}{\textbf{\color{PrimaryBlue}用户与权限管理}}\\*
+\opdef{X02} & ConfigReader.readConfig & 无参数，返回 ConfigSnapshot & 各模块经 common 读取生效参数。SysConfigReader 查表 \ref{tab:sysconfig_keys} 中的 10 项。\\
+\opdef{X03} & ProfileService.getOwned & userId: Long（正整数）\newline 返回 ProfileView & inventory 估算用量和记录消耗时取居家人数。\\
+\opdef{X15} & \multicolumn{2}{l}{复用 \opref{X03}} & recipe 取作者昵称，或为登录用户补全未指定的用餐人数。\\
+\opdef{X19} & \multicolumn{2}{l}{复用 \opref{X03}} & shopping 在 \opref{SHOP-01} 取当前居家人数。\\
+\opdef{X22} & \multicolumn{2}{l}{复用 \opref{X03}} & aichef 在 \opref{AI-01} 取人数与忌口。\\
+\opdef{X04} & SystemAdminService.\allowbreak match & rawName: String\newline 返回 Optional<DictionaryView> & inventory 在 \opref{INV-03}、04 按名称查品类、默认分区、保质期和耗速。未命中返回空。\\
+\opdef{X08} & \multicolumn{2}{l}{复用 \opref{X04}} & preentry 在 \opref{PRE-01}、02、05 和 \opref{X17} 按商品名称分类。\\
+\opdef{X20} & \multicolumn{2}{l}{复用 \opref{X04}} & shopping 在 \opref{SHOP-01} 至 03 查保质期或匹配无词条编号的配料。\\
+\opdef{X11} & ProfileService.findDue & day: LocalDate、time: LocalTime、cursor: Long\newline 返回 Page<ReminderTarget> & expiry 的 J2 按用户编号分页，首批游标为空，后续传上批末位用户编号。\\
 \midrule
-\multicolumn{6}{@{}l}{\textbf{\color{PrimaryBlue}（2）冰箱库存与临期预警子系统对外接口}}\\
-X10 & Pre\allowbreak Entry\allowbreak Service.\allowbreak confirm 发布 Batch\allowbreak Confirmed & batch\allowbreak Id、user\allowbreak Id: Long，source\allowbreak Item\allowbreak Ids: List<Long> & 无 & 购物批次确认成功 & Shopping\allowbreak Service.\allowbreak on\allowbreak Batch\allowbreak Confirmed(event) 标记已入库项，解除其余项的批次关联。\\
-X13 & Inventory\allowbreak Service.\allowbreak list\allowbreak Available() & user\allowbreak Id: Long & List<Food\allowbreak Snapshot> & recipe（RCP-02、05、06） & 读取非终态批次，菜谱侧排除超期。\\
-X14 & \texttt{Inventory\allowbreak Service.\allowbreak consume\allowbreak Plan(\allowbreak )} & \texttt{actor:\allowbreak Actor}、\texttt{plan:\allowbreak Deduction\allowbreak Plan}（含 \texttt{operation\allowbreak Id} 与扣减行） & \texttt{List<\allowbreak Flow\allowbreak View>}（流水编号与最新余量） & \codename{recipe}（API-RCP-07） & 单事务逐批条件扣减 \texttt{food\_\allowbreak item} 并写 \texttt{consumption\_\allowbreak log}。\\
-X16 & Inventory\allowbreak Service.\allowbreak list\allowbreak Available() / aggregate\allowbreak Flows() & 前者传 userId: Long，后者另传 month: YearMonth & List<Food\allowbreak Snapshot> / Flow\allowbreak Aggregate & shopping（SHOP-03 / SHOP-01） & 加清单时查可用库存，展示清单时取耗速。\\
-X17 & \texttt{Pre\allowbreak Entry\allowbreak Service.\allowbreak from\allowbreak Shopping(\allowbreak )} & \texttt{cmd:\allowbreak Shopping\allowbreak Batch\allowbreak Command}（用户、来源清单项快照列表） & \texttt{Batch\allowbreak View}（\texttt{SHOPPING\_\allowbreak LIST} 批次） & \texttt{shopping}（API-SHOP-06） & 调 X08 匹配字典并写 \texttt{pre\_\allowbreak entry\_\allowbreak batch/\allowbreak item}。\\
-X21 & \texttt{Inventory\allowbreak Service.\allowbreak list\allowbreak Available(\allowbreak )} 与 \texttt{consume\allowbreak Plan(\allowbreak )} & 同 X13 / X14 & 同 X13 / X14 & \codename{aichef}（API-AI-01/06/07） & 同 X13 / X14。\\
-X25 & Inventory\allowbreak Service.\allowbreak aggregate\allowbreak Flows() & user\allowbreak Id: Long、month: Year\allowbreak Month & Flow\allowbreak Aggregate & report（RPT-01、03、J3） & 汇总消耗、丢弃、损耗金额和预警份数。\\
-X31 & Inventory\allowbreak Service.\allowbreak active\allowbreak Users() & month: Year\allowbreak Month、cursor: Long（首次 null）、size: int（1 至 500） & List<Long> & Report\allowbreak Service.\allowbreak archive\allowbreak All & 按流转时间查用户，升序去重，与账单用户合并。\\
+\multicolumn{4}{@{}l}{\textbf{\color{PrimaryBlue}冰箱库存与临期预警}}\\*
+\opdef{X13} & InventoryService.\allowbreak listAvailable & userId: Long\newline 返回 List<FoodSnapshot> & recipe 在 \opref{RCP-02}、05、06 读取非终态库存，排除超期批次。\\
+\opdef{X14} & InventoryService.\allowbreak consumePlan & actor: Actor、plan: DeductionPlan\newline 返回 List<FlowView> & recipe 在 \opref{RCP-07} 传预览键和确认行。同一事务逐批扣减并返回流水与余量。\\
+\opdef{X25} & InventoryService.\allowbreak aggregateFlows & userId: Long、month: YearMonth\newline 返回 FlowAggregate & report 在 \opref{RPT-01}、03 和 J3 按月汇总流转。dictRates 按词条汇总用户全部历史消耗，供 \opref{X16} 估算耗速。\\
+\opdef{X16} & \multicolumn{2}{l}{复用 \opref{X13}、\opref{X25}} & shopping 在 \opref{SHOP-03} 按需取库存副本，在 \opref{SHOP-01} 只取 dictRates。\\
+\opdef{X21} & \multicolumn{2}{l}{复用 \opref{X13}、\opref{X14}} & aichef 生成或预览时只读库存。\opref{AI-07} 按确认量扣减。\\
+\opdef{X17} & PreEntryService.\allowbreak fromShopping & cmd: ShoppingBatchCommand\newline 返回 BatchView & shopping 在 \opref{SHOP-06} 传用户和已购项快照。建批时调 \opref{X08}，返回批次编号。\\
+\opdef{X31} & InventoryService.activeUsers & month: YearMonth、cursor: Long、size: int（1 至 500）\newline 返回 List<Long> & report 的 J3 查询当月有流转的用户。首批游标为空，按用户编号升序去重。\\
 \midrule
-\multicolumn{6}{@{}l}{\textbf{\color{PrimaryBlue}（3）菜谱规划与采购清单子系统对外接口}}\\
-X24 & Recipe\allowbreak Service 发布 Recipe\allowbreak Status\allowbreak Changed & recipe\allowbreak Id、author\allowbreak Id: Long，new\allowbreak Status: 枚举，version: int，reason: String（驳回或下架至少 5 字） & 无 & 审核或下架用户投稿 & Notification\allowbreak Service.\allowbreak save\allowbreak Result 按对象、状态版本和接收人去重。\\
-X26 & \texttt{Recipe\allowbreak Service.\allowbreak submit(\allowbreak )} / \codename{audit()} & \texttt{actor/\allowbreak admin:\allowbreak Actor}、\texttt{Recipe\allowbreak Draft\allowbreak Command} 或 \texttt{Audit\allowbreak Recipe\allowbreak Command}（含 \codename{version}） & \texttt{Long(\allowbreak recipe\allowbreak Id)} 或 \texttt{Recipe\allowbreak View} & \texttt{community}（API-COMM-04/08/10） & 写 \codename{recipe}/\texttt{recipe\_\allowbreak ingredient}，审核/下架时发事件 X24；版本冲突返 409。\\
-X27 & \texttt{Ai\allowbreak Chef\allowbreak Service.\allowbreak ingredients(\allowbreak )}（及菜品快照读取） & \texttt{user\allowbreak Id:\allowbreak Long(\allowbreak >0)}、\texttt{record\allowbreak Id:\allowbreak Long(\allowbreak >0)}、\texttt{dish\allowbreak Key:\allowbreak String(\allowbreak 1.\allowbreak .\allowbreak 64)} & \texttt{List<\allowbreak Ingredient\allowbreak View>} / 菜品快照 & \texttt{community}（API-COMM-01） & 读 \texttt{ai\_\allowbreak recipe\_\allowbreak record}（供收藏独立快照 U14）。\\
+\multicolumn{4}{@{}l}{\textbf{\color{PrimaryBlue}菜谱规划与采购清单}}\\*
+\opdef{X26} & RecipeService.submit & actor: Actor、cmd: RecipeDraftCommand，返回 Long & community 在 \opref{COMM-04} 提交本人投稿，取得菜谱编号。\\
+ & RecipeService.browse & query: RecipeQuery\newline 返回 Page<RecipeView> & \opref{COMM-05}、07、09、10 按作者、审核状态或菜谱编号分页查投稿和工单关联菜谱。\\
+ & RecipeService.audit & admin: Actor、cmd: AuditRecipeCommand，返回 RecipeView & \opref{COMM-08} 按版本审核，结果经 \opref{X24} 通知作者。\\
+ & RecipeService.changeStatus & admin: Actor、cmd: RecipeStatusCommand，返回 RecipeView & \opref{COMM-10} 核实举报后下架投稿。工单和菜谱分别校验版本。\\
+\opdef{X27} & AiChefService.getRecord & actor: Actor、recordId: Long\newline 返回 AiPlanView & community 在 \opref{COMM-01} 按 dishKey 从本人方案取菜品，另存收藏快照。\\
 \midrule
-\multicolumn{6}{@{}l}{\textbf{\color{PrimaryBlue}（4）消费损耗分析与社区子系统对外接口}}\\
-X05 & Ledger\allowbreak Service.\allowbreak record() & cmd: Expense\allowbreak Command & ExpenseView & Inventory\allowbreak Service.\allowbreak addManual、accept\allowbreak Confirmed & 金额为正时记食品账，按食材或条目编号防重。\\
- & Ledger\allowbreak Service.\allowbreak revise\allowbreak Food\allowbreak Amount() & cmd: Food\allowbreak Amount\allowbreak Command & void & Inventory\allowbreak Service.\allowbreak update & 按食材编号修改或补建食品账，保留购买日期。\\
-X09 & Ledger\allowbreak Service.\allowbreak record() & cmd: Expense\allowbreak Command & ExpenseView & Pre\allowbreak Entry\allowbreak Service.\allowbreak confirm & 日用品金额为正时记账。\\
-X32 & Ledger\allowbreak Service.\allowbreak confirmed\allowbreak Expense\allowbreak Ids() & user\allowbreak Id: Long、pre\allowbreak Ids: List<Long> & List<Long> & Pre\allowbreak Entry\allowbreak Service.\allowbreak confirm & 仅按原正金额条目恢复首次账单编号。\\
-X18 & \texttt{Report\allowbreak Service.\allowbreak advice(\allowbreak )} & \texttt{user\allowbreak Id:\allowbreak Long(\allowbreak >0)}、\texttt{month:\allowbreak Year\allowbreak Month} & \texttt{List<\allowbreak Advice\allowbreak View>}（仅 \texttt{SUGGESTED}/\codename{APPLIED}） & \texttt{shopping}（API-SHOP-01） & 读 \texttt{reduce\_\allowbreak advice}（U22）。\\
+\multicolumn{4}{@{}l}{\textbf{\color{PrimaryBlue}消费损耗分析与社区}}\\*
+\opdef{X05} & LedgerService.record & cmd: ExpenseCommand\newline 返回 ExpenseView & inventory 在手动入库或确认食材时记正金额食品账。按食材或预录入项编号防重。\\
+ & LedgerService.\allowbreak reviseFoodAmount & cmd: FoodAmountCommand\newline 无返回值 & inventory 在 \opref{INV-05} 按食材编号修改或补建食品账，保留购买日。\\
+\opdef{X09} & \multicolumn{2}{l}{复用 \opref{X05} 的 record} & preentry 确认时记正金额日用品账。\\
+\opdef{X32} & LedgerService.\allowbreak confirmedExpenseIds & userId: Long、preIds: List<Long>\newline 返回 List<Long> & preentry 重试 \opref{PRE-04} 时仅传原正金额条目，恢复首次账单编号。\\
+\opdef{X18} & ReportService.advice & userId: Long、month: YearMonth\newline 返回 List<AdviceView> & shopping 在 \opref{SHOP-01} 取当月 SUGGESTED 或 APPLIED 建议。\\
 \midrule
-\multicolumn{6}{@{}l}{\textbf{\color{PrimaryBlue}（5）横切基础设施模块对外接口}}\\
-X01 & \texttt{Wechat\allowbreak Gateway.\allowbreak exchange\allowbreak Code(\allowbreak )} & \texttt{code:\allowbreak String(\allowbreak 1.\allowbreak .\allowbreak 128)} & \texttt{Wechat\allowbreak Identity}（含 \codename{openId}） & \codename{auth}（API-AUTH-02/07） & 调微信 \texttt{code2Session}（3 s 超时，失败返 90001）。\\
-X06 & \texttt{Bill\allowbreak Gateway.\allowbreak fetch\allowbreak Bill(\allowbreak )} & \texttt{query:\allowbreak Bill\allowbreak Query}（\codename{ean13} 13 位或 \codename{billRef}） & \texttt{Bill\allowbreak Payload}（候选明细与总额） & \texttt{preentry}（API-PRE-01/08） & 调 WireMock 模拟服务（3 s 超时，不写业务表）。\\
-X07 & \texttt{Llm\allowbreak Gateway.\allowbreak execute(\allowbreak )} & \texttt{request:\allowbreak Llm\allowbreak Request}（Base64 图像）、\texttt{ticket:\allowbreak Quota\allowbreak Ticket} & \texttt{Llm\allowbreak Result}（识别明细与置信度） & \texttt{preentry}（API-PRE-02） & 经 Redis 共享额度预占/退还，调大模型（8 s 超时，U4）。\\
-X12 & Notification\allowbreak Service.\allowbreak notify\allowbreak Expiry() & cmd: Expiry\allowbreak Message & void & Expiry\allowbreak Service.\allowbreak remind\allowbreak Due（J2 及补跑） & 按用户和日期去重，调用 X29 或转站内。\\
- & Notification\allowbreak Service.\allowbreak list() & actor: Actor、query: Notification\allowbreak Query & Notification\allowbreak Page & Expiry\allowbreak Service.\allowbreak summarize & EXP-01 只查询未读提醒。\\
-X23 & \texttt{Llm\allowbreak Gateway.\allowbreak execute(\allowbreak )} & \texttt{request:\allowbreak Llm\allowbreak Request}（脱敏食材/人数/忌口/时长）、\texttt{ticket:\allowbreak Quota\allowbreak Ticket} & \texttt{Llm\allowbreak Result}（1--3 道结构化菜谱） & \codename{aichef}（API-AI-01） & 同 X07，8 s 超时退还额度并由调用方降级本地匹配（时序 4）。\\
-X28 & \texttt{Notification\allowbreak Service.\allowbreak save\allowbreak Result(\allowbreak )} & \texttt{cmd:\allowbreak Result\allowbreak Message}（举报人编号、业务键、标题、正文） & \codename{void} & \texttt{community}（API-COMM-10） & 同事务写 \texttt{notification}（业务键去重；作者下架通知见 X24）。\\
-X29 & Wechat\allowbreak Gateway.\allowbreak send\allowbreak Subscribe() & open\allowbreak Id、template\allowbreak Id: String，data: Map<String, String> & Push\allowbreak Result & Notification\allowbreak Service.\allowbreak notify\allowbreak Expiry & 首次超时 3 秒，5 秒内最多重试 2 次，拒收不重试。\\
-X30 & \texttt{File\allowbreak Store.\allowbreak put(\allowbreak )} / \texttt{delete(\allowbreak )} & \texttt{Upload\allowbreak Source}（JPG/PNG，$\le 5\text{ MB}$）或 \texttt{object\allowbreak Key:\allowbreak String} & \texttt{Object\allowbreak Key}（含预签名 URL）或 \codename{void} & \codename{common}（API-FILE-01）、\texttt{preentry}（J4） & 调腾讯云 COS SDK（10 s 超时，5.4 节）。\\
+\multicolumn{4}{@{}l}{\textbf{\color{PrimaryBlue}通知与外部接入}}\\*
+\opdef{X01} & WechatGateway.\allowbreak exchangeCode & code: String（微信临时凭证）\newline 返回 WechatIdentity & auth 在 \opref{AUTH-02}、07 共用凭证校验，取回 openId。\\
+\opdef{X06} & BillGateway.fetchBill & query: BillQuery\newline 返回 BillPayload & preentry 在 \opref{PRE-01} 传 barcode 或 billRef，在 \opref{PRE-08} 传 payerRef 和 days。\\
+\opdef{X07} & LlmGateway.execute & request: LlmRequest、ticket: QuotaTicket，返回 LlmResult & preentry 在 \opref{PRE-02} 传小票图像，取得购买日、总额、明细和置信度。额度见第 \ref{sec:llm} 节。\\
+\opdef{X23} & \multicolumn{2}{l}{复用 \opref{X07}} & aichef 在 \opref{AI-01} 传配菜条件，失败时复用 \opref{RCP-05}。\\
+\opdef{X12} & NotificationService.\allowbreak notifyExpiry & cmd: ExpiryMessage，无返回值 & expiry 的 J2 传用户、日期和临期食材。按人和日期去重，调 \opref{X29} 或转站内。\\*
+ & NotificationService.list & actor: Actor、query: NotificationQuery，返回 NotificationPage & expiry 在 \opref{EXP-01} 传 unreadOnly=true，判断当天是否有未读临期通知。\\
+\opdef{X28} & NotificationService.\allowbreak saveResult & cmd: ResultMessage，无返回值 & community 在 \opref{COMM-10} 传举报人、业务键、标题和正文，按业务键去重。\\
+\opdef{X29} & WechatGateway.\allowbreak sendSubscribe & openId、templateId: String，data: Map<String, String>\newline 返回 PushResult & notify 按第 \ref{sec:wechat} 节发送订阅消息。\\
+\opdef{X30} & FileStore.put / delete & source: UploadSource，返回 ObjectKey。删除传 objectKey: String，无返回值 & common 在 \opref{FILE-01} 上传并取得对象键和地址。preentry 的 J4 删除过期小票。\\
 \bottomrule\end{longtable}}
 
-所有模块还可调用 \codename{common} 的 \texttt{append\allowbreak Audit}、\texttt{begin\allowbreak Job/\allowbreak finish\allowbreak Job} 与 \codename{publish}（审计与业务同事务提交，U11；J1--J4 记录写 \texttt{job\_\allowbreak run\_\allowbreak log}），表中不再逐一列出。
+\Needspace{10\baselineskip}
+三个事件均由 common 的 DomainEventPublisher 同步投递。订阅方只更新自己管理的表，监听失败时发布方与订阅方一起回滚。
+{\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}p{1.05cm}p{4.3cm}p{4.9cm}p{6.0cm}@{}}
+\caption{同步事件的发布条件与订阅方}\label{tab:events}\\
+\toprule\rowcolor{HeaderBg} 编号 & 发布方与事件 & 事件数据 & 订阅方与处理\\\midrule\endfirsthead
+\toprule\rowcolor{HeaderBg} 编号 & 发布方与事件 & 事件数据 & 订阅方与处理（续）\\\midrule\endhead
+\opdef{X02a} & auth\newline RecipientBound & userId: Long、openId: String（最多 64 字，解绑时为空） & notify 在首次微信建号或绑定时同步收件人，解绑时清零授权次数。\\
+\opdef{X10} & preentry\newline BatchConfirmed & batchId、userId: Long，sourceItemIds: List<Long> & shopping 标记本批实际入库项，解除其余项的批次关联。全部删空也要回写。\\
+\opdef{X24} & recipe（I2）\newline RecipeStatusChanged & recipeId、authorId: Long，newStatus: 枚举，version: int，reason: String & notify 在审核或下架投稿时通知作者，按对象、版本和接收人去重。驳回或下架原因至少 5 字。\\
+\bottomrule\end{longtable}}
+各模块共用 common 的审计、任务记录和事件发布方法，见《详细设计规约》4.5.3 节。
 
-\subsection{子系统内部调用}\label{sec:internal-calls}
+\Needspace{9\baselineskip}\subsection{子系统内部调用}\label{sec:internal-calls}
 
 \subsubsection{子系统内跨类方法调用接口}\label{sec:intra-subsys-calls}
-表 \ref{tab:internal_calls} 按 4 个业务子系统列出子系统内部控制器、服务与实体类之间的主要调用。控制器归属见表 \ref{tab:api_overview}，完整签名见《详细设计规约》第 4 章。
+控制器按表 \ref{tab:api_overview} 接收请求，参数、返回值与访问权限沿用第 \ref{sec:frontend-api} 节。服务之间的协作见表 \ref{tab:internal_calls}。连续调用和结果组装见详设第 4 章。
 
-{\scriptsize\setlength{\tabcolsep}{2.4pt}\renewcommand{\arraystretch}{1.08}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.65cm}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{3.25cm}>{\raggedright\arraybackslash}p{2.35cm}>{\raggedright\arraybackslash}p{4.25cm}@{}}
-\caption{子系统内部跨类方法调用清单}\label{tab:internal_calls}\\
-\toprule 调用方 & 被调用类与方法 & 形参（类型与长度/范围） & 返回值 & 说明\\\midrule
-\endfirsthead
-\toprule 调用方 & 被调用类与方法 & 形参（类型与长度/范围） & 返回值 & 说明（续）\\\midrule
-\endhead
-\multicolumn{5}{@{}l}{\textbf{\color{PrimaryBlue}用户与权限管理子系统}}\\
-Auth\allowbreak Controller & Auth\allowbreak Service.\allowbreak login / login\allowbreak Wechat / register / logout & Login\allowbreak Command、code、Register\allowbreak Command 或 token & Session\allowbreak View、Long 或 void & AUTH-01 至 08，安全操作见详设 4.1.1。\\
-Admin\allowbreak Auth\allowbreak Controller & Auth\allowbreak Service.\allowbreak login & Login\allowbreak Command & Session\allowbreak View & AUTH-09 只签发管理员会话。\\
-\texttt{Auth\allowbreak Service} & \texttt{Profile\allowbreak Service.\allowbreak initialize(\allowbreak )} & \texttt{user\allowbreak Id:\allowbreak Long(\allowbreak >0)}、\texttt{nickname:\allowbreak String(\allowbreak 2.\allowbreak .\allowbreak 12)} & \codename{void} & 注册与微信首次建号同事务初始化偏好（默认 2 人、09:00）。\\
-Profile\allowbreak Controller & Profile\allowbreak Service.\allowbreak get\allowbreak Owned / update / change\allowbreak Household & 用户编号、偏好或人数（1 至 10） & Profile\allowbreak View / Integer & PROF-01 至 03。\\
-System\allowbreak Admin\allowbreak Controller & System\allowbreak Admin\allowbreak Service 及 Config\allowbreak Reader & 管理员身份和查询或修改命令 & 按 SYS 编号见详设 5.3 & SYS-01 至 10，方法见详设 4.1.3。\\
-\texttt{System\allowbreak Admin\allowbreak Service} & \texttt{Auth\allowbreak Service.\allowbreak change\allowbreak Account\allowbreak State(\allowbreak )} & \texttt{admin:\allowbreak Actor}、\texttt{Account\allowbreak State\allowbreak Command}（原因 $\ge 5$ 字） & \codename{void} & 封禁删除全部 Redis 令牌，解封清零失败计数（2.3 节）。\\
-\texttt{System\allowbreak Admin\allowbreak Service} & \texttt{System\allowbreak Config} / \texttt{Food\allowbreak Dict\allowbreak Item} & 参数键值（白名单范围）/ 字典实体字段 & 保存后的实体 & 校验范围后持久化 MySQL，同事务写审计。\\
+{\linespread{1.07}\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{3.75cm}>{\raggedright\arraybackslash}p{3.05cm}>{\raggedright\arraybackslash}p{5.3cm}@{}}
+\caption{子系统内跨类调用}\label{tab:internal_calls}\\
+\toprule\rowcolor{HeaderBg} 提供方与方法 & 形参 & 返回值 & 调用方与用途\\\midrule\endfirsthead
+\toprule\rowcolor{HeaderBg} 提供方与方法 & 形参 & 返回值 & 调用方与用途（续）\\\midrule\endhead
+\multicolumn{4}{@{}l}{\textbf{\color{PrimaryBlue}用户与权限管理}}\\*
+ProfileService.\allowbreak initialize & userId: Long、nickname: String & void & auth 在注册或微信首次建号时初始化偏好，与建号同时提交。\\
+AuthService.\allowbreak listAccounts & keyword: String、role: Role、status: AccountStatus、page: PageQuery & Page<Account\allowbreak Summary> & sysadmin 查询 \opref{SYS-01} 的账号列表，排除密码哈希和 OpenID。\\
+AuthService.\allowbreak changeAccountState & admin: Actor、cmd: AccountStateCommand & void & sysadmin 处理 \opref{SYS-02}，封禁与解封共用账号状态检查。\\
 \midrule
-\multicolumn{5}{@{}l}{\textbf{\color{PrimaryBlue}冰箱库存与临期预警子系统}}\\
-Inventory\allowbreak Controller & Inventory\allowbreak Service.\allowbreak add\allowbreak Manual / consume / discard 等 & Actor、入库或核销命令 & Food\allowbreak View / Flow\allowbreak View & INV-01 至 09，详设 4.2.1。\\
-Inventory\allowbreak Service & Food\allowbreak Item & 当天日期、分区、过期日和阈值 & 状态与剩余天数 & 由服务计算，入库、修改分区或过期日时更新。\\
-\texttt{Inventory\allowbreak Service} & \texttt{Consumption\allowbreak Log} & 核销数量、人数快照、折算损耗金额、预警快照 & 流水记录 & 每次消耗或丢弃写一条流水，供耗速与月报统计。\\
-Pre\allowbreak Entry\allowbreak Controller & Pre\allowbreak Entry\allowbreak Service.\allowbreak import\allowbreak Bill / confirm 等 & Actor、导入或确认命令 & Batch\allowbreak View / Confirmation\allowbreak View & PRE-01 至 09，详设 4.2.2。\\
-\texttt{Pre\allowbreak Entry\allowbreak Service} & \texttt{Pre\allowbreak Entry\allowbreak Batch}/\texttt{Pre\allowbreak Entry\allowbreak Item} & 外部候选明细、字典分类结果 & 批次与条目实体 & 三层防幻觉校验（过滤、总额偏差、标黄，U5）。\\
-Pre\allowbreak Entry\allowbreak Service & Inventory\allowbreak Service.\allowbreak accept\allowbreak Confirmed & cmd: Confirmed\allowbreak Food & FoodView & 食品入库，金额为正时经 X05 记账。\\
-Pre\allowbreak Entry\allowbreak Service & Inventory\allowbreak Service.\allowbreak confirmed\allowbreak Food\allowbreak Ids & user\allowbreak Id: Long、pre\allowbreak Ids: List<Long> & List<Long> & 重试时取原库存编号，与 X32 一并返回。\\
-\texttt{Expiry\allowbreak Controller} & \texttt{Expiry\allowbreak Service.\allowbreak summarize(\allowbreak )} & \codename{Actor} & \texttt{Expiry\allowbreak Summary} & API-EXP-01（黄/红/灰分组汇总）。\\
-Expiry\allowbreak Service & Inventory\allowbreak Service.\allowbreak transit\allowbreak Batch / list\allowbreak Urgent\allowbreak Names & today: Local\allowbreak Date，J2 另传 userId: Long & Batch\allowbreak Progress 或红色食材名列表 & J1 更新状态，J2 重算后筛选红色项并调 X12。\\
+\multicolumn{4}{@{}l}{\textbf{\color{PrimaryBlue}冰箱库存与临期预警}}\\*
+InventoryService.\allowbreak acceptConfirmed & cmd: ConfirmedFood & FoodView & preentry 确认食材，正金额经 \opref{X05} 记账。日用品直接走 \opref{X09}。\\
+InventoryService.\allowbreak confirmedFoodIds & userId: Long、preIds: List<Long> & List<Long> & preentry 重试 \opref{PRE-04} 时与 \opref{X32} 一起恢复首次结果。\\
+InventoryService.\allowbreak transitBatch & today: LocalDate & BatchProgress & expiry 的 J1 更新非终态食材。\\
+InventoryService.\allowbreak listUrgentNames & userId: Long、today: LocalDate & List<String> & expiry 的 J2 按当日阈值筛选红色食材后调用 \opref{X12} 的 notifyExpiry。\\
+InventoryService.\allowbreak listAvailable & \multicolumn{2}{l}{参数与返回值见 \opref{X13}} & expiry 处理 \opref{EXP-01}，按已保存状态分组，调用 \opref{X12} 的 list 查未读提醒。\\
 \midrule
-\multicolumn{5}{@{}l}{\textbf{\color{PrimaryBlue}菜谱规划与采购清单子系统}}\\
-Recipe\allowbreak Controller & Recipe\allowbreak Service.\allowbreak browse / match / preview\allowbreak Deduction / consume\allowbreak Recipe 等 & 查询条件或扣减命令 & 按编号见详设 5.3 & RCP-01 至 07，详设 4.3.1。\\
-Admin\allowbreak Recipe\allowbreak Controller & Recipe\allowbreak Service.\allowbreak save\allowbreak Official / change\allowbreak Status / save\allowbreak Tip 等 & 管理员身份及内容维护命令 & 菜谱、常识或编号 & RCP-08 至 15，校验内容管理员角色。\\
-\texttt{Recipe\allowbreak Service} & \codename{Recipe}/\texttt{Recipe\allowbreak Ingredient} & 目标份数 \texttt{servings(\allowbreak 1.\allowbreak .\allowbreak 10)} & 缩放后配料清单 & 定量配料按“人数 $\div$ 基准份数”缩放，适量不缩放（U26）。\\
-Shopping\allowbreak Controller & Shopping\allowbreak Service.\allowbreak list / transfer / sync\allowbreak Checked 等 & 清单项、勾选数组等 & 清单、批次或同步结果 & SHOP-01 至 09，详设 4.3.2。\\
-\texttt{Shopping\allowbreak Service} & \texttt{Recipe\allowbreak Service.\allowbreak ingredients(\allowbreak )} & \texttt{user\allowbreak Id:\allowbreak Long}、\texttt{Recipe\allowbreak Plan\allowbreak Command} & \texttt{Ingredient\allowbreak Plan} & 选菜与缺料加清单，写 \texttt{Shopping\allowbreak Item\allowbreak Recipe}（U20）。\\
-\texttt{Shopping\allowbreak Service} & \texttt{Ai\allowbreak Chef\allowbreak Service.\allowbreak ingredients(\allowbreak )} & \texttt{user\allowbreak Id:\allowbreak Long}、\texttt{record\allowbreak Id:\allowbreak Long}、\texttt{dish\allowbreak Key:\allowbreak String} & \texttt{List<\allowbreak Ingredient\allowbreak View>} & API-SHOP-04，来源记 \texttt{AI\_\allowbreak PLAN}。\\
-Ai\allowbreak Chef\allowbreak Controller & Ai\allowbreak Chef\allowbreak Service.\allowbreak generate / history / feedback 等 & 配菜条件或反馈 & 方案、历史或额度 & AI-01 至 08，详设 4.3.3。\\
-\texttt{Ai\allowbreak Chef\allowbreak Service} & \texttt{Recipe\allowbreak Service.\allowbreak match(\allowbreak )} & \texttt{user\allowbreak Id:\allowbreak Long}、\texttt{Match\allowbreak Query} & \texttt{List<\allowbreak Match\allowbreak View>} & 8 s 超时或结构非法时自动降级（时序 4）。\\
-\texttt{Ai\allowbreak Chef\allowbreak Service} & \texttt{AIRecipe\allowbreak Record} & 临期快照、人数、方案 JSON & 记录编号 & 成功方案先持久化再返回。\\
+\multicolumn{4}{@{}l}{\textbf{\color{PrimaryBlue}菜谱规划与采购清单}}\\*
+RecipeService.\allowbreak ingredients & userId: Long、cmd: RecipePlanCommand & IngredientPlan & shopping 按菜谱取缩放后的配料，按需抵扣 \opref{X16} 的库存。\\
+AiChefService.\allowbreak ingredients & userId: Long、recordId: Long、dishKey: String & List<Ingredient\allowbreak View> & shopping 处理 \opref{SHOP-04}，取本人方案中指定菜品的缺料。\\
+RecipeService.\allowbreak match & userId: Long、query: MatchQuery & List<MatchView> & aichef 在模型调用失败时复用 \opref{RCP-05} 的本地匹配。\\
 \midrule
-\multicolumn{5}{@{}l}{\textbf{\color{PrimaryBlue}消费损耗分析与社区子系统}}\\
-\texttt{Ledger\allowbreak Controller} & \texttt{Ledger\allowbreak Service.\allowbreak daily/\allowbreak list} & \codename{Actor}、月份与筛选条件 & 按日汇总/账单分页 & API-LEDG-01、02。\\
-Report\allowbreak Controller & Report\allowbreak Service.\allowbreak query / months / category / change\allowbreak Advice & Actor、月份、品类或建议命令 & 按编号见详设 5.3 & RPT-01 至 04，详设 4.4.2。\\
-Report\allowbreak Service & Ledger\allowbreak Service.\allowbreak aggregate & user\allowbreak Id: Long、month: Year\allowbreak Month & Expense\allowbreak Aggregate & 实时报告及归档汇总。\\
-Report\allowbreak Service & Ledger\allowbreak Service.\allowbreak active\allowbreak Users & 同 X31 & List<Long> & J3 按购买日期查账单用户。\\
-\texttt{Report\allowbreak Service}（J3） & \texttt{Monthly\allowbreak Report}/\texttt{Reduce\allowbreak Advice} & 上月双口径汇总结果 & 月报快照与次月建议 & 每月 1 日 02:00 固化，用户与月份唯一防重（U7）。\\
-Community\allowbreak Controller & Community\allowbreak Service.\allowbreak favorite / submit\allowbreak Recipe / report 等 & 用户命令 & 收藏、投稿或举报编号 & COMM-01 至 06，详设 4.4.3。\\
-Admin\allowbreak Community\allowbreak Controller & Community\allowbreak Service.\allowbreak audit\allowbreak Post / handle 等 & 审核或工单命令 & 审核结果或 void & COMM-07 至 10，版本冲突返回 52001。\\
+\multicolumn{4}{@{}l}{\textbf{\color{PrimaryBlue}消费损耗分析与社区}}\\*
+LedgerService.\allowbreak aggregate & userId: Long、month: YearMonth & ExpenseAggregate & report 将支出与 \opref{X25} 的流转汇总合并，供实时查询和归档使用。\\
+LedgerService.\allowbreak activeUsers & 同 \opref{X31} & List<Long> & report 在 J3 合并两组用户编号，覆盖只有支出或只有流转的用户。\\
 \bottomrule\end{longtable}}
+横切模块的调用复用表 \ref{tab:cross_calls}。例如 notify 调 integration 发送订阅消息用 \opref{X29}，common 通过 FileStore 上传图片用 \opref{X30}。
 
-\subsubsection{核心业务类内方法调用摘要}\label{sec:intra-class-calls}
-预录入复核、库存分摊、临期状态和月报计算的类内处理，分别见《详细设计规约》6.2、6.3、6.4 和 6.8 节。
+\Needspace{8\baselineskip}\subsubsection{核心业务类内方法调用摘要}\label{sec:intra-class-calls}
+表 \ref{tab:local_calls} 按服务入口列出类内调用，末列指向详设中的算法与数据结构。
+{\linespread{1.07}\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}p{3.05cm}p{4.15cm}p{7.9cm}r@{}}
+\caption{服务实现类内的关键调用}\label{tab:local_calls}\\
+\toprule\rowcolor{HeaderBg} 所属模块与入口 & 被调用方法 & 实参与结果 & 详设\\\midrule\endfirsthead
+\toprule\rowcolor{HeaderBg} 所属模块与入口 & 被调用方法 & 实参与结果 & 详设\\\midrule\endhead
+auth · login & wrongPassword & 传账号、审计动作与当前时间。读取配置，更新计数或锁定，返回 BizException。& 4.1.1\\
+inventory · addManual、\newline acceptConfirmed & insertFoodAndLedger & 手动录入与批次确认传入食材资料和购买日，按同一规则写库存、记食品账，返回 FoodView。& 4.2.1\\
+inventory · consume、discard、updateLevel、consumePlan & executeDeduction & 按操作键、批次与换算量扣减，计算份数和损耗，返回 FlowView。& 4.2.1\\
+preentry · importBill & fromBillRow、\newline applyFoodDefaults & 输入账单行与购买日。过滤无效行，只给食材预填分区和过期日。& 4.2.2\\
+preentry · confirm & validateConfirmItem、\newline confirmationView & 逐条校验保留项，再以批次、条目和两组编号组装 ConfirmationView。& 4.2.2\\
+recipe · match & loadValidStock、\newline toMatchView & 读取用户的有效库存，按配料命中和缺料信息组装匹配结果。& 4.3.1\\
+shopping · \newline addFromRecipes & deductFromStockPool、\newline upsertContribution & 传入共享库存副本和配料需求，按剩余缺口记录各菜谱贡献。& 4.3.2\\
+report · query & findReport、\newline computeLive & 按用户和月份先读快照，缺失时计算当月支出与流转指标。& 4.4.2\\
+\bottomrule\end{longtable}}
 \endgroup

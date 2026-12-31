@@ -1,0 +1,35 @@
+@startuml
+!include style.iuml
+skinparam activityBackgroundColor white
+skinparam activityDiamondBackgroundColor white
+skinparam activityBorderThickness 1.4
+skinparam arrowThickness 1.4
+skinparam activityFontSize 19
+skinparam activityDiamondFontSize 19
+skinparam arrowFontSize 17
+skinparam roundcorner 0
+
+start
+:锁定本人批次，读取未删除条目;
+if (已确认？) then (是)
+  :恢复首次确认结果;
+else (否)
+  :检查购买日、条目状态与总额告警;
+  while (还有待确认条目？) is (是)
+    :校验当前条目;
+    if (食材？) then (是)
+      :入库，正金额记食品账;
+    else (否)
+      :正金额记日用账;
+    endif
+    :更新条目状态，收集编号;
+  endwhile (否)
+  :保存确认时间与总额复核标记;
+  if (来自采购清单？) then (是)
+    :清除来源键，通知清单回写;
+  else (否)
+  endif
+endif
+:提交事务，返回确认结果;
+stop
+@enduml

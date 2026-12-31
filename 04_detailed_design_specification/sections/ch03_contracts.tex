@@ -1,0 +1,26 @@
+\section{服务设计}
+\subsection{服务功能}
+用户通过控制器访问服务，模块之间直接调用同一组服务方法。各服务负责的用例与数据表见概要设计 2.2.2 节。下表按业务需要列出可复用的结果，点击节号可查类和方法。
+
+{\small\setlength{\tabcolsep}{4pt}
+\noindent\begin{tabularx}{\linewidth}{@{}p{3.6cm}Xp{3.35cm}@{}}
+\toprule\rowcolor{HeaderBg} 子系统 & 可复用的服务结果 & 类与方法\\\midrule
+用户与权限管理 & 会话身份、人数、忌口、字典匹配结果和生效参数 & \ref{mod:auth} 至 \ref{mod:sysadmin} 节\\
+冰箱库存与临期预警 & 可用批次、耗速、流转汇总、入库和扣减结果 & \ref{mod:inventory} 至 \ref{mod:expiry} 节\\
+菜谱规划与采购清单 & 配料用量、匹配和缺料结果、投稿状态、配菜快照 & \ref{mod:recipe} 至 \ref{mod:aichef} 节\\
+消费损耗分析与社区 & 支出编号、月报、采购建议和举报处理结果 & \ref{mod:ledger} 至 \ref{mod:community} 节\\
+公共服务 & 通知及授权状态、外部数据、文件键、审计和任务记录 & \ref{mod:notify} 至 \ref{mod:common} 节\\
+\bottomrule\end{tabularx}}
+
+\subsection{接口与服务协作}\label{sec:collaboration}
+控制器按概要设计 3.1 节校验参数，用 PageQuery 和 Page 传递分页条件与结果。登录入口设置 LoginCommand.adminEntry。需要身份时，ActorResolver 从会话读取 userId、role，与本次请求的 traceId 组成 Actor。服务核对资源归属和状态，控制器按接口要求组装响应。
+
+\paragraph{从选菜到月报}
+用户勾选“只买缺料”，为两道菜采购番茄。采购时只读库存副本，确认入库时才写库存和账单。
+
+\begin{enumerate}
+\item \textbf{计算缺口（SHOP-03）。}ShoppingService 取得 RecipeService 返回的 IngredientPlan。两道菜分别需 300 克和 0.5 千克番茄，X16 返回库存 200 克。按第 \ref{mod:shopping} 节的顺序分配，第一道菜用完副本中的 200 克，还缺 100 克。第二道菜缺 500 克，合计应买 600 克。未选择抵扣时应买 800 克。
+\item \textbf{转入复核（SHOP-06）。}用户勾选已买的番茄。ShoppingService 经 X17 传入已购项快照，从 BatchView 取 batchId 关联清单。实际库存仍为 200 克。
+\item \textbf{确认分账（PRE-04）。}用户确认买了 600 克。预录入服务调用库存服务的 acceptConfirmed 新增一批，合计库存变为 800 克。正金额食品经 X05 记账，同单日用品经 X09 记账。X10 回写清单，删空或重试的分支见图 \ref{fig:confirm-flow}。
+\item \textbf{归集与查询（RPT-01）。}ReportService 优先返回归档快照。未归档时按购买月取支出，按流转月经 X25 取消耗和丢弃记录。两个月份不一致时按第 \ref{mod:report} 节的算法合并。
+\end{enumerate}

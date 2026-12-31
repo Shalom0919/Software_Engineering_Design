@@ -1,4 +1,5 @@
-@startuml
+' Legacy dependency overview. Edit figure 3 in ../drawio/sw_arch_subsystems.drawio.
+@startuml sw_arch_subsystems_legacy
 !include style.iuml
 scale 2400 width
 skinparam rectangleRoundCorner 6

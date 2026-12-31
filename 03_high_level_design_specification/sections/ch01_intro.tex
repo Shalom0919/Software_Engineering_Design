@@ -1,8 +1,8 @@
 % 负责人：桑治
 \section{引言}\label{sec:intro}
 
-\subsection{编写目的与依据}\label{sec:purpose}
-本文说明『鲜厨管家』小程序、管理工作台及后端的架构、接口、数据和运行机制。13 个用例中，I1 为本阶段实现范围，I2 保留设计。与详细设计有差异时以本规约为准。
+\subsection{概要设计依据}\label{sec:purpose}
+本规约依据 13 个用例及其分析模型划分子系统，定义接口、页面、数据存储与出错处理。第 \ref{sec:interfaces} 章统一给出调用双方、参数和返回值。《详细设计规约》按相同编号说明类、方法和算法。两份规约不一致时以本规约为准。
 
 \subsection{参考资料}\label{sec:references}
 \begin{enumerate}[label=（\arabic*）]
@@ -11,43 +11,12 @@
 \end{enumerate}
 
 \subsection{假定和约束}\label{sec:constraints}
-系统单机单实例运行，个人账号独立管理冰箱，暂不开放家庭共享（U19）。支付账单与电商订单通过 WireMock 模拟，外部服务的接入边界见第 5 章。以下设计决定细化或修正前两份规约，其他约束沿用原定义。变更依据见《设计基线决策》和《核对记录》。
+第一轮（I1）在单机上部署一个应用实例，第二轮（I2）仅作设计。每个用户独立管理冰箱，不开放家庭共享。条码、支付账单和电商订单使用模拟数据，接入方式见第 \ref{sec:external} 章。
 
 \begin{itemize}
-\item \textbf{账号和内容。}新账号默认 2 人，可在 1 至 10 人间调整。头像与新手指引仅保存在本机。内容管理员通过 recipe 维护保鲜常识，系统管理员只维护食材字典（U17）。
-\item \textbf{匹配和配菜。}手选食材不限数量。I2 配菜时长限 15、20 或 30 分钟。官方菜谱保留原料名称，清单按需查字典。管理端编辑时回填原始用量和配图对象键。
-\item \textbf{提醒和损耗。}J1 每日 00:05 迁移库存状态，J2 每分钟按用户提醒时间筛选。挽救率取流水快照（U28 取消）。金额浪费率按自然月计算，跨月可超过 100\%，展示原值及说明（R3）。
-\item \textbf{接口和运行约束。}路由与六个调用示例见 3.1 节，字段见详设 5.3 节，控件约束见 4.4 节。系统参数直接读 MySQL，取消 U9 原定的 Redis 参数缓存。封禁、改密后清除令牌，扣减按操作键去重，清单与批次按状态更新，推送成功才扣授权次数。阈值与验收沿用 U10、U15。
+\item \textbf{身份与权限。}首次创建普通账号时初始化偏好，头像和新手指引保存在本机。角色权限见表 \ref{tab:api_overview}，会话吊销见第 \ref{sec:security} 节。
+\item \textbf{购买与入库。}同一张单据共用购买日，缺失时在确认前补填。过期日和支出月份都按购买日计算，见图 \ref{fig:seq_preentry}。
+\item \textbf{选菜与采购。}手选食材不限数量。按多道菜采购时，仅在选择“只买缺料”后抵扣库存，同一份库存只抵扣一次。采购预警比较默认保质期，入库预警比较剩余天数。
+\item \textbf{提醒与损耗。}状态迁移与提醒分别由 J1、J2 触发，见表 \ref{tab:scheduled_jobs}。挽救率按流转时的预警和过期日快照计算。跨月丢弃可能使本月金额浪费率超过 100\%，保留原值。
+\item \textbf{运行约束。}系统参数直接读 MySQL，范围见表 \ref{tab:sysconfig_keys}。重复提交与版本校验见第 \ref{sec:api-conventions} 节，压测条件见第 \ref{sec:load-test} 节。
 \end{itemize}
-
-\clearpage
-\subsection{术语与符号}\label{sec:terms}
-业务术语和计算符号沿用需求与分析规约。表 \ref{tab:terms} 列出设计阶段使用的术语。
-
-\begin{table}[H]
-\centering
-\caption{概要设计规约新增架构与工程术语表}
-\label{tab:terms}
-\small
-\renewcommand{\arraystretch}{1.18}
-\begin{tabularx}{\textwidth}{|p{3.6cm}|X|}
-\hline
-\rowcolor{HeaderBg}
-\textbf{术语或缩写} & \textbf{含义说明} \\
-\hline
-I1 / I2 & Iteration 1（基础闭环与账单分账版本）/ Iteration 2（多模态大模型与社区共创版本）。 \\
-\hline
-预录入（隔离区） & 所有条码、账单、小票及采购清单转入的外部或批量结果必须先进入 \codename{pre_entry_batch} / \codename{pre_entry_item} 完成防幻觉校验与人工复核，禁止直接写入冰箱库存表。 \\
-\hline
-双轨记账 & 确认时只有食材进入库存。正金额条目按类型记入 \codename{FOOD} 食品账或 \codename{NON_FOOD} 日用账，零金额条目只计入确认条数。 \\
-\hline
-J1 至 J4 & 系统内置的四个定时任务：J1 临期迁移（00:05）、J2 每日提醒（每分钟）、J3 月报归档（每月 1 日 02:00）、J4 数据清理（04:00）。 \\
-\hline
-RBAC & 基于角色的访问控制（Role-Based Access Control），本系统严格隔离游客、普通注册用户、内容管理员与系统管理员四类角色权限。 \\
-\hline
-WireMock / COS & 独立部署的外部接口模拟服务（模拟条码账单、微信、大模型）/ 腾讯云对象存储（托管图片与审计冷归档）。 \\
-\hline
-P95 / TPS & 第 95 百分位接口响应时间 / 每秒事务处理数（Transactions Per Second），用于 JMeter 压测验收。 \\
-\hline
-\end{tabularx}
-\end{table}

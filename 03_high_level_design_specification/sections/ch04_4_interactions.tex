@@ -1,87 +1,99 @@
 % 负责人：桑治
-\subsection{操作细节与弹窗设计}\label{sec:interactions}
+\clearpage
+\subsection{操作细节和弹窗设计}\label{sec:interactions}
 
-为保证小程序各页面的交互反馈、表单校验、异常降级与第 3 章接口错误码及第 7.1 节出错提示语完全一致，本节统一约定关键交互细节与弹窗触发规范。
+\subsubsection{表单校验与操作反馈}
 
-\subsubsection{通用表单校验、按钮状态与防误操作规范}
-\begin{enumerate}[label=（\arabic*）]
-  \item \textbf{即时校验与提交拦截}：所有表单输入（注册账密、手动入库数量/金额/日期、偏好昵称与自定义忌口、原创菜谱投稿）均在前端执行格式、范围与必填项即时校验，错误项下方以红字标明具体修正要求并聚焦首个错误字段；提交请求期间主按钮进入禁用加载态防止重复点击，写操作关键链路同时配合后端幂等键防护（如预录入确认、库存扣减与 AI 生成）。
-  \item \textbf{破坏性操作保护}：食材“扣减 / 全部用完 / 过期丢弃”因会同步影响当月消耗流水与浪费金额，执行后在底部弹出常驻深色操作回执条并提供“撤销”按钮（用户关闭或发起下一次写操作前可一键回退）；预录入删除误识别行、采购清单删除待购项支持快速移除；退出登录、解绑微信等账号级操作须校验保留至少一种可用登录方式后方可生效。
-  \item \textbf{三类计量与扣减交互约定}：系统按食材属性提供差异化低负担扣减体验：（a）\textbf{连续称量类}（\codename{g}/\codename{kg}/斤、\codename{ml}/\codename{L}）在大单位库存扣减时默认自动切换至小单位（如 \codename{kg} 切 \codename{g}、\codename{L} 切 \codename{ml}），提供常用档位与同组自由换算并实时回显折算后余量；（b）\textbf{计件估量类}（个/颗/把/盒/瓶/袋/包）允许输入两位小数并提供“用了 1/4、用了一半、用了 3/4、全部”快捷比例估算；（c）\textbf{常备调料类}（\codename{SEASONING}）在按菜谱扣减时默认跳过不扣，在冰箱页通过 3 格分段余量条与四档状态（充足、约剩一半、快没了、已用完）一键维护，超 14 天未核对触发轻提醒。
-  \item \textbf{首次登录的 3 步新手指引（需求规约 6.4）}：用户首次登录进入冰箱首页（\codename{mp02}）时，依次以三张全屏卡片介绍“入库（手动、账单、扫码、拍小票）”“临期颜色与提醒”“今晚吃什么与采购清单”，每张卡片右上角均有“跳过”，末张卡片“开始使用”进入首页。是否已看过只记在小程序本地存储（键 \codename{onboardingDone}），不上传服务端、不占用接口与数据库；换设备或清除缓存后会再展示一次。
-\end{enumerate}
-
-关键页面表单控件的前端输入格式与范围约束统一汇总见表 \ref{tab:form_constraints}（后端接口层执行同等校验，详见《详细设计规约》第 5 章）。
+小程序、工作台和服务端共用表 \ref{tab:form_constraints} 的输入限制。空框显示填写提示，必填项未填齐或正在提交时禁用主按钮。校验失败时定位到首个错误，在字段下提示如何修改。
 
 \begin{table}[H]
 \centering
-\caption{关键页面表单控件输入约束汇总表}
-\label{tab:form_constraints}
+\caption{页面控件与输入限制}\label{tab:form_constraints}
 \footnotesize
-\renewcommand{\arraystretch}{1.14}
-\begin{tabularx}{\textwidth}{|p{2.5cm}|p{2.2cm}|X|}
-\hline
-\rowcolor{HeaderBg}
-\textbf{控件/字段} & \textbf{所属页面} & \textbf{前端格式与范围约束} \\
-\hline
-用户名 & \codename{mp01}、\codename{mp13} & 4 至 16 位字母、数字或下划线（\codename{[A-Za-z0-9_]{4,16}}），必填。 \\
-\hline
-登录密码 & \codename{mp01}、\codename{mp13} & 8 至 20 位，须同时包含大写字母、小写字母与数字。 \\
-\hline
-昵称 / 居家人数 & \codename{mp12}、\codename{mp02} & 昵称 2 至 12 字；居家人数 1 至 10 整数（新建账号默认 2 人）。 \\
-\hline
-自定义忌口 & \codename{mp12} & 单条 1 至 10 字，命中敏感词或重复项即时拦截。 \\
-\hline
-食材名称 / 数量 / 金额 & \codename{mp03}、\codename{mp04} & 名称 1 至 20 字；数量 $(0, 99999]$（连续称量/计件最多 2 位小数）；金额 $[0, 99999]$（精确到 0.01 元）。 \\
-\hline
-原创菜谱标题 & \codename{mp15} & 2 至 30 字，必填；步骤不少于 1 步。 \\
-\hline
-图片上传（小票/菜谱） & \codename{mp04}、\codename{mp15} & 仅允许 JPG/PNG（前端后缀过滤 + 后端魔数校验）；小票单张 $\le 5\text{ MB}$；菜谱配图 $\le 3$ 张、单张 $\le 5\text{ MB}$。 \\
-\hline
-封禁 / 驳回 / 下架原因 & 管理工作台 & 必填，长度不少于 5 字，提交时同步写入不可篡改审计日志。 \\
-\hline
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}p{2.9cm}p{3.6cm}X@{}}
+\toprule\rowcolor{HeaderBg}
+控件 & 页面 & 输入限制与提示\\
+\midrule
+用户名、密码 & mp01、mp13、工作台 & 用户名 4 至 16 位，仅限字母、数字和下划线。密码 8 至 20 位，须含大写字母、小写字母和数字。改密时已有密码的用户须填写原密码。\\
+昵称、居家人数 & mp01、mp02、mp08、mp10、mp12 & 昵称 2 至 12 字。居家人数为 1 至 10 的整数，默认 2 人。\\
+忌口、提醒时间 & mp12 & 忌口最多 20 条，单条自定义忌口 1 至 10 字，拦截重复项与敏感词。提醒时刻用 \codename{HH:mm} 表示。\\
+条码 & mp03 & EAN-13 条码为 13 位数字。\\
+名称 & mp03、mp04、工作台 & 预录入原商品名（\codename{rawName}）最多 128 字。确认为食材时，名称与手填食材名、字典标准名一样限 1 至 20 字。\\
+数量、金额 & mp02、mp03、mp04 & 数量 $(0,99999]$，金额 $[0,99999]$ 元，均最多两位小数。扣减量不得超过余量。\\
+购买日、过期日 & mp02、mp03、mp04 & 购买日不晚于今天，食材过期日晚于购买日。预录入批次只在原单缺少购买日时允许补填。\\
+菜谱与保鲜常识 & mp06、mp15、工作台 & 官方菜谱、原创菜谱和常识标题均为 2 至 30 字。每个菜谱标签最多 20 字，目标份数为 1 至 10。原创菜谱至少 1 步做法，常识正文最多 2000 字。\\
+AI 配菜 & mp07 & 除库存选材外，最多临时添加 10 项食材。\\
+小票与菜谱配图 & mp04、mp15、工作台 & 每次上传 1 张 JPG 或 PNG，单张不超过 5 MB。前端检查后缀，后端检查文件头。每道菜最多 3 张配图。\\
+操作原因 & 工作台 & 封禁、解封原因限 5 至 200 字，驳回或下架原因至少 5 字。\\
+\bottomrule
 \end{tabularx}
 \end{table}
 
-\subsubsection{关键弹窗与交互反馈清单}
-系统全部核心业务弹窗、异常提示及与第 3、7 章的对应关系见表 \ref{tab:popups}。
+\paragraph{首次使用}
+第一步设置居家人数，了解手动、扫码与账单入库。第二步认识库存的四色状态与提醒。第三步了解配菜和采购清单。每步都可跳过，末步点“开始使用”进入 mp02。完成标记 \codename{onboardingDone} 只保存在本机，换设备或清除缓存后会再次展示。
+
+\paragraph{按计量方式扣减}
+\begin{itemize}
+  \item \textbf{称量}。质量可在 g、kg、斤之间换算，体积可在 ml、L 之间换算。默认用小单位输入，实时显示折算后的余量。
+  \item \textbf{计件}。可输入小数，或点“四分之一”“一半”“四分之三”“全部”估算。不同计件单位之间不自动换算。
+  \item \textbf{常备调料}。三格余量条对应充足、约剩一半、快没了、已用完四档。超过 14 天未核对时提醒。按菜谱扣减时跳过用量为“适量”的调料。
+\end{itemize}
+
+\clearpage
+\subsubsection{确认、授权与反馈}
+表 \ref{tab:popups} 按触发动作说明弹窗或提示条的结果。通用错误提示与处理见第 \ref{sec:error-messages} 节。
 
 \begingroup
-\footnotesize
+\small
+\setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.18}
-\begin{longtable}{|p{2.4cm}|p{2.3cm}|p{7.5cm}|p{2.6cm}|}
-\caption{鲜厨管家小程序关键弹窗与交互反馈设计清单}\label{tab:popups}\\
-\hline
-\rowcolor{HeaderBg}
-\textbf{弹窗 / 反馈类型} & \textbf{触发页面与条件} & \textbf{展示内容、交互动作与口径约束} & \textbf{关联基线与接口} \\
-\hline
-\endfirsthead
-\hline
-\rowcolor{HeaderBg}
-\textbf{弹窗 / 反馈类型} & \textbf{触发页面与条件} & \textbf{展示内容、交互动作与口径约束} & \textbf{关联基线与接口} \\
-\hline
-\endhead
-微信订阅消息授权弹窗 & \codename{mp03} 确认入库、\codename{mp04} 确认预录入、\codename{mp10} 点击“授权一次” & 说明“每授权一次可收到 1 条红色临期合并提醒”；用户同意则剩余次数 $+1$，拒绝或次数为 0 时静默转由首页顶部红色横幅兜底，不阻断主流程。 & U2；\codename{API-NTF} \\
-\hline
-预录入条目编辑抽屉 & \codename{mp04} 点击条目的“编辑信息” & 编辑名称、品类、数量、单位、金额及食材的分区与过期日。用户确认已复核后提交 \codename{reviewed=true}，清除该项标黄。提交批次时若仍有待复核项，聚焦第一项。 & U5，\codename{API-PRE} \\
-\hline
-预录入总额偏差告警条 & \codename{mp04} 小票或账单明细差额绝对值 $>$ 实付总额的 $5\%$ & 按原始差额判定，展示合计与实付总额，实付大于零时再展示偏差百分比。强制勾选“已核对总额”复选框后方允许提交确认，不适用于条码与采购清单批次。 & U5；\codename{API-PRE} \\
-\hline
-按菜谱 / AI 扣减预览抽屉 & \codename{mp06}、\codename{mp07} 点击“扣减库存” & 按当前人数缩放拟扣量并按过期日由早到晚列出拟扣批次；“适量”调料自动跳过；支持用户修改实际扣减量后确认落库。 & U13、U26；\codename{API-RCP}、\codename{API-AI} \\
-\hline
-单位不匹配提示 & \codename{mp06}、\codename{mp07} 扣减预览或清单合并跨类单位 & 当菜谱单位与库存单位分属不同计量组（如 \codename{g} 与 颗）时，跳过自动换算并标黄提示“单位不同，请自行确认”，允许用户按估算比例或手填确认。 & 基线第六节、R8 \\
-\hline
-食材扣减撤销回执条 & \codename{mp02} 执行扣减、用完、丢弃或调料余量变更后 & 底部深色浮条回显本次扣减量与最新余量（丢弃时提示已计入本月损耗），提供“撤销”按钮回滚库存与流水及关闭按钮。 & UC-04；\codename{API-INV} \\
-\hline
-弱网离线缓存与同步冲突反馈 & \codename{mp08} 处于弱网/断网环境或联网恢复后同步 & 顶部常驻绿字提示“已缓存到手机，弱网也能看和勾选”；断网时勾选写入本地存储，恢复网络后提交离线期间的勾选；已入库或已移除的条目以服务端状态覆盖本地缓存并轻提示。 & UC-08、7.2；\codename{API-SHOP} \\
-\hline
-AI 额度用完与 8 s 超时降级提示 & \codename{mp07} 剩余额度为 0 或大模型超时 / 非法输出 & 额度用完置灰生成按钮，红底卡片提示查看历史或切本地匹配；8 s 超时或输出非法时黄底卡片提示“智能推荐服务繁忙，已为您切换本地推荐结果，本次不扣次数”并提供直达 \codename{mp05} 链接。 & U4、UC-09；\codename{API-AI} \\
-\hline
-游客写操作登录引导弹窗 & \codename{mp09}、\codename{mp06} 游客点击生成清单、收藏、发帖或举报 & 拦截未授权写操作，弹窗说明“请先登录普通账号后使用”，提供“去登录（跳 \codename{mp01}）”与“继续逛逛”双按钮。 & U29；\codename{API-AUTH} \\
-\hline
-月报按日与品类下钻抽屉 & \codename{mp11} 点击家庭总花销、日用品支出或任意品类柱条 & 底部抽屉分别展示按日总消费（食品 + 日用对照）、预录入归档日用品流水或该品类本月购入/浪费明细与高频过期单品。 & UC-10；\codename{API-RPT}、\codename{API-LEDG} \\
-\hline
-通用错误与账号异常反馈 & 任意页面接口返回 400 / 401 / 403 / 409 / 500 / 503 & 按第 7.1 节统一展示中文友好提示（如会话失效跳 \codename{mp01}、账号被封禁立即清本地令牌并提示联系管理员、服务异常提示稍后重试），严禁暴露堆栈、SQL 或内部字段名。 & D6、7.1 错误码 \\
-\hline
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{9.1cm}>{\raggedright\arraybackslash}p{3.6cm}@{}}
+\caption{小程序弹窗、提示条和明细抽屉}\label{tab:popups}\\
+\toprule\rowcolor{HeaderBg} 触发页面与动作 & 显示内容与操作结果 & 对应接口\\
+\midrule\endfirsthead
+\toprule\rowcolor{HeaderBg} 触发页面与动作 & 显示内容与操作结果 & 对应接口（续）\\
+\midrule\endhead
+mp02 丢弃或核销 & 丢弃前提示本次损耗。核销后在底部回显扣减量和余量。关闭回执或下次写入前，可点“撤销”恢复库存并撤销相应流水。 & \opref{INV-06}～09\\
+\midrule
+mp03、mp04 确认入库，mp10 点“授权一次” & 弹出微信订阅授权框。每同意一次可接收一条合并的红色临期提醒。拒绝不增加次数，也不影响入库。无可用次数时改为站内提醒。 & \opref{NTF-03}、04\\
+\midrule
+mp04 编辑预录入项 & 抽屉中可改名称、品类、类型、数量、单位、金额，以及食材的分区和过期日。点“保存并标记已复核”只清除本项标黄。删除时移除当前条目并刷新合计。 & \opref{PRE-05}、06\\
+\midrule
+mp04 核对实付总额 & 小票或账单的明细合计与实付额之差的绝对值超过实付额的 $5\%$ 时，列出两项金额，实付额大于零时显示偏差比例。须勾选“已核对总额”，该告警不改变单项复核状态。 & \opref{PRE-03}、04\\
+\midrule
+mp06、mp07 预览扣减 & 按过期日从早到晚列出拟扣批次，跳过“适量”项。可修改实际用量，取消时库存不变。单位无法换算时标黄并要求手动确认，加入清单时分开列示。 & \opref{RCP-06}、07，\opref{AI-06}、07\\
+\midrule
+mp07 额度不足或超时 & 与小票识别共用每日额度。用尽时禁用生成按钮，引导查历史或去 mp05。模型超时或输出无效时提示已切换本地匹配，本次不扣次数。 & \opref{AI-01}、08\\
+\midrule
+mp08 移除或取消计划 & 移除单项先确认名称。取消菜谱计划时列出菜名，确认后只扣除这道菜贡献的待购量。取消操作则保留原清单。 & \opref{SHOP-07}、09\\
+\midrule
+mp08 勾选与转入 & 离线时提示可看、可勾选。恢复联网后同步勾选，已入库或移除的条目以服务端为准并提示。转入时弹窗列出已购项数，确认只创建批次，在 mp04 复核后才入库。 & \opref{SHOP-08}、06，\opref{PRE-04}\\
+\midrule
+mp09、mp06 游客写入 & 游客尝试生成清单、收藏、投稿或举报时，弹窗提供“去登录”和“继续逛逛”。前者进入 mp01，后者留在当前页。 & \opref{AUTH-01}、02\\
+\midrule
+mp11 查看月报明细 & 点总花销按日对照食品与日用支出，按月份和类型核对账单明细。点日用品支出按购买月列出已确认条目。点品类柱条查看购入金额、浪费金额和高频过期单品。 & \opref{LEDG-01}、02，\opref{PRE-09}，\opref{RPT-03}\\
+\bottomrule
 \end{longtable}
 \endgroup
+
+\clearpage
+\subsubsection{弹窗与明细示例}
+以下六个画面展示表 \ref{tab:popups} 中的弹窗和明细，以及 AI 选材面板。各例使用独立的演示数据。\par\medskip
+
+\newlength{\shotheight}
+\newcommand{\actionshot}[4]{%
+\begin{minipage}[t]{0.315\linewidth}
+\settoheight{\shotheight}{\includegraphics{figures/ui/interaction#1.png}}%
+\centering\includegraphics[width=\linewidth,trim=0 0 0 #4\shotheight,clip]{figures/ui/interaction#1.png}\par
+\raggedright\footnotesize\textbf{#2}\par #3
+\end{minipage}}
+\noindent
+\actionshot{1}{库存扣减（mp02）}{选 1 个鸡蛋，预览余量从 13 个变为 12 个，再确认扣减。}{0.35}\hfill
+\actionshot{2}{预录入复核（mp04）}{保存后只标记本条已复核，整批仍需确认。}{0.35}\hfill
+\actionshot{3}{菜谱扣减（mp06）}{核对两人份用量和拟扣批次，确认前可关闭预览。}{0.35}
+
+\medskip\noindent
+\actionshot{4}{AI 选材（mp07，I2）}{勾选食材后，底部显示数量。确认后返回配菜页。}{0.18}\hfill
+\actionshot{5}{按日查账（mp11）}{点“家庭总花销”，按日核对食品与日用品支出。}{0.18}\hfill
+\actionshot{6}{品类损耗（mp11）}{点蔬菜柱条，查看购入金额、过期折算金额和损耗率。}{0.18}

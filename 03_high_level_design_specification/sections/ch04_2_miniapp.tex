@@ -1,114 +1,100 @@
 % 负责人：桑治
-\subsection{小程序界面设计}\label{sec:miniapp}
+\clearpage
+\subsection{功能模块页面设计}\label{sec:miniapp}
 
-小程序全部界面按 $375 \times 812$ 逻辑像素画布统一设计（导出为 2 倍高清 PNG 存放于 \codename{figures/ui/}，配套离线可点击原型存于 \codename{prototype/鲜厨管家小程序原型.html}）。全端视觉遵循适老化高对比度规范：库存状态以\textbf{绿（正常使用）、黄（接近临期）、红（临期）、灰（超期 $N$ 天）}四色圆角状态胶囊区分，筛选项严格采用基线 U25 定义的 11 个品类代码（10 类食材 + 1 类非食材日用百货）。以下各页说明中的接口编号按模块缩写（\codename{API-AUTH}、\codename{API-INV} 等）对应第 3.1 节接口总表。
+小程序原型采用 $375 \times 812$ 画布。库存用绿、黄、红分别表示正常、接近临期、临期，灰色标出超期天数。页面引用第 \ref{sec:frontend-api} 节的接口编号，控件和弹窗见第 \ref{sec:interactions} 节。
 
-\newcommand{\screenitem}[5]{%
-  \noindent\begin{minipage}[t]{0.29\textwidth}
+\newcommand{\screenitem}[4]{%
+  \noindent\begin{minipage}[t]{0.307\textwidth}
     \vspace{0pt}\centering
     \fcolorbox{BorderGray}{white}{\includegraphics[width=0.94\linewidth]{#1}}
-    \captionsetup{font=footnotesize,labelfont=bf,skip=3pt}
-    \captionof{figure}{#2}
   \end{minipage}\hfill
-  \begin{minipage}[t]{0.68\textwidth}
+  \begin{minipage}[t]{0.66\textwidth}
     \vspace{0pt}\small
-    \textbf{\color{PrimaryBlue}#3}\hfill{\footnotesize\color{TextMuted}#4}\\[3pt]
-    #5
+    \captionsetup{justification=raggedright,singlelinecheck=false,skip=1pt}
+    \captionof{figure}{\textbf{\color{PrimaryBlue}#2}}
+    {\footnotesize\color{TextMuted}#3}\par\medskip
+    #4
   \end{minipage}\par\vspace{10pt}
 }
 
-\subsubsection{认证、冰箱库存与预录入页面（\codename{mp01} 至 \codename{mp04}）}
+\subsubsection{登录、冰箱与预录入（mp01 至 mp04）}
 
-\screenitem{figures/ui/mp01_login.png}{登录页（\codename{mp01}）}{（1）登录与注册页}{UC-01 · I1}{%
-\textbf{展示内容}：品牌标识与标语、登录方式分段标签（微信登录 / 账号密码）、表单输入区、底部游客浏览入口与管理员端分流提示。\\
-\textbf{交互与跳转}：点击“微信一键登录”调用微信快捷认证，成功后跳转冰箱首页（\codename{mp02}）；切换“账号密码”可输入 4 至 16 位用户名与 8 至 20 位密码登录或跳转注册；点击“先逛逛公开菜谱”以游客态进入发现页（\codename{mp09}）。\\
-\textbf{接口承接}：\codename{API-AUTH}（微信登录、账密登录、新用户注册）。\\
-\textbf{异常与边界}：密码错误实时回显剩余尝试次数，达 $K_{\max}$ 次锁定 $T_{\text{lock}}$ 分钟并提示倒计时；账号封禁提示停用拒绝登录；微信认证 $>3\text{s}$ 超时提示重试或引导有密码账号切换账密登录（U8、U21）。}
+\screenitem{figures/ui/mp01_login.png}{登录与注册（\codename{mp01}）}{UC-01 · I1}{%
+用户选择“微信一键登录”或输入账密登录。切换到注册表单时可填写昵称，注册成功后自动登录。游客入口和首次登录路径见第 \ref{sec:navigation} 节。\par\medskip
+密码输错时显示剩余次数，达到上限后显示解锁倒计时。微信认证超时可重试或改用账密登录。提示文案见表 \ref{tab:error_classification}。\par\medskip
+\textbf{接口}\quad \opref{AUTH-01}～03，指引读取和修改人数用 \opref{PROF-01}、03。}
 
-\screenitem{figures/ui/mp02_fridge.png}{冰箱首页（\codename{mp02}）}{（2）我的冰箱首页}{UC-04、UC-06 · I1}{%
-\textbf{展示内容}：顶部在库总数、每日提醒时间与 1 至 10 人快捷切换步进器；冷藏/冷冻/常温三舱温区概览卡；红色临期/超期站内提醒横幅；四大快捷入库入口（手动入库、同步账单、拍小票、扫码入库）；搜索框；分区与专题筛选栏（全部、冷藏、冷冻、常温、调料、超期）；超过 14 天未核对的常备调料核查提示条；首屏“待清理·已超期”分组与按紧急度排序的在库食材列表（普通食材展示精确数量、到期日与四色圆角状态胶囊，常备调料展示 3 格电池余量条）。\\
-\textbf{交互与跳转}：点击入库入口分别跳转 \codename{mp03} 或 \codename{mp04}；点击普通食材弹出扣减/丢弃抽屉（重量与体积大单位默认自动切小单位并提供同组换算与快捷档位，计件类提供 1/4、一半、3/4、全部快捷估算，同时支持全部用完、过期丢弃与“用这项食材去配菜”跳转 \codename{mp05}）；点击常备调料弹出四档余量格选择器（充足、约剩一半、快没了、已用完）与“加入采购清单”；所有核销操作支持底部提示条即刻撤销。\\
-\textbf{接口承接}：\codename{API-INV}（库存列表、扣减/丢弃/余量更新）、\codename{API-PROF}（快捷改人数）、\codename{API-EXP}（站内预警汇总）。\\
-\textbf{异常与边界}：筛选为空时展示空态引导去入库；扣减超余量实时拦截；未授权微信订阅时由顶部红色横幅兜底（U2）。}
+\screenitem{figures/ui/mp02_fridge.png}{我的冰箱（\codename{mp02}）}{UC-04、UC-06 · I1}{%
+首页显示在库总数、提醒时间、人数和三个存放分区。可按名称搜索，按分区、调料或超期状态筛选。超期项单列，空列表引导入库。点通知查看并标为已读，未获微信授权时仍显示站内提醒。\par\medskip
+点食材可修改信息、补录价格、扣减或丢弃，也可带入 mp05 配菜。调料可更新余量或加入清单。扣减方式和撤销见第 \ref{sec:interactions} 节。手动、扫码与账单入口见 mp03，拍小票（I2）见 mp04。\par\medskip
+\textbf{接口}\quad \opref{INV-01}、02、05～09，\opref{EXP-01}，\opref{PROF-01}、03，\opref{NTF-01}、02，\opref{SHOP-02}。}
 
-\screenitem{figures/ui/mp03_add_item.png}{手动入库页（\codename{mp03}）}{（3）手动与扫码入库页}{UC-04、UC-05 · I1}{%
-\textbf{展示内容}：食材名称、10 类食材品类下拉（U25）、数量与 12 项单位选择器（\codename{g}/\codename{kg}/斤/\codename{ml}/\codename{L}/个/颗/把/盒/瓶/袋/包）、购买金额（元，选填）、冷藏/冷冻/常温分区单选组、购买与过期日期选择器、基于当前居家人数实时计算的耗速防过期提示卡片。\\
-\textbf{交互与跳转}：点击“扫码填入”按 13 位 EAN 条码建立来源为 \codename{BARCODE} 的单条预录入批次并跳转 \codename{mp04} 核对确认，扫码结果不直接写入库存（强制预录入隔离，U5）；切换存放分区自动按字典重算建议过期日期并刷新耗速提示；点击“确认入库”写入库存，金额为正时按购买日期记食品账。成功后返回 \codename{mp02}，同时按 U2 触发订阅消息授权请求。\\
-\textbf{接口承接}：\codename{API-INV}（手动入库与耗速预估）、\codename{API-PRE-01}（条码建批）。\\
-\textbf{异常与边界}：过期日不晚于购买日或数量越界即时标红拦截；常温区无默认保质期时强制手填过期日（U3）；条码未命中保留条码号切回手动填单。}
+\screenitem{figures/ui/mp03_add_item.png}{手动入库、扫码与账单（\codename{mp03}）}{UC-04、UC-05 · I1}{%
+填食材名、品类、数量和单位，选分区与购买日，金额选填。改分区或购买日时刷新建议过期日，缺少参考值时清空旧建议，提示手填。手选过期日后按剩余天数刷新预警。确认后返回 mp02 并请求订阅授权。\par\medskip
+扫码命中后生成单条预录入批次，未命中则保留条码供手填。同步账单时先选账单或订单。两种方式建批成功后均跳到 mp04 复核。\par\medskip
+\textbf{接口}\quad \opref{INV-03}、04，\opref{PRE-01}、08，\opref{NTF-03}、04。}
 
-\screenitem{figures/ui/mp04_pre_entry.png}{预录入复核页（\codename{mp04}）}{（4）预录入复核与双轨分流页}{UC-05、UC-08 · I1 / I2}{%
-\textbf{展示内容}：批次来源（扫码、生鲜订单、支付账单、购物小票或采购清单）、过滤行数、总额告警与“已核对总额”勾选框、食材与日用品明细。未命中字典、食材缺分区或过期日时标黄。小票识别（I2）还标黄置信度低于 0.85 的条目。\\
-\textbf{交互与跳转}：每项支持“删除”误识别行、“编辑”（底部弹窗修改名称、品类、数量、金额、分区与保质期）、食材与日用品双态切换以及逐条点击“确认无误”。复核全部标黄项，并在出现总额告警时勾选“已核对总额”后，点击“确认入库并记账”单事务双轨落库，结果弹窗提供“回到我的冰箱（\codename{mp02}）”与“用刚入库的菜去 AI 配菜（\codename{mp07}）”双出口。\\
-\textbf{接口承接}：\codename{API-PRE}（批次详情、条目编辑/切换/删除、幂等确认落库）。\\
-\textbf{异常与边界}：存在未复核标黄项或未勾选总额告警时，点击主按钮不提交，自动滚动并聚焦至首个待处理项。}
+\screenitem{figures/ui/mp04_pre_entry.png}{预录入复核（\codename{mp04}）}{UC-05、UC-08 · I1 / I2}{%
+从待确认列表或新建批次进入，查看来源、购买日、过滤行数、明细和总额。未命中字典、食材缺分区或过期日时标黄。I2 先上传小票再识别，置信度低于 0.85 的条目也标黄。\par\medskip
+缺购买日时在任一保留项补填一次，全批共用。编辑与总额核对见表 \ref{tab:popups}。点“确认入库并记账”时定位到首个待处理项。若已删空，可直接确认，库存与支出不变。成功后可回 mp02，I2 还可带入 mp07 配菜。\par\medskip
+\textbf{接口}\quad \opref{PRE-02}（I2）、03～07，\opref{FILE-01}（小票），\opref{NTF-03}、04。}
 
-\subsubsection{菜谱规划、AI 配菜与采购清单页面（\codename{mp05} 至 \codename{mp08}）}
+\subsubsection{菜谱与采购（mp05 至 mp08）}
 
-\screenitem{figures/ui/mp05_tonight.png}{今晚吃什么页（\codename{mp05}）}{（5）今晚吃什么（本地匹配页）}{UC-07 · I1}{%
-\textbf{展示内容}：在库食材数、忌口过滤提示、食材多选区与“从冰箱选”按钮。推荐卡片展示主料命中率、临期食材和缺料。每种命中主料只计一次，临期权重 1.5 仅用于排序。AI 创意配菜入口及当日剩余次数随 I2 开放。\\
-\textbf{交互与跳转}：自由勾选任意数量冰箱现有食材实时刷新列表；若无单道菜同时包含全部所选食材，自动切换为“按命中已选食材数降序”。I2 提供“交给 AI 拆成 2 至 3 道菜组合”直达 \codename{mp07}；点击菜谱卡片进入详情页（\codename{mp06}）。\\
-\textbf{接口承接}：\codename{API-RCP}（本地临期加权匹配）、\codename{API-INV}（读取有效在库食材）。\\
-\textbf{异常与边界}：冰箱为空时提示推荐热门家常菜谱并引导去入库；网络加载失败提供下拉重试。}
+\screenitem{figures/ui/mp05_tonight.png}{今晚吃什么（\codename{mp05}）}{UC-07 · I1 / I2}{%
+页面显示可选食材、忌口提示和推荐菜谱。点“从冰箱选”可勾选任意数量的在库食材。每次换选后刷新列表。卡片列出命中率、临期食材和缺料，临期权重只影响排序。\par\medskip
+没有菜谱包含所有选中食材时，按命中已选食材的数量降序展示。冰箱为空时推荐热门菜并引导入库。点卡片进入 mp06。I2 可查看剩余额度，带着所选食材进入 mp07 组合配菜。\par\medskip
+\textbf{接口}\quad \opref{INV-01}，\opref{PROF-01}，\opref{RCP-05}，\opref{AI-08}（I2）。}
 
-\screenitem{figures/ui/mp06_recipe.png}{菜谱详情页（\codename{mp06}）}{（6）菜谱详情与扣减预览页}{UC-07、UC-08、UC-11a/b · I1 / I2}{%
-\textbf{展示内容}：菜谱成品图、菜名、来源与耗时标签、收藏按钮（I2，游客点击引导登录）；带份量步进器（按所选人数 $\div$ 基准份数 \codename{servings} 缩放定量配料，“适量”调料不缩放，U26）的原料库存比对清单（标注“冰箱有 / 有·临期 / 缺”）；分步做法说明；底部双操作按钮。\\
-\textbf{交互与跳转}：加入采购清单时可选“只买缺料”或“按菜谱全量购买”。前者先抵扣已有库存，后者按所选人数计算全部用料。两种方式均只更新清单。用户做完菜后可预览各批次扣减量，按到期日从早到晚分配，跳过“适量”项，确认后才扣库存。I2 支持举报。\\
-\textbf{接口承接}：\codename{API-RCP}（菜谱详情、扣减预览与确认）、\codename{API-SHOP}（按菜谱加入清单）、\codename{API-COMM}（收藏与举报）。\\
-\textbf{异常与边界}：选择只买缺料且库存充足时提示无需采购；菜谱单位与库存单位跨类无法换算时在扣减预览标示“单位不同，请手动确认”。}
+\screenitem{figures/ui/mp06_recipe.png}{菜谱详情与扣减（\codename{mp06}）}{UC-07、08、11a、11b · I1 / I2}{%
+游客可看成品图、来源、耗时、用料与步骤。登录后显示库存对照。调整人数时，按人数与基准份数之比缩放定量配料，“适量”项保持原样。\par\medskip
+点“加入采购清单”可选“只买缺料”或“按菜谱全量购买”。缺料为零时提示无需采购。两种方式都只改清单。做完菜后点“扣减库存”，核对批次和实际用量再确认（表 \ref{tab:popups}）。I2 可收藏或举报菜谱。\par\medskip
+\textbf{接口}\quad \opref{RCP-02}、06、07，\opref{SHOP-03}，\opref{COMM-01}、06（I2）。}
 
-\screenitem{figures/ui/mp07_ai_chef.png}{AI 创意配菜页（\codename{mp07}）}{（7）AI 创意配菜页}{UC-09 · I2}{%
-\textbf{展示内容}：顶部配置输入区（默认勾选红/黄临期项，支持“从冰箱全量选”弹窗与“临时加料”输入框混合输入，以及 15/20/30 分钟最长烹饪时长单选、当前人数/忌口与当日剩余次数、衔接“去拍小票入库”轻入口）；自动持久化留存提示条；1 至 3 道结构化创意菜谱卡片（菜名、时长、做法、缺料与三个快捷按钮）；底部“好用 / 不合适”反馈栏与“换一批”按钮。\\
-\textbf{交互与跳转}：点击右上角“历史记录”进入 \codename{mp14}；每道生成菜谱均支持“缺料加入清单”、“按此扣减库存（弹预览）”与“收藏（保存独立菜品快照，U14）”。\\
-\textbf{接口承接}：\codename{API-AI}（生成/换一批、按方案扣减、提交反馈）、\codename{API-SHOP}（AI 缺料加清单）、\codename{API-COMM}（收藏 AI 快照）。\\
-\textbf{异常与边界}：未选或未填任何食材拦截提交；当日额度（默认 10 次，与小票识别共用，U4）用完时置灰按钮并提示改查历史或本地匹配；大模型 $>8\text{s}$ 超时或非法输出自动降级本地匹配且退还额度。}
+\screenitem{figures/ui/mp07_ai_chef.png}{AI 创意配菜（\codename{mp07}）}{UC-09 · I2}{%
+默认勾选红、黄状态的食材，可改选、临时加料或去拍小票。页面显示人数、忌口与剩余次数。选 15、20 或 30 分钟为烹饪上限，点“生成”或“换一批”。没有可用食材时提示先选择或添加。\par\medskip
+方案自动保存。可为每道菜补购缺料、预览扣减量或收藏快照。点“好用”或“不合适”评价方案，点“历史记录”去 mp14。额度不足或超时的提示见表 \ref{tab:popups}。\par\medskip
+\textbf{接口}\quad \opref{AI-01}、04、06～08，\opref{INV-01}，\opref{PROF-01}，\opref{SHOP-04}，\opref{COMM-01}。}
 
-\screenitem{figures/ui/mp08_shopping.png}{采购清单页（\codename{mp08}）}{（8）买前选菜与采购清单页}{UC-08 · I1}{%
-\textbf{展示内容}：顶部“已缓存本地 · 弱网可看可勾选”离线状态提示与 1 至 10 人快捷步进器；快捷手输添加栏；常备调料快补栏（葱、姜、生抽、料酒一键补货）；按同名合并后的待采购列表（每项含勾选框、数量增减与删除按钮、来源说明，以及按需展示的黄色“人数耗速防过期提醒”和蓝色“上月损耗超 20\% 少买 2 成”复选建议，U22）；底部“已买到 $N$ 项 · 一键转入冰箱”悬浮主按钮。\\
-\textbf{交互与跳转}：切换人数实时重算全清单 $T_{\text{est}}$ 预警；勾选减量建议（\codename{APPLIED} 默认勾选、\codename{SUGGESTED} 默认不勾）即时按 0.8 系数调整待购量；点击底部主按钮将已勾选项生成来源为 \codename{SHOPPING_LIST} 的预录入批次并跳转 \codename{mp04} 复核入库与记账（U6）。\\
-\textbf{接口承接}：\codename{API-SHOP}（清单查询与 $T_{\text{est}}$ 现算、增删改、弱网布尔勾选同步、一键转入预录入）。\\
-\textbf{异常与边界}：输入空串即时标红提示；断网时正常展示本地缓存并记录本地勾选，恢复网络后提交离线勾选，已入库或已移除的条目以服务端状态覆盖本地缓存；缺少字典保质期参考时显示“缺少保质期参考”不误报（U27）。}
+\screenitem{figures/ui/mp08_shopping.png}{采购清单（\codename{mp08}）}{UC-08 · I1}{%
+输入名称或点常备调料即可加购。同名且单位可换算的项合并，显示来源菜谱、数量和勾选框。可增减数量、删除条目或取消计划菜谱。改人数后按字典默认分区的保质期刷新预警，缺参考值时只提示“缺少保质期参考”。\par\medskip
+勾选上月减量建议后按建议系数调整待购量。已应用的默认勾选，待决定的默认不勾，已忽略的隐藏。点“已买到 $N$ 项 · 转入预录入”进入 mp04。离线勾选、取消计划和转入确认见表 \ref{tab:popups}。\par\medskip
+\textbf{接口}\quad \opref{SHOP-01}、02、05～09，\opref{PROF-03}。}
 
-\subsubsection{发现、个人中心、月度报告与社区设置页面（\codename{mp09} 至 \codename{mp15}）}
+\subsubsection{发现、个人中心与月报（mp09 至 mp15）}
 
-\screenitem{figures/ui/mp09_discover.png}{发现页（\codename{mp09}）}{（9）发现广场与保鲜常识页}{UC-11a · I1 / I2}{%
-\textbf{展示内容}：顶部“+ 发布菜谱”按钮（I2）、菜名/食材关键词搜索栏、分类标签横向筛选栏（全部、快手菜、家常菜、下饭菜、素菜、汤羹，取自菜谱的 \codename{tags}，主食等其他标签随菜谱录入自动追加；与 11 个食材品类隔离，U25）、两列公开精选菜谱卡片流（标注官方或用户投稿来源与耗时）以及下方“保鲜常识”知识卡片区。\\
-\textbf{交互与跳转}：游客与登录用户均可搜索筛选并点击菜谱卡片跳转 \codename{mp06}；已登录用户点击“+ 发布菜谱”进入 \codename{mp15}，游客点击触发登录引导弹窗。\\
-\textbf{接口承接}：\codename{API-RCP}（公开菜谱分页与检索、保鲜常识列表，允许匿名，U29）。\\
-\textbf{异常与边界}：检索无匹配时提示“暂无相关菜谱”并推荐当前首页精选；弱网加载失败支持下拉刷新。}
+\screenitem{figures/ui/mp09_discover.png}{发现与保鲜常识（\codename{mp09}）}{UC-11a · I1 / I2}{%
+游客和登录用户都可按菜名或食材搜索，用“快手菜”“家常菜”等菜谱标签筛选。标签来自菜谱，与食材品类分开。双列卡片显示来源和耗时，点开进入 mp06。点保鲜常识卡片查看全文。\par\medskip
+无匹配结果时显示“暂无相关菜谱”并推荐首页精选，加载失败可下拉重试。I2 登录用户点“发布菜谱”进入 mp15，游客触发表 \ref{tab:popups} 的登录提示。\par\medskip
+\textbf{接口}\quad \opref{RCP-01}、03、04。}
 
-\screenitem{figures/ui/mp10_me.png}{我的页（\codename{mp10}）}{（10）个人中心页}{UC-02、UC-06 · I1 / I2}{%
-\textbf{展示内容}：头像（用户在“编辑资料”中通过微信头像选择能力设置，只保存在小程序本地存储，不上传服务端、不入库，未设置时显示默认头像）、昵称、微信与密码绑定摘要及“编辑资料”入口；在库食材、我的收藏、AI 额度三栏概览；居家设置卡片（人数步进器、忌口/过敏摘要、每日提醒时间、微信临期提醒剩余授权次数与“授权一次”按钮，U2）；功能入口列表（月度消费与损耗报告、我的收藏与 AI 配菜历史、我发布的菜谱审核计数、账号安全）；退出登录按钮。\\
-\textbf{交互与跳转}：各设置与功能行分别直达 \codename{mp11} 至 \codename{mp15}；点击“授权一次”调起微信一次性订阅弹窗，同意后剩余次数加 1；点击“退出登录”吊销当前会话令牌并回到 \codename{mp01}。\\
-\textbf{接口承接}：\codename{API-PROF}（偏好概览与改人数）、\codename{API-NTF}（查询与累加订阅授权）、\codename{API-AUTH}（退出登出）。\\
-\textbf{异常与边界}：订阅授权被用户拒绝时保持次数不变并提示仍保留小程序站内红点提醒。}
+\screenitem{figures/ui/mp10_me.png}{个人中心（\codename{mp10}）}{UC-02、UC-06 · I1 / I2}{%
+个人中心显示昵称、账号绑定状态、在库数量及居家设置。头像保存在本机。可直接改人数，点“授权一次”申请一条微信订阅消息，结果见表 \ref{tab:popups}。\par\medskip
+点月报、编辑资料或账号安全分别进入 mp11、mp12 和 mp13。I2 显示收藏数、AI 额度和投稿审核数量，点收藏或历史进入 mp14，点我的发布进入 mp15。退出后回到 mp01。\par\medskip
+\textbf{接口}\quad \opref{AUTH-04}、05，\opref{PROF-01}、03，\opref{INV-02}，\opref{NTF-03}、04。I2 使用 \opref{AI-08}、\opref{COMM-03}、05。}
 
-\screenitem{figures/ui/mp11_report.png}{月度报告页（\codename{mp11}）}{（11）月度消费与损耗报告页}{UC-10 · I1}{%
-\textbf{展示内容}：已归档历史月份与当月实时快照分段切换栏；归档口径提示（归档后补录金额不重算月报，U23）；居家管理综合得分圆环仪表大卡片（展示利用率 $U$ 与临期挽救率 $R_{\text{timely}}$）；四项双轨金额卡片（家庭总花销 $C_{\text{total}}$、入库食品支出 $C_{\text{food}}$ 及占比、日用品支出 $C_{\text{nonfood}}$、过期浪费金额 $C_{\text{waste}}$ 及浪费率 $W_{\text{cost}}$）与 R3 跨月说明；各品类浪费比例横向柱状图（20\% 预警虚线）；底部“下月少买建议”卡片（含忽略 / 确认应用操作）。\\
-\textbf{交互与跳转}：点击“家庭总花销”展开“按日总消费对照（食品 + 日用）”明细抽屉；点击“日用品支出”查看预录入过滤归档的非食材明细；点击任意品类柱状条下钻该品类购入金额、过期折算金额与高频过期单品；点击“确认应用”或“忽略”更新次月采购清单提示策略（U22）。\\
-\textbf{接口承接}：\codename{API-RPT}（月报归档/实时快照查询、品类下钻、应用/忽略减量建议）、\codename{API-LEDG}（按日总消费与非食材明细）。\\
-\textbf{异常与边界}：所选月无消费或流转数据时跳过除法展示空态引导；仅有流转未填金额（$C_{\text{food}}=0$）时隐藏金额浪费率并提示仅展示份数口径。}
+\screenitem{figures/ui/mp11_report.png}{月度消费与损耗报告（\codename{mp11}）}{UC-10 · I1}{%
+切换月份可查看本月实时统计或已归档快照。页面展示综合得分、利用率、临期挽救率、总支出、食品和日用支出、浪费金额与品类损耗。归档后补录只反映在明细中。跨月浪费率可超过 100\%，照实显示并说明。\par\medskip
+点总花销、日用品或品类柱条查看明细（表 \ref{tab:popups}）。点“确认应用”或“忽略”决定下一月采购提示。无记录时引导入库，食品支出为零时隐藏金额浪费率。\par\medskip
+\textbf{接口}\quad \opref{RPT-01}～04，\opref{LEDG-01}、02，\opref{PRE-09}。}
 
-\screenitem{figures/ui/mp12_preferences.png}{偏好设置页（\codename{mp12}）}{（12）居家人数与饮食偏好设置页}{UC-02 · I1}{%
-\textbf{展示内容}：昵称输入框（2 至 12 字）、当前居家人数步进器（1 至 10 人）、每日临期提醒时间选择器（\codename{HH:mm}，默认 09:00）、常见忌口/过敏原多选标签组及自定义忌口词输入区（1 至 10 字）。\\
-\textbf{交互与跳转}：勾选预设标签或添加自定义忌口后，点击底部“保存偏好设置”持久化写入 \codename{user_profile}，并实时同步刷新冰箱首页、本地匹配、AI 配菜及采购清单的忌口与耗速参数。\\
-\textbf{接口承接}：\codename{API-PROF}（读取与更新个人偏好）。\\
-\textbf{异常与边界}：昵称超长或含非法字符、人数越界或自定义忌口命中敏感词时标红拦截；保存失败保留页面草稿供重试。}
+\screenitem{figures/ui/mp12_preferences.png}{人数与饮食偏好（\codename{mp12}）}{UC-02 · I1}{%
+在昵称、居家人数、每日提醒时间和忌口栏编辑个人偏好。提醒时间默认 09:00。可选择常见过敏原，也可输入自定义忌口词。校验方式见表 \ref{tab:form_constraints}。\par\medskip
+点“保存偏好设置”后，新人数用于入库和采购估算，新忌口用于菜谱筛选与 I2 配菜。保存失败时保留已填内容，提示修改或重试。\par\medskip
+\textbf{接口}\quad \opref{PROF-01}、02。}
 
-\screenitem{figures/ui/mp13_security.png}{账号安全页（\codename{mp13}）}{（13）账号安全与绑定页}{UC-01 · I1}{%
-\textbf{展示内容}：微信快捷登录绑定状态（已绑定/未绑定及绑定解绑按钮）、账号密码设置状态与用户名显示、补设或修改登录密码表单（含 4 至 16 位用户名与 8 至 20 位强密码规则说明）及安全提示。\\
-\textbf{交互与跳转}：支持微信建号用户补设账密、账密注册用户绑定微信，或修改已有密码；提交保存后服务端校验规则、删除该账号全部令牌使旧设备下线并写入不可篡改审计日志（U21）。\\
-\textbf{接口承接}：\codename{API-AUTH}（查询安全状态、补设/修改密码、绑定/解绑微信）。\\
-\textbf{异常与边界}：未设置密码时禁止解绑微信，避免账号丢失全部登录入口；目标微信已被其他账号绑定时返回 409 拒绝且不合并账号。}
+\screenitem{figures/ui/mp13_security.png}{账号安全与绑定（\codename{mp13}）}{UC-01 · I1}{%
+页面显示登录名、密码设置和微信绑定状态。微信建号用户可补设账密，修改密码后须重新登录。\par\medskip
+绑定微信时若提示冲突，保留原绑定。尚未设密码时，点“解绑”引导先补设（第 \ref{sec:security} 节）。\par\medskip
+\textbf{接口}\quad \opref{AUTH-05}～08。}
 
-\screenitem{figures/ui/mp14_favorites.png}{收藏与 AI 历史页（\codename{mp14}）}{（14）我的收藏与 AI 配菜历史页}{UC-09、UC-11b · I2}{%
-\textbf{展示内容}：顶部“菜谱收藏 / AI 历史”双标签切换；收藏列表统一展示公开菜谱（\codename{RECIPE}）与 AI 菜品独立快照（\codename{AI_DISH}），已下架公开菜谱灰态保留并标“已下架”（U14）；历史列表按生成时间倒序展示输入临期食材快照、当时居家人数、生成菜品名与用户反馈状态。\\
-\textbf{交互与跳转}：收藏页支持点击“查看做法”跳转 \codename{mp06} 或 \codename{mp07} 以及取消收藏；历史页支持“缺料复用到清单”一键导入缺失辅料至采购清单，以及删除不再需要的历史记录（删除历史不影响已收藏的 AI 独立快照）。\\
-\textbf{接口承接}：\codename{API-COMM}（收藏列表与取消收藏）、\codename{API-AI}（历史分页与删除）、\codename{API-SHOP}（历史缺料复用）。\\
-\textbf{异常与边界}：收藏或历史为空时展示空态并引导浏览发现页或使用 AI 配菜；已下架菜谱隐藏“查看做法”仅保留取消收藏。}
+\screenitem{figures/ui/mp14_favorites.png}{收藏与 AI 历史（\codename{mp14}）}{UC-09、UC-11b · I2}{%
+“菜谱收藏”汇集公开菜谱和 AI 菜品快照。“查看做法”分别进入 mp06 或 mp07。已下架的公开菜谱灰显，只能取消收藏。收藏为空时引导去发现页。\par\medskip
+“AI 历史”按生成时间倒序列出当时的食材、人数、菜名和反馈。点记录查看详情，可将缺料加入清单。删除历史不会删除已收藏的独立快照。历史为空时引导去配菜。\par\medskip
+\textbf{接口}\quad \opref{COMM-02}、03，\opref{AI-02}、03、05，\opref{SHOP-04}。}
 
-\screenitem{figures/ui/mp15_publish.png}{发布菜谱页（\codename{mp15}）}{（15）发布原创菜谱与我的发布页}{UC-11b · I2}{%
-\textbf{展示内容}：顶部“写新菜谱 / 我的发布”双标签切换；投稿表单包含标题（2 至 30 字）、分类标签、基准份数 \codename{servings}、原料与用量多行输入（支持填写“适量”）、分步做法及成品图上传区（最多 3 张，单张 $\le 5\text{ MB}$）；“我的发布”列表展示待审核、已发布、已驳回状态及管理员驳回意见。\\
-\textbf{交互与跳转}：选图时先调用统一文件上传接口换取对象键；点击“提交内容管理员审核”后状态置为 \codename{PENDING} 并切换至“我的发布”查看审核进度；被驳回菜谱可按意见修改后重新提交。\\
-\textbf{接口承接}：\codename{API-FILE}（图片上传校验）、\codename{API-COMM}（提交投稿、查询我的发布与重提）。\\
-\textbf{异常与边界}：标题或步骤为空、图片超 3 张或超 5 MB、非 JPG/PNG 格式即时拦截；上传超时保留已填文字草稿。}
+\screenitem{figures/ui/mp15_publish.png}{投稿与我的发布（\codename{mp15}）}{UC-11b · I2}{%
+在“写新菜谱”填写标题、标签、份数、食材用量和步骤，可将调料标为“适量”。选择成品图后先上传，提交时带回图片对象键。图片要求见表 \ref{tab:form_constraints}。上传超时保留文字草稿。\par\medskip
+点“提交内容管理员审核”后切到“我的发布”。列表区分待审核、已发布和已驳回。被驳回时展示原因，作者可按意见修改后重新提交。\par\medskip
+\textbf{接口}\quad \opref{FILE-01}，\opref{COMM-04}、05。}

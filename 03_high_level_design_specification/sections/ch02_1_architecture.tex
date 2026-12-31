@@ -1,71 +1,32 @@
 % 负责人：桑治
 \subsection{系统体系架构设计}\label{sec:architecture}
 
-\subsubsection{架构风格与选型取舍}
-小程序与管理工作台共用单实例 Spring Boot 应用。预录入确认涉及库存、账单与清单三方写入，模块化单体可在同一数据库事务内完成这些变更。15 个模块只经公开接口协作，表的写入归属见表 \ref{tab:modules}。
-
-\subsubsection{系统体系架构总图与分层交互}
-系统总体分为客户端表现层、接入代理与横切中间件层、后端模块化单体应用层以及数据存储与外部服务层四个逻辑层次，体系架构总图如图 \ref{fig:arch_overall} 所示。
+小程序与管理工作台共用一个 Spring Boot 进程。图 \ref{fig:arch_overall} 的箭头表示请求或调用方向，细实线连接服务与业务对象。四个子系统通过服务接口协作，具体调用见第 \ref{sec:modules} 节。
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.98\textwidth,height=0.58\textheight,keepaspectratio]{figures/arch_overall.png}
-  \caption{鲜厨管家系统体系架构总图}
+  \includegraphics[width=0.98\textwidth,height=0.70\textheight,keepaspectratio]{figures/arch_overall.png}
+  \caption{鲜厨管家总体架构与子系统调用关系}
   \label{fig:arch_overall}
 \end{figure}
 
-\begingroup\sloppy
-分层隔离与关键交互边界如下（各组件技术选型详见表 \ref{tab:techstack}）：
-\begin{enumerate}[label=（\arabic*）]
-  \item \textbf{双端入口隔离}：小程序端（普通用户/游客）与 Web 管理工作台（内容/系统管理员）按接口前缀（\codename{/api/v1/} 与 \codename{/api/v1/admin/}）及角色严格隔离。
-  \item \textbf{横切中间件与文件收口}：Nginx 统一终止 HTTPS（TLS 1.2+）；应用内依次经鉴权/匿名白名单中间件（校验 Redis 随机令牌与封禁状态，仅放行 U29 匿名端点）和日志/统一响应中间件（透传 \codename{traceId} 与统一响应体）。图片统一经 \codename{/api/v1/common/files} 校验魔数与大小后通过 \codename{FileStore} 端口写入 COS，业务接口仅存对象键（U30）。
-  \item \textbf{外部网关收敛与容错}：全部外部调用收敛于 \codename{integration}（\codename{WechatGateway}、\codename{BillGateway}、\codename{LlmGateway} 及 COS 适配器），采用超时与重试容错封装（预留 Resilience4j 熔断扩展）。外部结果在架构层面\textbf{仅允许流向 \codename{auth}、\codename{preentry}、\codename{aichef} 与 \codename{notify}}，严禁绕过预录入层直接写入 \codename{food_item}（C4）。
-\end{enumerate}
-\endgroup
+\textbf{账单导入。}请求经鉴权后，由 PreEntryController 调用预录入服务，通过 BillGateway 读取账单。用户确认时，库存、账单与采购清单在同一事务中更新（图 \ref{fig:seq_preentry}）。
 
-\subsubsection{技术栈选型}
-依据分析规约 4.2 节与设计基线 D1、D2、D5，系统前后端、中间件与测试运维技术栈汇总见表 \ref{tab:techstack}。
+\textbf{存储与外部服务。}MySQL 保存业务与审计记录，Redis 保存会话与额度，COS 保存图片和审计归档（第 \ref{sec:cache} 节）。外部服务的模拟范围见第 \ref{sec:external} 章。
 
-\begin{table}[H]
-\centering
-\caption{鲜厨管家系统技术栈选型表}
-\label{tab:techstack}
-\small
-\renewcommand{\arraystretch}{1.22}
-\begin{tabularx}{\textwidth}{|p{2.6cm}|p{4.8cm}|X|}
-\hline
-\rowcolor{HeaderBg}
-\textbf{技术层级} & \textbf{选定技术与版本} & \textbf{选型依据与职责说明} \\
-\hline
-后端核心框架 & Java 17 + Spring Boot 3.x + MyBatis-Plus & 分析规约 4.2 首选项；原生支持 \codename{BigDecimal} 精确金额计算与 MyBatis-Plus 乐观锁（UC-12 审核并发控制），兼顾声明式本地事务。 \\
-\hline
-密码与会话机制 & BCrypt 加盐哈希；随机令牌托管于 Redis & 满足不可逆加密存储；封禁或改密时直接删除或失效 Redis 会话令牌，实现实时吊销（分析规约 3.3）。 \\
-\hline
-关系库与缓存 & MySQL 8.0（InnoDB、utf8mb4、东八区）；Redis 7.0 & 持久化全部 24 张表与只追加审计日志；Redis 托管会话与 AI 日额度计数。 \\
-\hline
-对象存储 & 腾讯云 COS & 托管小票识别原图（按策略 30 天清理）、用户原创菜谱配图及超期审计日志冷归档。 \\
-\hline
-容错与外部模拟 & 超时与重试容错封装（预留 Resilience4j 熔断扩展）；WireMock（独立部署） & 统一执行微信/账单 3 s、大模型 8 s 硬超时与推送重试 2 次降级；WireMock 独立模拟上游并支持故障延时注入。 \\
-\hline
-小程序客户端 & 微信原生框架 + TypeScript + Vant Weapp & 直接调用微信 \codename{code2Session} 登录、一次性订阅消息授权、相机扫码拍照与本地弱网离线存储能力。 \\
-\hline
-后台管理工作台 & Vue 3 + Vite + TypeScript + Element Plus & 面向内容管理员与系统管理员提供高效率 PC 端表格管理、审核队列与参数配置界面（1440$\times$900 适配）。 \\
-\hline
-服务器与容器化 & Ubuntu 22.04 LTS + Docker Compose + Nginx & 一键编排 Nginx、单实例应用、MySQL、Redis 与 WireMock，确保开发、验收与压测环境完全一致。 \\
-\hline
-测试、压测与构建 & JUnit 5；Apifox；Apache JMeter；Maven / npm / Git & 支撑单元测试、接口联调与独立施压机 200 并发压测实测验收（U15）。 \\
-\hline
-\end{tabularx}
-\end{table}
-
-\subsubsection{系统部署设计}
-依据分析规约 4.1 节与基线决策 D5、U1、U15，系统生产验收与压测环境采用\textbf{单台 4 核 8 GB 云服务器 + 独立压测施压机}的部署拓扑，如图 \ref{fig:deploy_arch} 所示。
+\clearpage
+\paragraph{运行环境与部署}
+验收环境使用一台 4 核 8 GB 云服务器，在 Ubuntu 22.04 LTS 上通过 Docker Compose 部署各服务。压测由独立主机发起（图 \ref{fig:deploy_arch}）。
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.98\textwidth,height=0.56\textheight,keepaspectratio]{figures/deploy_arch.png}
-  \caption{鲜厨管家系统部署与压测验收拓扑图}
+  \caption{单机部署与独立压测环境}
   \label{fig:deploy_arch}
 \end{figure}
 
-只有 Nginx 的 443 端口对公网开放。应用、MySQL、Redis 与 WireMock 经容器内网通信。J1 至 J4 在应用内运行，备份及审计归档由宿主机执行，任务时点见表 \ref{tab:scheduled_jobs}。压测使用独立施压机，验收方法见 2.3.4 节。
+\begin{itemize}
+  \item \textbf{客户端。}微信原生小程序与 Vue 3 工作台均采用 TypeScript。小程序调用微信扫码、拍照和授权能力，工作台由 Vite 构建，静态资源由 Nginx 提供。
+  \item \textbf{服务端。}仅 Nginx 的 443 端口对公网开放。Java 17、Spring Boot 3.x 应用通过 MyBatis-Plus 访问 MySQL 8.0，与 Redis 7.0 和 WireMock 经容器内网通信。
+  \item \textbf{后台作业。}J1 至 J4 在应用内运行，备份和审计归档由宿主机执行。执行时间见表 \ref{tab:scheduled_jobs}，压测条件见第 \ref{sec:load-test} 节。
+\end{itemize}

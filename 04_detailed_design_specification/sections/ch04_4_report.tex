@@ -1,0 +1,139 @@
+\clearpage
+\subsection{消费损耗分析与社区子系统}
+
+\designfig{figures/classes_9.png}{消费损耗分析与社区子系统类图}{fig:classes9}
+
+\Needspace{10\baselineskip}\subsubsection{ledger：LedgerService}\label{mod:ledger}
+
+\begin{entityfields}{ExpenseRecord}{expense\_record}{ExpenseRecordMapper}
+expenseId & Long & 账单主键\\
+userId & Long & 所属用户编号\\
+foodId & Long & 库存批次编号，唯一，日用账为空\\
+preEntryItemId & Long & 预录入条目编号，唯一，手动入库时为空\\
+expenseType & ItemType & 食品或日用品支出\\
+category & Category & 细分品类（11 个共用品类）\\
+amount & BigDecimal & 消费金额（元，非负）\\
+purchaseDate & LocalDate & 按购买日归月，补价不改变归属月份\\
+\end{entityfields}
+\paragraph{LedgerServiceImpl 的方法}
+\method{ExpenseView record(ExpenseCommand cmd)}{按购买日记食品或日用账。food\_id 或 pre\_entry\_item\_id 重复时返回原记录。}
+
+\method{void reviseFoodAmount(FoodAmountCommand cmd)}{按 foodId 更新或补建食品账；沿用原购买日期，加入调用方事务。}
+
+\method{List<Long> confirmedExpenseIds(Long userId, List<Long> preIds)}{按原正金额条目的顺序返回本人首次确认产生的账单编号。}
+\method{List<Long> activeUsers(YearMonth month, Long cursor, int size)}{按购买日期筛选有账单的用户，游标规则同第 \ref{mod:inventory} 节的 activeUsers。}
+\method{ExpenseAggregate aggregate(Long userId, YearMonth month)}{提供食品/日用品、品类金额汇总，供 report 使用。}
+
+\method{Page<ExpenseView> list(Actor actor, ExpenseQuery query)}{LEDG-02 带 userId、日期区间和品类条件查询。}
+
+\method{List<DailyExpense> daily(Actor actor, YearMonth month)}{LEDG-01 按购买日期汇总食品与日用支出。}
+
+\paragraph{LedgerController}
+按月查询调用 daily，查看明细调用 list。写账由库存和预录入服务分别通过 X05、X09 发起。
+
+\Needspace{10\baselineskip}\subsubsection{report：ReportService}\label{mod:report}
+
+\begin{entityfields}{MonthlyReport}{monthly\_report}{MonthlyReportMapper}
+reportId & Long & 月报主键\\
+userId & Long & 所属用户编号\\
+reportMonth & YearMonth & 统计月（YYYY-MM），每名用户每月一份\\
+totalCost & BigDecimal & 家庭总花销\\
+foodCost & BigDecimal & 入库食品支出\\
+nonFoodCost & BigDecimal & 日用非食材支出\\
+wasteCost & BigDecimal & 过期浪费总金额\\
+costWasteRate & BigDecimal & 金额浪费率，零支出时为空\\
+utilRate & BigDecimal & 份数利用率，无流转时为空\\
+timelyRate & BigDecimal & 临期挽救率，无预警流水时为 1\\
+score & BigDecimal & 综合分保留一位小数，利用率为空时不计分\\
+categoryMetrics & List<CategoryMetric> & 各品类支出、浪费金额与份数损耗率\\
+archivedAt & LocalDateTime & 月报归档固化时间\\
+\end{entityfields}
+\begin{entityfields}{ReduceAdvice}{reduce\_advice}{ReduceAdviceMapper}
+id & Long & 主键\\
+userId & Long & 所属用户编号\\
+applicableMonth & YearMonth & 建议生效月份\\
+category & Category & 超标食材品类\\
+factor & BigDecimal & 减量系数，默认 0.8\\
+status & AdviceStatus & 待决定、已应用或已忽略\\
+\end{entityfields}
+\paragraph{ReportServiceImpl 的方法}
+\method{ReportView query(Actor actor, YearMonth month)}{RPT-01 调用 findReport 查询归档，命中则用 fromArchived 还原月报，否则调用 computeLive。}
+
+\method{MonthlyReport archive(Long userId, YearMonth month)}{用 doArchive 归档单个用户。已有月报直接返回，否则在同一事务中用 computeLive 汇总并保存快照，再调用 generateAdvices 生成次月建议。}
+
+\method{List<AdviceView> advice(Long userId, YearMonth month)}{提供适用当月的 SUGGESTED/APPLIED 建议给 shopping，排除 IGNORED。}
+
+\method{void changeAdvice(Actor actor, AdviceCommand cmd)}{RPT-04 更新本人的建议状态，待购量仍须用户确认。}
+
+\method{List<MonthView> months(Actor actor)}{RPT-02 列出有数据的月份及是否归档。}
+
+\method{CategoryDetail category(Actor actor, YearMonth month, Category category)}{RPT-03 归档月的品类金额与损耗率取自快照。缺失品类返回零金额、空损耗率和空单品列表。}
+
+\method{void archiveAll(YearMonth month)}{J3 用第 \ref{mod:common} 节的 beginJob 和 finishJob 记录执行结果，按下文算法选取用户，逐人用独立事务执行 doArchive。}
+
+\paragraph{月报归档与统计边界}
+查询和归档共用 computeLive。它调用 ledger 的 aggregate 按购买日汇总支出，调用 inventory 的 aggregateFlows 按流转时间汇总消耗与丢弃。归档后补价只影响账本，快照保持原值（U23）。
+
+支出占比、浪费率、利用率和综合分按《需求规约》5.4.1 节计算。总支出、食品支出或流转份数为零时，对应比率返回空值与原因。利用率为空时不计分。跨月丢弃可能使当月金额浪费率超过 $100\%$，保留原值参与减量判定并注明原因。
+
+计算临期挽救率时，分母取本月 warnedSnapshot 为真的流转份数，分子取其中在 expireDateSnapshot 当日或之前消耗的份数。分母为零时取 1。
+
+buildMetrics 按品类合并支出与流转映射，遍历键并集，跳过日用品。缺失侧按零计，保留仅有跨月丢弃的品类。
+\begin{enumerate}[label=（\arabic*）]
+\item 流转至少 3 份且丢弃份数占比超过 $20\%$，或该品类当月购买金额为正且丢弃金额占比超过 $20\%$，则标记超限。任一条件成立即可。
+\item 仅归档时为超限品类生成次月系数 0.8 的建议，按用户、适用月、品类去重。SUGGESTED 默认不勾选，APPLIED 默认勾选，IGNORED 不提示。
+\end{enumerate}
+
+J3 用同一游标调用两侧的 activeUsers，以有序集合合并去重。每轮只取编号最小的一页，按该页末位编号推进游标，直到没有下一页。这样不会跳过另一侧尚未读取的用户。
+
+\paragraph{ReportController 与 ReportJobs}
+查询历史月份和品类时优先使用归档结果。处理减量建议后返回路径中的 adviceId 与提交的 status。ReportJobs 调用 archiveAll 归档上月数据。
+
+\Needspace{10\baselineskip}\subsubsection{community：CommunityService}\label{mod:community}
+
+\begin{entityfields}{RecipeFavorite}{recipe\_favorite}{RecipeFavoriteMapper}
+id & Long & 收藏记录主键\\
+userId & Long & 所属用户编号\\
+targetType & FavoriteType & 公开菜谱或 AI 菜品\\
+recipeId & Long & 收藏公开菜谱时必填，下架后保留\\
+aiRecordId & Long & 收藏 AI 菜品时必填\\
+dishKey & String & 区分同一 AI 方案内的不同菜品\\
+dishSnapshot & AiDish & AI 菜品快照，历史删除后仍可读取\\
+\end{entityfields}
+\begin{entityfields}{ReportTicket}{report\_ticket}{ReportTicketMapper}
+ticketId & Long & 举报工单主键\\
+userId & Long & 举报人用户编号\\
+recipeId & Long & 被举报菜谱编号\\
+reason & String & 举报类别与违规事实描述\\
+ticketStatus & TicketStatus & 待处理、核实违规或举报不实\\
+handleNote & String & 管理员处理说明（核实下架时 $\ge 5$ 字）\\
+handlerId & Long & 处理人编号（内容管理员，待处理时为空）\\
+handledAt & LocalDateTime & 工单处理完成时间\\
+version & Integer & 乐观锁版本号\\
+\end{entityfields}
+\paragraph{CommunityServiceImpl 的方法}
+\method{FavoriteView favorite(Actor actor, FavoriteCommand cmd)}{COMM-01 公开菜谱按 id 收藏；AI 菜品通过 aichef 读取并保存独立快照，按对象唯一约束去重。}
+
+\method{void unfavorite(Actor actor, Long favoriteId)}{COMM-02 删除本人收藏；目标下架时仍允许取消。}
+
+\method{Page<FavoriteView> favorites(Actor actor, FavoriteQuery query)}{COMM-03 合并展示公开菜谱与 AI 菜品快照，标注已下架。}
+
+\method{Long submitRecipe(Actor actor, RecipeDraftCommand cmd)}{COMM-04 经 X26 调用 RecipeService.submit，返回投稿编号。}
+
+\method{PostPage myPosts(Actor actor, PostQuery query)}{COMM-05 从 Actor 取作者，调用 browse 查询本人投稿，各状态计数取相应筛选结果的 total。}
+
+\method{PostPage listPendingPosts(Actor admin, PostQuery query)}{COMM-07 （I2 待接入）校验内容管理员身份，调用 RecipeService.browse 查询用户投稿，按审核状态分页返回含版本的投稿明细。}
+
+\method{RecipeView auditPost(Actor admin, AuditRecipeCommand cmd)}{COMM-08 委托第 \ref{mod:recipe} 节的 audit 审核并通知作者，返回更新后的菜谱。}
+
+\method{Long report(Actor actor, ReportCommand cmd)}{COMM-06 验证目标公开菜谱，记录举报人和原因后创建 OPEN 工单。}
+
+\method{Page<TicketView> listTickets(Actor admin, TicketStatus status, PageQuery page)}{COMM-09 （I2 待接入）校验内容管理员身份，按工单状态分页查询。经 RecipeService.browse 按编号取菜谱标题，组装工单明细和总数。}
+
+\method{void handle(Actor admin, HandleTicketCommand cmd)}{COMM-10 核实时先经 browse 获取菜谱版本，再调 changeStatus 下架并取得新状态，驳回举报时由 browse 读取原状态。事务内更新工单并通知举报人，向 cmd 写回两种状态。}
+
+\paragraph{审核与举报的并发处理}
+菜谱和工单各自按 version 与原状态更新，未更新返回 409。驳回举报须附原因。工单处理结果通过 X28 通知举报人，下架时另由 recipe 发布 X24。两类通知的去重见第 \ref{mod:notify} 节，任一步失败整笔回滚。
+
+\paragraph{CommunityController 与 AdminCommunityController}
+用户端受理 COMM-01～06，投稿后返回 recipeId 和 PENDING。管理端受理 COMM-07～10，处理举报后返回 ticketId、工单状态与菜谱状态。

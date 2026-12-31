@@ -109,5 +109,13 @@
 
 \usepackage{needspace}
 \setlength{\emergencystretch}{2em}
-\newcommand{\method}[2]{\par\Needspace{4\baselineskip}\noindent\textbf{\small\ttfamily #1}\par\nopagebreak #2\par}
+\newcommand{\method}[2]{\par\Needspace{3\baselineskip}\noindent\textbf{\small\ttfamily #1}\par\nopagebreak #2\par}
 \newcommand{\designfig}[3]{\begin{figure}[H]\centering\includegraphics[width=\linewidth,height=0.67\textheight,keepaspectratio]{#1}\caption{#2}\label{#3}\end{figure}}
+
+% 各模块的实体、对应表和 Mapper 采用同一表头。
+\newenvironment{entityfields}[3]{%
+\par\noindent\begin{minipage}{\linewidth}
+\textbf{#1}\quad \texttt{#2}\hfill #3\par\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.04}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.15cm}>{\raggedright\arraybackslash}p{4cm}>{\raggedright\arraybackslash}p{8.2cm}@{}}
+\toprule\rowcolor{HeaderBg} \textbf{属性名} & \textbf{Java 类型} & \textbf{说明}\\\midrule
+}{\bottomrule\end{tabular}\end{minipage}\par\vspace{5pt}}

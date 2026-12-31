@@ -1,50 +1,61 @@
 @startuml
-!include style.iuml
-left to right direction
-package recipe as p_recipe {
-class RecipeController
-class AdminRecipeController
-interface RecipeService {
-+ match(userId, query): List<MatchView>
+!include classes.iuml
+
+package recipe {
+  class RecipeController
+  interface RecipeService <<interface>> {
+    + browse(query)
+    + match(userId, query)
+  }
+  class RecipeServiceImpl
+  interface RecipeMapper <<interface>>
+  class Recipe {
+    - recipeId
+    - title
+  }
+  RecipeController --> RecipeService
+  RecipeService <|. RecipeServiceImpl
+  class AdminRecipeController
+  AdminRecipeController --> RecipeService
+  RecipeServiceImpl -> RecipeMapper
+  RecipeMapper .up.> Recipe
 }
-class RecipeServiceImpl
-interface RecipeMapper
-class Recipe
-RecipeMapper ..> Recipe
-RecipeController --> RecipeService
-AdminRecipeController --> RecipeService
-RecipeServiceImpl ..|> RecipeService
-RecipeServiceImpl --> RecipeMapper
+
+package shopping {
+  class ShoppingController
+  interface ShoppingService <<interface>> {
+    + addFromRecipes(actor, cmd)
+    + transfer(actor, cmd)
+  }
+  class ShoppingServiceImpl
+  interface ShoppingItemMapper <<interface>>
+  class ShoppingItem {
+    - itemId
+    - quantity
+  }
+  ShoppingController --> ShoppingService
+  ShoppingService <|. ShoppingServiceImpl
+  ShoppingServiceImpl -> ShoppingItemMapper
+  ShoppingItemMapper .up.> ShoppingItem
 }
-package shopping as p_shopping {
-class ShoppingController
-interface ShoppingService {
-+ transfer(actor, cmd): BatchView
+
+package aichef {
+  class AiChefController
+  interface AiChefService <<interface>> {
+    + generate(actor, cmd)
+    + preview(actor, cmd)
+  }
+  class AiChefServiceImpl
+  interface AIRecipeRecordMapper <<interface>>
+  class AIRecipeRecord {
+    - recordId
+    - recipesContent
+  }
+  AiChefController --> AiChefService
+  AiChefService <|. AiChefServiceImpl
+  AiChefServiceImpl -> AIRecipeRecordMapper
+  AIRecipeRecordMapper .up.> AIRecipeRecord
 }
-class ShoppingServiceImpl
-interface ShoppingItemMapper
-class ShoppingItem
-ShoppingItemMapper ..> ShoppingItem
-ShoppingController --> ShoppingService
-ShoppingServiceImpl ..|> ShoppingService
-ShoppingServiceImpl --> ShoppingItemMapper
-}
-package aichef as p_aichef {
-class AiChefController
-interface AiChefService {
-+ generate(actor, cmd): AiPlanView
-}
-class AiChefServiceImpl
-interface AIRecipeRecordMapper
-class AIRecipeRecord
-AIRecipeRecordMapper ..> AIRecipeRecord
-AiChefController --> AiChefService
-AiChefServiceImpl ..|> AiChefService
-AiChefServiceImpl --> AIRecipeRecordMapper
-}
-ShoppingServiceImpl --> RecipeService
-ShoppingServiceImpl --> AiChefService
-AiChefServiceImpl --> RecipeService
-p_recipe -[hidden]down-> p_shopping
-p_shopping -[hidden]down-> p_aichef
+RecipeService -[hidden]down-> ShoppingController
+ShoppingService -[hidden]down-> AiChefController
 @enduml
