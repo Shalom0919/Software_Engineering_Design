@@ -1,0 +1,57 @@
+name: Backend PR
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend Maven and ArchUnit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: 05_implementation/backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Compile and run all backend tests
+        run: sh ./mvnw -B -ntp clean test -DfailIfNoTests=true
+      - name: Verify test coverage of the existing suite and architecture rules
+        shell: python
+        run: |
+          from pathlib import Path
+          from xml.etree import ElementTree
+
+          reports = Path("target/surefire-reports")
+          passed = 0
+          architecture = set()
+          for report in reports.glob("TEST-*.xml"):
+              suite = ElementTree.parse(report).getroot()
+              for case in suite.findall("testcase"):
+                  if any(case.find(tag) is not None for tag in ("skipped", "failure", "error")):
+                      continue
+                  passed += 1
+                  if suite.get("name") == "cn.freshchef.ArchitectureTest":
+                      architecture.add(case.get("name"))
+
+          required = {
+              "modules_follow_call_direction_and_only_use_api_packages",
+              "domain_does_not_depend_on_upper_layers",
+              "api_does_not_depend_on_implementation_layers",
+              "infrastructure_does_not_depend_on_application",
+          }
+          print(f"Passed: {passed} tests, including {len(architecture)} architecture checks")
+          if required - architecture:
+              raise SystemExit(f"Missing architecture checks: {sorted(required - architecture)}")
+          # 启用 CI 时 main 上有 113 项测试，防止误删或跳过整批用例。
+          if passed < 113:
+              raise SystemExit("Fewer than 113 tests passed. Check for deleted or skipped tests.")
