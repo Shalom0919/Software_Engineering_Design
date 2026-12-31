@@ -31,48 +31,56 @@
 </defs>
 <rect x="0" y="0" width="760" height="265" fill="#ffffff"/>
 <rect x="10" y="10" width="740" height="245" fill="#ffffff" stroke="#1f2937" stroke-width="1.2"/>
-<text x="24" y="32" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="12.5" font-weight="700" fill="#111827">PreEntryItem（预录入条目）防幻觉校验与分流状态图</text>
+<text x="24" y="32" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="12.5" font-weight="700" fill="#111827">PreEntryItem（预录入条目）状态图　总额偏差超过 5% 只要求核对批次总额</text>
 <path d="M 45.0 130.0 L 77.0 130.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#open-arr)"/>
+<path d="M 135.0 157.0 L 135.0 194.0 L 252.0 194.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#open-arr)"/>
+<rect x="77.7" y="201.0" width="158.7" height="28.0" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="157.0" y="211.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.5" fill="#374151">[未命中字典、食材缺分区或过期日</text>
+<text x="157.0" y="223.5" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.5" fill="#374151">或小票置信度 &lt; 0.85]</text>
 <path d="M 135.0 103.0 L 135.0 76.0 L 252.0 76.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#open-arr)"/>
-<rect x="133.2" y="58.0" width="125.6" height="15.5" rx="2" fill="#ffffff" fill-opacity="0.92"/>
-<text x="196.0" y="68.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.5" fill="#374151">[Iter 2 低置信/偏差&gt;5%]</text>
-<path d="M 135.0 157.0 L 135.0 184.0 L 252.0 184.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#open-arr)"/>
-<rect x="166.3" y="167.0" width="57.4" height="15.5" rx="2" fill="#ffffff" fill-opacity="0.92"/>
-<text x="195.0" y="177.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.5" fill="#374151">[校验通过]</text>
-<path d="M 325.0 103.0 L 325.0 159.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#open-arr)"/>
-<rect x="332.6" y="124.0" width="46.8" height="15.5" rx="2" fill="#ffffff" fill-opacity="0.92"/>
-<text x="356.0" y="134.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.5" fill="#374151">人工修正</text>
-<path d="M 398.0 172.0 L 432.0 172.0 L 432.0 64.0 L 497.0 64.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#open-arr)"/>
-<rect x="429.3" y="44.0" width="57.4" height="15.5" rx="2" fill="#ffffff" fill-opacity="0.92"/>
-<text x="458.0" y="54.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.5" fill="#374151">[生鲜食材]</text>
-<path d="M 398.0 184.0 L 450.0 184.0 L 450.0 134.0 L 497.0 134.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#open-arr)"/>
-<rect x="441.3" y="114.0" width="57.4" height="15.5" rx="2" fill="#ffffff" fill-opacity="0.92"/>
-<text x="470.0" y="124.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.5" fill="#374151">[餐巾纸等]</text>
-<path d="M 398.0 196.0 L 450.0 196.0 L 450.0 204.0 L 497.0 204.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#open-arr)"/>
-<rect x="442.6" y="208.0" width="46.8" height="15.5" rx="2" fill="#ffffff" fill-opacity="0.92"/>
-<text x="466.0" y="218.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.5" fill="#374151">用户删除</text>
-<path d="M 659.0 64.0 L 718.0 64.0 L 718.0 122.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#open-arr)"/>
-<path d="M 659.0 134.0 L 706.0 134.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#open-arr)"/>
-<path d="M 659.0 204.0 L 718.0 204.0 L 718.0 146.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#open-arr)"/>
+<rect x="155.6" y="58.0" width="76.8" height="15.5" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="194.0" y="68.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.5" fill="#374151">[无需单项复核]</text>
+<path d="M 325.0 167.0 L 325.0 101.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#open-arr)"/>
+<rect x="332.6" y="127.0" width="46.8" height="15.5" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="356.0" y="137.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.5" fill="#374151">核对无误</text>
+<path d="M 398.0 71.0 L 503.0 71.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#open-arr)"/>
+<rect x="427.6" y="53.0" width="46.8" height="15.5" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="451.0" y="63.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.5" fill="#374151">确认食材</text>
+<path d="M 398.0 83.0 L 451.0 83.0 L 451.0 140.0 L 503.0 140.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#open-arr)"/>
+<rect x="453.6" y="122.0" width="46.8" height="15.5" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="477.0" y="132.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.5" fill="#374151">确认日用</text>
+<path d="M 398.0 93.0 L 416.0 93.0 L 416.0 200.0 L 503.0 200.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#open-arr)"/>
+<rect x="443.3" y="182.0" width="27.4" height="15.5" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="457.0" y="192.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.5" fill="#374151">删除</text>
+<path d="M 325.0 221.0 L 325.0 240.0 L 586.0 240.0 L 586.0 230.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#open-arr)"/>
+<rect x="423.9" y="222.0" width="66.1" height="15.5" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="457.0" y="232.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.5" fill="#374151">删除待复核项</text>
+<path d="M 669.0 71.0 L 718.0 71.0 L 718.0 128.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#open-arr)"/>
+<path d="M 669.0 140.0 L 706.0 140.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#open-arr)"/>
+<path d="M 669.0 209.0 L 718.0 209.0 L 718.0 152.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#open-arr)"/>
 <circle cx="36" cy="130" r="9" fill="#111827"/>
 <rect x="77.0" y="103.0" width="116" height="54" rx="10" fill="#ffffff" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
-<text x="135" y="120.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="11.5" font-weight="700" fill="#111827">待校验分类</text>
+<text x="135" y="120.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="11.5" font-weight="700" fill="#111827">过滤与分类</text>
 <line x1="77.0" y1="127.0" x2="193.0" y2="127.0" stroke="#cbd5e1" stroke-width="0.9"/>
-<text x="135" y="141.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" fill="#475569">账单同步/小票识别</text>
-<rect x="252.0" y="49.0" width="146" height="54" rx="10" fill="#fefce8" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
-<text x="325" y="66.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="11.5" font-weight="700" fill="#111827">待人工复核(标黄)</text>
-<line x1="252.0" y1="73.0" x2="398.0" y2="73.0" stroke="#cbd5e1" stroke-width="0.9"/>
-<text x="325" y="87.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" fill="#475569">Iter 2 置信度&lt;0.85/未命中</text>
-<rect x="252.0" y="159.0" width="146" height="50" rx="10" fill="#ffffff" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
-<text x="325" y="176.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="11.5" font-weight="700" fill="#111827">待用户确认</text>
-<line x1="252.0" y1="183.0" x2="398.0" y2="183.0" stroke="#cbd5e1" stroke-width="0.9"/>
-<text x="325" y="197.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" fill="#475569">已自动标食材/日用品</text>
-<rect x="497.0" y="43.0" width="162" height="42" rx="10" fill="#f0fdf4" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
-<text x="578" y="68.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="11.5" font-weight="700" fill="#111827">已入冰箱 + 记食品账</text>
-<rect x="497.0" y="113.0" width="162" height="42" rx="10" fill="#eff6ff" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
-<text x="578" y="138.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="11.5" font-weight="700" fill="#111827">剔除冰箱 · 仅记日用账</text>
-<rect x="497.0" y="183.0" width="162" height="42" rx="10" fill="#f1f5f9" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
-<text x="578" y="208.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="11.5" font-weight="700" fill="#111827">已删除（误识别/找零）</text>
-<circle cx="718" cy="134" r="12" fill="#ffffff" stroke="#111827" stroke-width="1.4"/>
-<circle cx="718" cy="134" r="7" fill="#111827"/>
+<text x="135" y="141.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" fill="#475569">建批时处理，不落库</text>
+<rect x="252.0" y="167.0" width="146" height="54" rx="10" fill="#fefce8" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
+<text x="325" y="184.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="11.5" font-weight="700" fill="#111827">待人工复核（标黄）</text>
+<line x1="252.0" y1="191.0" x2="398.0" y2="191.0" stroke="#cbd5e1" stroke-width="0.9"/>
+<text x="325" y="205.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" fill="#475569">逐条核对信息</text>
+<rect x="252.0" y="51.0" width="146" height="50" rx="10" fill="#ffffff" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
+<text x="325" y="68.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="11.5" font-weight="700" fill="#111827">待用户确认</text>
+<line x1="252.0" y1="75.0" x2="398.0" y2="75.0" stroke="#cbd5e1" stroke-width="0.9"/>
+<text x="325" y="89.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" fill="#475569">核对购买日与批次总额</text>
+<rect x="503.0" y="47.0" width="166" height="48" rx="10" fill="#f0fdf4" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
+<text x="586" y="64.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="11.5" font-weight="700" fill="#111827">食材已入库</text>
+<line x1="503.0" y1="71.0" x2="669.0" y2="71.0" stroke="#cbd5e1" stroke-width="0.9"/>
+<text x="586" y="85.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" fill="#475569">金额为正时记食品账</text>
+<rect x="503.0" y="116.0" width="166" height="48" rx="10" fill="#eff6ff" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
+<text x="586" y="133.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="11.5" font-weight="700" fill="#111827">日用品已确认</text>
+<line x1="503.0" y1="140.0" x2="669.0" y2="140.0" stroke="#cbd5e1" stroke-width="0.9"/>
+<text x="586" y="154.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" fill="#475569">金额为正时记日用账</text>
+<rect x="503.0" y="188.0" width="166" height="42" rx="10" fill="#f1f5f9" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
+<text x="586" y="213.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="11.5" font-weight="700" fill="#111827">已删除</text>
+<circle cx="718" cy="140" r="12" fill="#ffffff" stroke="#111827" stroke-width="1.4"/>
+<circle cx="718" cy="140" r="7" fill="#111827"/>
 </svg>

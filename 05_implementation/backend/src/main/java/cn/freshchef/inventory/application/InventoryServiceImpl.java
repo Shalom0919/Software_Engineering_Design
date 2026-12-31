@@ -196,7 +196,14 @@ public class InventoryServiceImpl implements InventoryService {
         if ((query.getQuantity() == null) != (query.getUnit() == null)) {
             throw new BizException(ErrorCode.PARAM_INVALID, "数量与单位须同时填写或同时留空");
         }
-        LocalDate purchaseDate = query.getPurchaseDate() != null ? query.getPurchaseDate() : LocalDate.now(clock);
+        LocalDate today = LocalDate.now(clock);
+        LocalDate purchaseDate = query.getPurchaseDate() != null ? query.getPurchaseDate() : today;
+        if (purchaseDate.isAfter(today)) {
+            throw new BizException(ErrorCode.PARAM_INVALID, "购买日期不能晚于今天");
+        }
+        if (query.getExpireDate() != null && !query.getExpireDate().isAfter(purchaseDate)) {
+            throw new BizException(ErrorCode.PARAM_INVALID, "过期日期必须晚于购买日期");
+        }
         Optional<DictionaryView> dictOpt = sysadminService.match(query.getName().trim())
                 .filter(d -> d.itemType() == ItemType.FOOD);
         if (dictOpt.isEmpty()) {
@@ -220,8 +227,10 @@ public class InventoryServiceImpl implements InventoryService {
                 estimatedDays = Math.max(1, days);
             }
         }
-        boolean overstock = shelfDays != null && estimatedDays != null && estimatedDays > shelfDays;
-        String hint = buildEstimateHint(zone, shelfDays, estimatedDays, overstock);
+        LocalDate expiry = query.getExpireDate() != null ? query.getExpireDate() : suggestedExpire;
+        Long remainingDays = expiry == null ? null : ChronoUnit.DAYS.between(today, expiry);
+        boolean overstock = remainingDays != null && estimatedDays != null && estimatedDays > remainingDays;
+        String hint = buildEstimateHint(remainingDays, estimatedDays, overstock);
         return new FoodEstimate(dict.dictId(), dict.category(), zone, suggestedExpire, estimatedDays, overstock, hint);
     }
 
@@ -834,13 +843,15 @@ public class InventoryServiceImpl implements InventoryService {
         };
     }
 
-    private static String buildEstimateHint(StorageZone zone, Integer shelfDays,
-                                            Integer estimatedDays, boolean overstock) {
-        if (zone == StorageZone.AMBIENT && shelfDays == null) {
-            return "常温无默认保质期，请手动填写过期日期";
+    private static String buildEstimateHint(Long remainingDays, Integer estimatedDays, boolean overstock) {
+        if (remainingDays == null) {
+            return "所选分区无默认保质期，请手动填写过期日期";
+        }
+        if (remainingDays < 0) {
+            return "已过期 " + (-remainingDays) + " 天，请核对过期日期";
         }
         if (overstock) {
-            return "预计约 " + estimatedDays + " 天吃完，超过建议保质期（" + shelfDays + " 天），建议适量采购";
+            return "预计需要 " + estimatedDays + " 天用完，剩余保质期 " + remainingDays + " 天，建议下次少买一些";
         }
         if (estimatedDays != null) {
             return "按当前居家人数预计约 " + estimatedDays + " 天吃完";

@@ -139,6 +139,10 @@ public class PreEntryServiceImpl implements PreEntryService {
         }
 
         LocalDate today = LocalDate.now(clock);
+        LocalDate purchaseDate = cmd.getSource() == PreEntrySource.BARCODE ? today : payload.getPurchaseDate();
+        if (purchaseDate != null && purchaseDate.isAfter(today)) {
+            throw new BizException(ErrorCode.PARAM_INVALID, "购买日期不能晚于今天");
+        }
         List<PreEntryItem> items = new ArrayList<>();
         int filtered = 0;
         if (cmd.getSource() == PreEntrySource.BARCODE) {
@@ -150,7 +154,7 @@ public class PreEntryServiceImpl implements PreEntryService {
         } else {
             if (payload.getItems() != null) {
                 for (BillPayload.Item row : payload.getItems()) {
-                    PreEntryItem item = fromBillRow(row, today);
+                    PreEntryItem item = fromBillRow(row, purchaseDate);
                     if (item == null) {
                         filtered++;
                     } else {
@@ -169,6 +173,7 @@ public class PreEntryServiceImpl implements PreEntryService {
                 LocalDateTime now = LocalDateTime.now(clock);
                 batch.setUserId(actor.userId());
                 batch.setSource(cmd.getSource());
+                batch.setPurchaseDate(purchaseDate);
                 batch.setSourceRef(sourceRef);
                 batch.setTotalAmount(scale(payload.getTotalAmount()));
                 batch.setFilteredCount(filteredCount);
@@ -235,6 +240,7 @@ public class PreEntryServiceImpl implements PreEntryService {
         PreEntryBatch batch = new PreEntryBatch();
         batch.setUserId(cmd.getUserId());
         batch.setSource(PreEntrySource.SHOPPING_LIST);
+        batch.setPurchaseDate(today);
         batch.setSourceRef(sourceRef);
         batch.setTotalAmount(null);
         batch.setFilteredCount(0);
@@ -311,7 +317,21 @@ public class PreEntryServiceImpl implements PreEntryService {
         itemMapper.updateById(item);
 
         List<PreEntryItem> items = listItems(batch.getId());
-        refreshTotalWarning(batch, items);
+        LocalDate purchaseDate = cmd.getPurchaseDate();
+        if (purchaseDate != null && !purchaseDate.equals(batch.getPurchaseDate())) {
+            if (batch.getPurchaseDate() != null || purchaseDate.isAfter(LocalDate.now(clock))) {
+                throw new BizException(ErrorCode.PARAM_INVALID, "仅可补填缺失的购买日，且不得晚于今天");
+            }
+            batch.setPurchaseDate(purchaseDate);
+            // 同张单据只补一次日期，保留已经人工指定的过期日。
+            for (PreEntryItem row : items) {
+                if (row.getItemType() == ItemType.FOOD && row.getExpireDate() == null) {
+                    applyFoodDefaults(row, sysadminService.match(row.getRawName()), purchaseDate);
+                    itemMapper.updateById(row);
+                }
+            }
+        }
+        saveBatchReview(batch, items);
         return toView(batch, items);
     }
 
@@ -325,7 +345,7 @@ public class PreEntryServiceImpl implements PreEntryService {
                 .set(PreEntryItem::getProcessStatus, PreEntryStatus.DELETED)
                 .set(PreEntryItem::getUpdatedAt, LocalDateTime.now(clock)));
         List<PreEntryItem> items = listItems(batchId);
-        refreshTotalWarning(batch, items);
+        saveBatchReview(batch, items);
         return toView(batch, items);
     }
 
@@ -419,12 +439,10 @@ public class PreEntryServiceImpl implements PreEntryService {
         if (month == null) {
             throw new BizException(ErrorCode.PARAM_INVALID, "月份不能为空");
         }
-        LocalDateTime start = month.atDay(1).atStartOfDay();
-        LocalDateTime end = month.plusMonths(1).atDay(1).atStartOfDay();
         List<PreEntryBatch> batches = batchMapper.selectList(new LambdaQueryWrapper<PreEntryBatch>()
                 .eq(PreEntryBatch::getUserId, actor.userId())
-                .ge(PreEntryBatch::getConfirmedAt, start)
-                .lt(PreEntryBatch::getConfirmedAt, end));
+                .isNotNull(PreEntryBatch::getConfirmedAt)
+                .between(PreEntryBatch::getPurchaseDate, month.atDay(1), month.atEndOfMonth()));
         if (batches.isEmpty()) {
             return Page.empty();
         }
@@ -478,6 +496,10 @@ public class PreEntryServiceImpl implements PreEntryService {
                     paidPreIds.isEmpty() ? List.of() : ledgerService.confirmedExpenseIds(actor.userId(), paidPreIds));
         }
 
+        LocalDate purchaseDate = batch.getPurchaseDate();
+        if (!items.isEmpty() && purchaseDate == null) {
+            throw new BizException(ErrorCode.PARAM_INVALID, "请先补填购买日期");
+        }
         boolean hasReview = items.stream().anyMatch(i -> i.getProcessStatus() == PreEntryStatus.REVIEW);
         boolean totalUnchecked = Boolean.TRUE.equals(batch.getTotalWarning())
                 && !Boolean.TRUE.equals(cmd.getTotalReviewed());
@@ -485,8 +507,6 @@ public class PreEntryServiceImpl implements PreEntryService {
             throw new BizException(ErrorCode.REVIEW_REQUIRED);
         }
 
-        LocalDate purchaseDate = batch.getCreatedAt() != null
-                ? batch.getCreatedAt().toLocalDate() : LocalDate.now(clock);
         List<Long> foodIds = new ArrayList<>();
         List<Long> expenseIds = new ArrayList<>();
         int foodCount = 0;
@@ -578,8 +598,8 @@ public class PreEntryServiceImpl implements PreEntryService {
     }
 
     private PreEntryBatch requireEditableBatch(Actor actor, Long batchId) {
-        PreEntryBatch batch = batchMapper.selectById(batchId);
-        if (batch == null || !batch.getUserId().equals(actor.userId())) {
+        PreEntryBatch batch = batchMapper.lockOwned(batchId, actor.userId());
+        if (batch == null) {
             throw new BizException(ErrorCode.NOT_FOUND);
         }
         if (batch.getConfirmedAt() != null) {
@@ -620,6 +640,7 @@ public class PreEntryServiceImpl implements PreEntryService {
         BatchView view = new BatchView();
         view.setBatchId(batch.getId());
         view.setSource(batch.getSource());
+        view.setPurchaseDate(batch.getPurchaseDate());
         view.setTotalAmount(scale(batch.getTotalAmount()));
         view.setItemsAmount(itemsAmount(items));
         view.setTotalWarning(Boolean.TRUE.equals(batch.getTotalWarning()));
@@ -690,7 +711,7 @@ public class PreEntryServiceImpl implements PreEntryService {
         return item;
     }
 
-    private PreEntryItem fromBillRow(BillPayload.Item row, LocalDate today) {
+    private PreEntryItem fromBillRow(BillPayload.Item row, LocalDate purchaseDate) {
         if (row == null || row.getRawName() == null || row.getRawName().isBlank()
                 || row.getQuantity() == null || row.getQuantity().compareTo(BigDecimal.ZERO) <= 0
                 || row.getAmount() == null || row.getAmount().compareTo(BigDecimal.ZERO) < 0) {
@@ -707,13 +728,13 @@ public class PreEntryServiceImpl implements PreEntryService {
                 : dict.map(DictionaryView::baseUnit).orElse(Unit.PIECE));
         item.setPrice(scale(row.getAmount()));
         item.setConfidence(null);
-        applyFoodDefaults(item, dict, today);
+        applyFoodDefaults(item, dict, purchaseDate);
         item.setProcessStatus(reviewNeeded(item, dict) ? PreEntryStatus.REVIEW : PreEntryStatus.PENDING);
         return item;
     }
 
     /** 食材按字典默认分区与保质期预填；非食材不设分区与过期日。 */
-    private void applyFoodDefaults(PreEntryItem item, Optional<DictionaryView> dict, LocalDate today) {
+    private void applyFoodDefaults(PreEntryItem item, Optional<DictionaryView> dict, LocalDate purchaseDate) {
         if (item.getItemType() != ItemType.FOOD) {
             item.setStorageZone(null);
             item.setExpireDate(null);
@@ -725,14 +746,14 @@ public class PreEntryServiceImpl implements PreEntryService {
         DictionaryView d = dict.get();
         StorageZone zone = item.getStorageZone() != null ? item.getStorageZone() : d.defaultZone();
         item.setStorageZone(zone);
-        if (item.getExpireDate() == null && zone != null) {
+        if (item.getExpireDate() == null && zone != null && purchaseDate != null) {
             Integer days = switch (zone) {
                 case FRIDGE -> d.fridgeDefaultDays();
                 case FREEZER -> d.freezerDefaultDays();
                 case AMBIENT -> d.ambientDefaultDays();
             };
             if (days != null && days > 0) {
-                item.setExpireDate(today.plusDays(days));
+                item.setExpireDate(purchaseDate.plusDays(days));
             }
         }
     }
@@ -761,12 +782,13 @@ public class PreEntryServiceImpl implements PreEntryService {
         }
     }
 
-    private void refreshTotalWarning(PreEntryBatch batch, List<PreEntryItem> items) {
+    private void saveBatchReview(PreEntryBatch batch, List<PreEntryItem> items) {
         boolean warning = totalWarning(batch.getTotalAmount(), itemsAmount(items));
         batch.setTotalWarning(warning);
         batch.setUpdatedAt(LocalDateTime.now(clock));
         batchMapper.update(null, new LambdaUpdateWrapper<PreEntryBatch>()
                 .eq(PreEntryBatch::getId, batch.getId())
+                .set(PreEntryBatch::getPurchaseDate, batch.getPurchaseDate())
                 .set(PreEntryBatch::getTotalWarning, warning)
                 .set(PreEntryBatch::getUpdatedAt, batch.getUpdatedAt()));
     }

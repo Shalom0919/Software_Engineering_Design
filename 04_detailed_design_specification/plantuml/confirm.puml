@@ -1,29 +1,36 @@
 @startuml
 !include style.iuml
-participant "PreEntryService" as P
-participant "InventoryService" as I
-participant "LedgerService" as L
+participant "PreEntryServiceImpl" as P
+participant "InventoryServiceImpl" as I
+participant "LedgerServiceImpl" as L
 participant "DomainEventPublisher" as E
-participant "ShoppingService" as S
+participant "ShoppingServiceImpl" as S
 database MySQL as D
-P -> D : BEGIN; lock batch; validate
+P -> D : BEGIN; lockOwned(batchId, userId)
+D --> P : batch(purchaseDate, confirmedAt)
 alt already confirmed
  P -> I : confirmedFoodIds(userId, preIds)
+ I --> P : foodIds
  P -> L : confirmedExpenseIds(userId, paidPreIds)
+ L --> P : expenseIds
  P -> D : COMMIT
 else pending
+ P -> P : 核对购买日、总额与条目
  loop each PENDING item
   alt FOOD
    P -> I : acceptConfirmed(ConfirmedFood)
-   I -> D : insert food_item
+   I -> D : insert food_item (purchase_date)
    opt price > 0
     I -> L : record(ExpenseCommand)
-    L -> D : insert expense_record (FOOD)
+    L -> D : insert expense_record (FOOD, purchase_date)
+    L --> I : ExpenseView
    end
+   I --> P : FoodView(foodId, expenseId)
   else NON_FOOD
    opt price > 0
     P -> L : record(ExpenseCommand)
-    L -> D : insert expense_record (NON_FOOD)
+    L -> D : insert expense_record (NON_FOOD, purchase_date)
+    L --> P : ExpenseView
    end
   end
   P -> D : update item status

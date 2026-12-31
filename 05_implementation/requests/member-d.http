@@ -32,7 +32,9 @@ Authorization: Bearer {{userToken}}
 GET {{base}}/api/v1/preentry/batches?confirmed=false&page=1&size=20
 Authorization: Bearer {{userToken}}
 
-### API-PRE-05 修改预录入条目（REVIEW 条目核对后置 PENDING；食材确认前必须有分区与过期日）
+### API-PRE-05 修改预录入条目（REVIEW 条目核对后置 PENDING，食材确认前须有分区与过期日）
+# 仅当 PRE-03 返回 purchaseDate 为空时，在任一保留项补填全批购买日。
+# 例如只提交 {"purchaseDate":"2026-11-30"}。已有日期的账单跳过补填。
 PUT {{base}}/api/v1/preentry/batches/1/items/1
 Authorization: Bearer {{userToken}}
 Content-Type: application/json
@@ -60,7 +62,7 @@ Content-Type: application/json
 
 {"totalReviewed": true}
 
-### API-PRE-09 已确认日用品明细（供月报日用品下钻）
+### API-PRE-09 按购买月查询已确认日用品，confirmedAt 保留实际确认时间
 GET {{base}}/api/v1/preentry/non-food-items?month=2026-12&page=1&size=20
 Authorization: Bearer {{userToken}}
 

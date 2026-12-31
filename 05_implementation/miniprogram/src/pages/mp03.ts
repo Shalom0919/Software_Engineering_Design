@@ -26,6 +26,7 @@ type BillSummary = {
 type BatchView = {
   batchId: number
   source: string
+  purchaseDate: string | null
   totalAmount?: string
   totalWarning?: boolean
   filteredCount?: number
@@ -60,13 +61,10 @@ function formatDate(d: Date) {
   return `${y}-${m}-${day}`
 }
 
-function addDays(base: Date, days: number) {
-  const next = new Date(base.getTime())
-  next.setDate(next.getDate() + days)
-  return formatDate(next)
-}
-
 Page({
+  manualExpiry: false,
+  estimateRequest: 0,
+
   data: {
     mode: 'manual' as Mode,
     categories: CATEGORIES,
@@ -84,7 +82,7 @@ Page({
     price: '',
     storageZone: 'FRIDGE' as StorageZone,
     purchaseDate: formatDate(new Date()),
-    expireDate: addDays(new Date(), 5),
+    expireDate: '',
     needManualExpire: false,
     estimate: null as FoodEstimate | null,
 
@@ -119,7 +117,9 @@ Page({
   // ---------- 手动入库与耗速预估 ----------
 
   onName(e: WechatMiniprogram.Input) {
-    this.setData({ name: e.detail.value, error: '' })
+    this.manualExpiry = false
+    this.estimateRequest++
+    this.setData({ name: e.detail.value, expireDate: '', needManualExpire: false, estimate: null, error: '' })
   },
 
   onCategory(e: Change<{ value: string }>) {
@@ -127,11 +127,13 @@ Page({
   },
 
   onQuantity(e: WechatMiniprogram.Input) {
-    this.setData({ quantity: e.detail.value, error: '' })
+    this.estimateRequest++
+    this.setData({ quantity: e.detail.value, estimate: null, error: '' })
   },
 
   onUnit(e: Change<{ value: string }>) {
-    this.setData({ unitIndex: Number(e.detail.value) }, () => this.refreshEstimate(false))
+    this.setData({ unitIndex: Number(e.detail.value), estimate: null })
+    this.refreshEstimate(false)
   },
 
   onPrice(e: WechatMiniprogram.Input) {
@@ -140,47 +142,53 @@ Page({
 
   onZone(e: WechatMiniprogram.TouchEvent) {
     const storageZone = e.currentTarget.dataset.zone as StorageZone
-    this.setData({ storageZone, error: '' }, () => this.refreshEstimate(true))
+    this.manualExpiry = false
+    this.setData({ storageZone, expireDate: '', needManualExpire: false, estimate: null, error: '' })
+    this.refreshEstimate(true)
   },
 
   onPurchaseDate(e: Change<{ value: string }>) {
-    this.setData({ purchaseDate: e.detail.value, error: '' }, () => this.refreshEstimate(true))
+    this.manualExpiry = false
+    this.setData({ purchaseDate: e.detail.value, expireDate: '', needManualExpire: false, estimate: null, error: '' })
+    this.refreshEstimate(true)
   },
 
   onExpireDate(e: Change<{ value: string }>) {
-    this.setData({ expireDate: e.detail.value, needManualExpire: false, error: '' })
+    this.manualExpiry = true
+    this.setData({ expireDate: e.detail.value, needManualExpire: false, estimate: null, error: '' })
+    this.refreshEstimate(false)
   },
 
   triggerEstimate() {
     this.refreshEstimate(true)
   },
 
-  async refreshEstimate(applyDefaults: boolean) {
+  async refreshEstimate(applyCategory: boolean) {
+    const requestId = ++this.estimateRequest
     const name = this.data.name.trim()
     if (!name) return
     const params: Record<string, string> = {
       name,
       storageZone: this.data.storageZone,
-      unit: UNITS[this.data.unitIndex],
       purchaseDate: this.data.purchaseDate,
     }
     const qty = Number(this.data.quantity.trim())
-    if (Number.isFinite(qty) && qty > 0) params.quantity = this.data.quantity.trim()
+    if (Number.isFinite(qty) && qty > 0) {
+      params.quantity = this.data.quantity.trim()
+      params.unit = UNITS[this.data.unitIndex]
+    }
+    if (this.manualExpiry) params.expireDate = this.data.expireDate
     try {
       const est = await request<FoodEstimate>('/inventory/foods/estimate', 'GET', params)
+      if (requestId !== this.estimateRequest) return
       const patch: Record<string, unknown> = { estimate: est }
-      if (applyDefaults && est.category) {
+      if (applyCategory && est.category) {
         const idx = CATEGORIES.findIndex((c) => c.key === est.category)
         if (idx >= 0) patch.categoryIndex = idx
       }
-      if (applyDefaults) {
-        if (est.suggestedExpireDate) {
-          patch.expireDate = est.suggestedExpireDate
-          patch.needManualExpire = false
-        } else if (this.data.storageZone === 'AMBIENT') {
-          patch.expireDate = ''
-          patch.needManualExpire = true
-        }
+      if (!this.manualExpiry) {
+        patch.expireDate = est.suggestedExpireDate || ''
+        patch.needManualExpire = !est.suggestedExpireDate
       }
       this.setData(patch)
     } catch {
@@ -201,7 +209,7 @@ Page({
       if (!Number.isFinite(p) || p < 0) return this.setData({ error: '购买金额不能为负数' })
     }
     if (purchaseDate > today) return this.setData({ error: '购买日期不能晚于今天' })
-    if (!expireDate) return this.setData({ error: '请填写过期日期（常温无默认保质期时须手填）' })
+    if (!expireDate) return this.setData({ error: '请填写过期日期' })
     if (expireDate <= purchaseDate) return this.setData({ error: '过期日期必须晚于购买日期' })
 
     const body: Record<string, unknown> = {

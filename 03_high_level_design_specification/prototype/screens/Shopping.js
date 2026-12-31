@@ -22,14 +22,14 @@
           : (it.sourceText || '手动添加');
 
         let expiryTipHtml = '';
-        if (it.shelfDays && it.baseDaysAt4) {
-          const estDays = Math.round(it.baseDaysAt4 * 4 / p);
+        if (it.shelfDays && it.dailyRate) {
+          const estDays = Math.ceil(scaledQty / (it.dailyRate * p));
           if (estDays > it.shelfDays) {
             expiryTipHtml =
               '<div class="callout callout-near" style="margin-inline-start:34px;padding:8px 10px;border-radius:12px">' +
                 I.icon('clock', { size: 15, stroke: 2 }) +
                 '<p class="callout-body tabular" style="font-size:var(--text-micro)">' +
-                  '<strong style="font-weight:600">防过期提醒：</strong>当前 ' + p + '&nbsp;人在家，按历史习惯（4&nbsp;人约 ' + it.baseDaysAt4 + '&nbsp;天喝完），这瓶预计需 ' + estDays + '&nbsp;天，超过保质期 ' + it.shelfDays + '&nbsp;天，建议改买小瓶。' +
+                  '<strong style="font-weight:600">防过期提醒</strong> · ' + p + '&nbsp;人预计 ' + estDays + '&nbsp;天喝完，冷藏参考保质期为 ' + it.shelfDays + '&nbsp;天。建议少买一些。' +
                 '</p>' +
               '</div>';
           }
@@ -113,7 +113,7 @@
 
         '<div class="floating-transfer-wrap">' +
           '<button type="button" class="btn btn-lg btn-primary btn-pill tabular" style="width:100%;box-shadow:var(--shadow-float)" data-action="transfer"' + (boughtCount === 0 ? ' disabled' : '') + '>' +
-            (boughtCount > 0 ? '已买到 ' + boughtCount + '&nbsp;项 · 一键转入冰箱' : '勾选已买到的食材后可转入冰箱') +
+            (boughtCount > 0 ? '已买到 ' + boughtCount + '&nbsp;项 · 转入预录入' : '勾选已买到的食材后可转入预录入') +
           '</button>' +
         '</div>';
 

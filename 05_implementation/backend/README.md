@@ -1,6 +1,6 @@
-# 鲜厨管家后端（工程骨架）
+# 鲜厨管家后端
 
-模块化单体：Java 17 + Spring Boot 3.3 + MyBatis-Plus + MySQL 8.0 + Redis 7.0。骨架由《概要设计规约》3.1/6.3 节与《详细设计规约》第 2～6 章生成：**结构、签名、路径、枚举、业务码都已就位，业务逻辑全部留空**（接口返回 HTTP 501）。分工与日程见 [实现任务清单](../实现任务清单.md)。
+后端采用 Java 17、Spring Boot 3.3、MyBatis-Plus、MySQL 8.0 和 Redis 7.0。第一轮 74 个接口已接入，第二轮专属的 20 个接口仍返回 HTTP 501。路由与负责人见[实现任务清单](../实现任务清单.md)。
 
 ## 快速开始
 
@@ -21,6 +21,16 @@ cd backend
 ```
 
 数据库、Redis 与网关地址用环境变量覆盖（`DB_HOST`、`DB_PASSWORD`、`REDIS_HOST`、`GATEWAY_BASE_URL` 等，见 `application.yml`），密钥不要写进仓库。定时任务默认关闭，需要时设 `FRESHCHEF_JOBS_ENABLED=true`。
+
+已有 MySQL 库若缺少 `pre_entry_batch.purchase_date`，先在对应库执行一次下列迁移。新库直接使用最新 `schema.sql`。旧版本按建批日写库存和账单，已确认批次沿用该日。未确认的账单、订单和小票应核对原单，使用 PRE-05 补填购买日并检查预填的过期日。原单日期无法从建批时间还原。
+
+```sql
+ALTER TABLE pre_entry_batch
+  ADD COLUMN purchase_date DATE NULL COMMENT '全批购买日，有保留项时须在确认前补齐' AFTER source_ref;
+
+UPDATE pre_entry_batch SET purchase_date = DATE(created_at)
+WHERE purchase_date IS NULL AND (confirmed_at IS NOT NULL OR source IN ('BARCODE', 'SHOPPING_LIST'));
+```
 
 已有 MySQL 库若仍使用 `DECIMAL(5,4)` 保存金额浪费率，需在该库执行一次以下变更。新库按 schema.sql 初始化即可。
 
@@ -62,20 +72,20 @@ cn.freshchef
 | recipe、shopping | 桑治 | recipe、recipe_ingredient、freshness_tip；shopping_item、shopping_item_recipe |
 | integration、preentry、report（及 Iteration 2 的 aichef、community） | 李泽远 | pre_entry_batch、pre_entry_item；monthly_report、reduce_advice；ai_recipe_record；recipe_favorite、report_ticket |
 
-## 骨架里已有什么
+## 代码与规约对照
 
 - **24 个实体 + Mapper**：字段与 `schema.sql` 逐列对应（`MapperSmokeTest` 用 H2 加载真实的 schema.sql 校验），JSON 列用 Jackson 类型处理器，`YearMonth`、`Unit` 有专用处理器。
-- **15 个模块的服务接口与 `*Impl` 桩**：初始骨架有 123 个方法，当前详设第 4 章列出 129 个方法。未实现的入口抛 `NotImplementedYetException`（HTTP 501）。
-- **17 个控制器、94 个接口**：路径、HTTP 方法、角色（`@RequireRoles` / `@PermitAnonymous`）取自概要设计 3.1 节，方法体同样是 501 占位。
+- **15 个模块** 的公开服务共 129 个方法声明（含占位声明）。详设第 4 章另外标注 4 个“I2 待接入”方法，尚未加入 Java 接口。
+- **17 个控制器** 承接 94 个接口。路由、角色与字段见概要设计 3.1 节，Java 对象及校验见详设第 3 章。
 - **统一响应与异常、鉴权链路**：`traceId`、令牌 → `Actor`（`ActorResolver`，auth 负责实现）、未登录 401、无效令牌 401、角色不符 403。
 - **定时任务**：`ExpiryJobs`（J1/J2/启动补偿）、`ReportJobs`（J3）、`PreEntryJobs`（J4），默认关闭。
 - **进程内同步事件**：`DomainEventPublisher` 已实现（Spring 同步事件，监听失败向上传播使事务回滚）。
 
-## 还没有什么（各模块负责人补）
+## 预录入与入库预估
 
-- **DTO 字段**：common、auth、profile、sysadmin 的 DTO 已补全；其余模块的 DTO 多数仍是空类，字段与校验规则按接口编号查详细设计 5.3。
-- 除 common、auth、profile、sysadmin 之外各模块的业务逻辑（A 的四个模块已于 12-10 实现，`AuthActorResolver` 按令牌查 Redis 会话构造 Actor）。
-- 外部网关的真实/Mock 实现（`integration.infrastructure` 下的 `*Impl` 与 `CosFileStore`）。
+- 账单明细的 `purchaseDate` 保存在批次上。条码与采购转入取建批日。保留项缺购买日时，先用 PRE-05 补填，再逐项复核和确认。示例见 [member-d.http](../requests/member-d.http)。
+- INV-03 传 `expireDate` 可按手选日期重算预警，`suggestedExpireDate` 仍为字典建议。示例见 [member-b.http](../requests/member-b.http)。
+- 本阶段保留 PRE-02、SHOP-04、AI 和 COMM 的控制器占位。详设列出第二轮方案，当前小程序尚未接入 mp04 复核页。
 
 ## 实现一个接口的步骤
 
@@ -90,6 +100,6 @@ cn.freshchef
 - **契约先行**：接口签名要改，先改 `api` 包并通知依赖方，再改实现；规约有误按“先改概要设计、再同步详细设计”处理。
 - **时间**：一律用注入的 `Clock`（Asia/Shanghai），不要直接 `LocalDate.now()`；金额、数量用 `BigDecimal`，JSON 里以字符串输出，主键 `Long` 输出为数字。
 - **枚举**：全部放在 `common.domain`，数据库按常量名存取（`Unit` 按代码值存取，如 `斤`）。
-- **错误**：业务错误抛 `BizException(ErrorCode.XXX)`，错误码以详细设计 5.5 节的 37 个为准，不要自造。
+- **错误**：业务错误抛 `BizException(ErrorCode.XXX)`，错误码以概要设计 7.1 节的 37 个为准，不要自造。
 - **事务**：外部 HTTP 调用放在事务之外；需要跨模块通知时发布 `DomainEvent`（同步，同事务）。
 - **提交**：每个模块一个分支 `feat/<模块>`，每天把能编译、测试通过的部分合入 `main`；提交信息 `feat(<模块>): …`。

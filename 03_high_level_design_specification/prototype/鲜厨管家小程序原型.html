@@ -2644,6 +2644,24 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
 
   FC.esc = esc;
 
+  const TODAY = '2026-12-03'; // 与原型的库存、账单和月报样例共用演示日期
+
+  function expiryDate(purchaseDate, days) {
+    if (!purchaseDate || !days) return '';
+    return new Date(Date.parse(purchaseDate) + days * 86400000).toISOString().slice(0, 10);
+  }
+
+  function daysUntil(date) {
+    return (Date.parse(date) - Date.parse(TODAY)) / 86400000;
+  }
+
+  function stockDates(purchaseDate, expireDate, zone) {
+    const daysLeft = daysUntil(expireDate);
+    const status = daysLeft < 0 ? 'OVERDUE' : daysLeft <= ZONES[zone].urgent ? 'URGENT'
+      : daysLeft <= ZONES[zone].near ? 'NEAR' : 'NORMAL';
+    return { purchaseDate, due: expireDate.slice(5), daysLeft, status };
+  }
+
   const ZONES = {
     FRIDGE: { label: '冷藏', near: 3, urgent: 1 },
     FREEZER: { label: '冷冻', near: 7, urgent: 3 },
@@ -2709,19 +2727,20 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
         { id: 11, name: '原味酸奶', cat: 'EGG_DAIRY', zone: 'FRIDGE', qty: 1, unit: '杯', due: '12-02', status: 'OVERDUE', daysLeft: -1, price: 3.50 }
       ],
       addItem: {
-        name: '巴氏鲜奶',
+        name: '牛奶',
         cat: 'EGG_DAIRY',
-        qty: '1',
-        unit: '盒',
+        qty: '3000',
+        unit: '毫升',
         price: '12.80',
         zone: 'FRIDGE',
-        buyDate: '2026-12-03',
-        dueDate: '2026-12-10',
+        buyDate: '2026-11-30',
+        dueDate: '2026-12-07',
         error: ''
       },
       preEntry: {
         source: 'GROCERY_ORDER',
         sourceLabel: '生鲜订单',
+        purchaseDate: '2026-11-30',
         filteredCount: 2,
         orderTotal: 74.00,
         totalChecked: false,
@@ -2729,9 +2748,9 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
         done: false,
         lastConfirm: null,
         items: [
-          { id: 1, name: '五花肉', cat: 'MEAT', qty: 500, unit: '克', price: 28.00, type: 'FOOD', review: false, zone: 'FREEZER', shelfDays: 90, meta: '肉类 · 冷冻 · 默认保质期 90 天' },
-          { id: 2, name: '番茄', cat: 'VEGETABLE', qty: 4, unit: '个', price: 9.60, type: 'FOOD', review: false, zone: 'FRIDGE', shelfDays: 5, meta: '蔬菜 · 冷藏 · 默认保质期 5 天' },
-          { id: 3, name: '有机罗马生菜', cat: 'VEGETABLE', qty: 1, unit: '颗', price: 4.20, type: 'FOOD', review: true, zone: 'FRIDGE', shelfDays: null, meta: '未命中标准字典，请编辑核对品类与保质期' },
+          { id: 1, name: '五花肉', cat: 'MEAT', qty: 500, unit: '克', price: 28.00, type: 'FOOD', review: false, zone: 'FREEZER', shelfDays: 90, meta: '肉类 · 冷冻' },
+          { id: 2, name: '番茄', cat: 'VEGETABLE', qty: 4, unit: '个', price: 9.60, type: 'FOOD', review: false, zone: 'FRIDGE', shelfDays: 7, meta: '蔬菜 · 冷藏' },
+          { id: 3, name: '有机罗马生菜', cat: 'VEGETABLE', qty: 1, unit: '颗', price: 4.20, type: 'FOOD', review: true, zone: 'FRIDGE', shelfDays: null, meta: '未命中字典，请补填过期日' },
           { id: 4, name: '抽纸', cat: 'HOUSEHOLD', qty: 3, unit: '包', price: 15.90, type: 'NON_FOOD', review: false, zone: null, shelfDays: null, meta: '日用百货' },
           { id: 5, name: '洗洁精', cat: 'HOUSEHOLD', qty: 1, unit: '瓶', price: 12.50, type: 'NON_FOOD', review: false, zone: null, shelfDays: null, meta: '日用百货' }
         ]
@@ -2942,8 +2961,8 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
       shopping: {
         items: [
           { id: 1, name: '番茄', cat: 'VEGETABLE', qty: 4, unit: '个', bought: true, sources: ['番茄炒蛋'] },
-          { id: 2, name: '蒜', cat: 'SEASONING', qty: 1, unit: '头', bought: true, sources: ['西兰花炒虾仁', '红烧肉'] },
-          { id: 3, name: '巴氏鲜奶', cat: 'EGG_DAIRY', qty: 1, unit: '升', bought: false, sourceText: '手动添加', shelfDays: 5, baseDaysAt4: 3 },
+          { id: 2, name: '蒜', cat: 'VEGETABLE', qty: 50, unit: '克', zone: 'AMBIENT', shelfDays: 30, bought: true, sources: ['西兰花炒虾仁', '红烧肉'] },
+          { id: 3, name: '牛奶', cat: 'EGG_DAIRY', qty: 4, unit: '升', bought: false, sourceText: '手动添加', shelfDays: 7, dailyRate: 0.25 },
           { id: 4, name: '菠菜', cat: 'VEGETABLE', qty: 500, unit: '克', bought: false, sourceText: '冰箱匹配缺料', adviceCat: 'VEG', adviceEnabled: true },
           { id: 5, name: '原味酸奶', cat: 'EGG_DAIRY', qty: 4, unit: '杯', bought: false, sourceText: '手动添加', adviceCat: 'DAIRY', adviceEnabled: false }
         ],
@@ -2993,16 +3012,16 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
         drillType: null,
         drillCatCode: null,
         dailyLedger: [
-          { date: '11-28', food: 68.50, nonFood: 28.40, note: '生鲜订单（双轨分流）' },
-          { date: '11-24', food: 42.00, nonFood: 0.00, note: '菜市场手动入库' },
-          { date: '11-19', food: 95.60, nonFood: 45.00, note: '超市购物小票识别' },
-          { date: '11-12', food: 54.20, nonFood: 15.90, note: '生鲜订单（含抽纸）' }
+          { date: '2026-11-28', food: 68.50, nonFood: 28.40, note: '生鲜订单（双轨分流）' },
+          { date: '2026-11-24', food: 42.00, nonFood: 0.00, note: '菜市场手动入库' },
+          { date: '2026-11-19', food: 95.60, nonFood: 45.00, note: '超市购物小票识别' },
+          { date: '2026-11-12', food: 54.20, nonFood: 15.90, note: '生鲜订单（含抽纸）' }
         ],
         nonFoodItems: [
-          { date: '11-28', name: '抽纸 3 包', price: 15.90, src: '生鲜订单过滤' },
-          { date: '11-28', name: '洗洁精 1 瓶', price: 12.50, src: '生鲜订单过滤' },
-          { date: '11-19', name: '保鲜袋 + 厨房湿巾', price: 45.00, src: '购物小票过滤' },
-          { date: '11-12', name: '垃圾袋 2 卷', price: 15.90, src: '生鲜订单过滤' }
+          { date: '2026-11-28', name: '抽纸 3 包', price: 15.90, src: '生鲜订单过滤' },
+          { date: '2026-11-28', name: '洗洁精 1 瓶', price: 12.50, src: '生鲜订单过滤' },
+          { date: '2026-11-19', name: '保鲜袋 + 厨房湿巾', price: 45.00, src: '购物小票过滤' },
+          { date: '2026-11-12', name: '垃圾袋 2 卷', price: 15.90, src: '生鲜订单过滤' }
         ],
         catDetails: {
           VEG: { name: '蔬菜', buy: 620.00, waste: 161.20, pct: 26, topItems: ['菠菜（过期 3 次）', '有机生菜（过期 2 次）'] },
@@ -3080,10 +3099,30 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
     return qty;
   }
 
+  function recordSpend(date, food, nonFood, note) {
+    if (!food && !nonFood) return;
+    const report = data.report;
+    // 已归档的 11 月只更新账单明细，12 月实时报告跟随支出变化。
+    if (date.slice(0, 7) === TODAY.slice(0, 7)) {
+      report.dec.foodSpend = +(report.dec.foodSpend + food).toFixed(2);
+      report.dec.nonFoodSpend = +(report.dec.nonFoodSpend + nonFood).toFixed(2);
+    }
+    const day = report.dailyLedger.find(function (row) { return row.date === date; });
+    if (day) {
+      day.food = +(day.food + food).toFixed(2);
+      day.nonFood = +(day.nonFood + nonFood).toFixed(2);
+    } else {
+      report.dailyLedger.unshift({ date, food, nonFood, note });
+    }
+  }
+
   let data = createInitialData();
   let toastTimer = null;
 
   const Store = {
+    TODAY: TODAY,
+    expiryDate: expiryDate,
+    daysUntil: daysUntil,
     ZONES: ZONES,
     CATEGORIES: CATEGORIES,
     UNIT_CONVERSION: UNIT_CONVERSION,
@@ -3189,8 +3228,8 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
       if (!it || isNaN(val) || val < 0) return;
       const diff = val - it.price;
       it.price = val;
-      data.report.dec.foodSpend = Math.max(0, +(data.report.dec.foodSpend + diff).toFixed(2));
-      this.toast('已补录 ¥' + val.toFixed(2) + ' 并同步更新 12 月食品账单');
+      recordSpend(it.purchaseDate || TODAY, diff, 0, '补录金额');
+      this.toast('已按购买日更新食品账单');
     },
 
     consumeSelected: function () {
@@ -3259,24 +3298,14 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
     },
 
     // ---- AddItem ----
-    setAddZone: function (zone) {
-      data.addItem.zone = zone;
-      if (zone === 'FRIDGE') data.addItem.dueDate = '2026-12-10';
-      else if (zone === 'FREEZER') data.addItem.dueDate = '2027-01-02';
-      else data.addItem.dueDate = '2026-12-04';
-      FC.App.render(false);
-    },
-
     fillScanSample: function () {
-      data.addItem.name = '冷鲜鸡胸肉';
-      data.addItem.cat = 'MEAT';
-      data.addItem.qty = '400';
-      data.addItem.unit = '克';
-      data.addItem.price = '16.80';
-      data.addItem.zone = 'FRIDGE';
-      data.addItem.dueDate = '2026-12-08';
-      data.addItem.error = '';
-      this.toast('已扫码识别：冷鲜鸡胸肉');
+      data.preEntry = {
+        source: 'BARCODE', sourceLabel: '扫码建批', purchaseDate: TODAY,
+        filteredCount: 0, orderTotal: null, totalChecked: false,
+        items: [{ id: 1, name: '牛奶', cat: 'EGG_DAIRY', qty: 1000, unit: '毫升',
+          price: 12.50, type: 'FOOD', review: false, zone: 'FRIDGE', shelfDays: 7, meta: '蛋奶 · 冷藏' }]
+      };
+      FC.App.go('PreEntry', true);
     },
 
     submitAddItem: function (fields) {
@@ -3293,14 +3322,12 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
         FC.App.render(false);
         return false;
       }
+      if (!fields.buyDate || fields.buyDate > TODAY || !fields.dueDate || fields.dueDate <= fields.buyDate) {
+        data.addItem.error = '购买日不能晚于今天，过期日须晚于购买日';
+        FC.App.render(false);
+        return false;
+      }
       const nextId = data.inventory.reduce(function (m, x) { return Math.max(m, x.id); }, 0) + 1;
-      const dueStr = (fields.dueDate || '2026-12-10').slice(5);
-      const diffDays = Math.max(0, Math.round((new Date(fields.dueDate || '2026-12-10') - new Date('2026-12-03')) / 86400000));
-      const zRule = ZONES[data.addItem.zone];
-      let status = 'NORMAL';
-      if (diffDays <= zRule.urgent) status = 'URGENT';
-      else if (diffDays <= zRule.near) status = 'NEAR';
-
       data.inventory.unshift({
         id: nextId,
         name: name,
@@ -3308,13 +3335,11 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
         zone: data.addItem.zone,
         qty: qty,
         unit: fields.unit || '盒',
-        due: dueStr,
-        status: status,
-        daysLeft: diffDays,
+        ...stockDates(fields.buyDate, fields.dueDate, data.addItem.zone),
         price: isNaN(price) ? 0 : price
       });
       if (!isNaN(price) && price > 0) {
-        data.report.dec.foodSpend = +(data.report.dec.foodSpend + price).toFixed(2);
+        recordSpend(fields.buyDate, price, 0, '手动入库');
       }
       data.addItem.error = '';
       FC.App.go('Main', true);
@@ -3326,12 +3351,11 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
     togglePreEntryType: function (id) {
       const item = data.preEntry.items.find(function (x) { return x.id === id; });
       if (!item) return;
-      if (item.type === 'FOOD') {
-        item.type = 'NON_FOOD';
-        item.review = false;
-      } else {
-        item.type = 'FOOD';
-        item.meta = '品类待确认 · 冷藏';
+      item.type = item.type === 'FOOD' ? 'NON_FOOD' : 'FOOD';
+      if (item.type === 'FOOD' && !item.zone) {
+        item.zone = 'FRIDGE';
+        item.review = true;
+        item.meta = '请核对品类与过期日';
       }
       FC.App.render(false);
     },
@@ -3339,9 +3363,11 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
     approvePreEntryItem: function (id) {
       const item = data.preEntry.items.find(function (x) { return x.id === id; });
       if (!item) return;
-      item.review = false;
-      item.cat = 'VEGETABLE';
-      item.meta = '蔬菜 · 冷藏 · 手动确认';
+      if (item.type === 'FOOD' && (!item.zone || !(item.expireDate || item.shelfDays))) {
+        data.preEntry.editingId = id;
+      } else {
+        item.review = false;
+      }
       FC.App.render(false);
     },
 
@@ -3351,15 +3377,21 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
     },
 
     confirmPreEntry: function () {
-      const foods = data.preEntry.items.filter(function (x) { return x.type === 'FOOD'; });
-      const nonFoods = data.preEntry.items.filter(function (x) { return x.type === 'NON_FOOD'; });
+      const pe = data.preEntry;
+      if (pe.lastConfirm) {
+        pe.done = true;
+        FC.App.render(false);
+        return;
+      }
+      const foods = pe.items.filter(function (x) { return x.type === 'FOOD'; });
+      const nonFoods = pe.items.filter(function (x) { return x.type === 'NON_FOOD'; });
       const foodSum = foods.reduce(function (a, x) { return a + x.price; }, 0);
       const nonSum = nonFoods.reduce(function (a, x) { return a + x.price; }, 0);
 
       let maxId = data.inventory.reduce(function (m, x) { return Math.max(m, x.id); }, 0);
       foods.forEach(function (f) {
         maxId += 1;
-        const days = f.shelfDays || 5;
+        const due = f.expireDate || expiryDate(pe.purchaseDate, f.shelfDays);
         data.inventory.push({
           id: maxId,
           name: f.name,
@@ -3367,22 +3399,23 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
           zone: f.zone || 'FRIDGE',
           qty: f.qty,
           unit: f.unit,
-          due: days >= 30 ? '03-03' : '12-08',
-          status: 'NORMAL',
-          daysLeft: days,
+          ...stockDates(pe.purchaseDate, due, f.zone),
           price: f.price
         });
       });
 
-      data.report.dec.foodSpend = +(data.report.dec.foodSpend + foodSum).toFixed(2);
-      data.report.dec.nonFoodSpend = +(data.report.dec.nonFoodSpend + nonSum).toFixed(2);
-
-      if (data.preEntry.source === 'SHOPPING_LIST') {
-        data.shopping.items = data.shopping.items.filter(function (x) { return !x.bought; });
+      recordSpend(pe.purchaseDate, foodSum, nonSum, pe.sourceLabel);
+      nonFoods.forEach(function (it) {
+        data.report.nonFoodItems.unshift({ date: pe.purchaseDate, name: it.name + ' ' + it.qty + ' ' + it.unit,
+          price: it.price, src: pe.sourceLabel });
+      });
+      if (pe.source === 'SHOPPING_LIST') {
+        const confirmed = new Set(pe.items.map(function (it) { return it.shoppingItemId; }));
+        data.shopping.items = data.shopping.items.filter(function (x) { return !confirmed.has(x.id); });
       }
 
-      data.preEntry.done = true;
-      data.preEntry.lastConfirm = {
+      pe.done = true;
+      pe.lastConfirm = {
         foodCount: foods.length,
         nonCount: nonFoods.length,
         foodSum: foodSum.toFixed(2),
@@ -3590,14 +3623,16 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
       data.preEntry = {
         source: 'SHOPPING_LIST',
         sourceLabel: '采购清单转入',
+        purchaseDate: TODAY,
         filteredCount: 0,
-        orderTotal: 0,
+        orderTotal: null,
         totalChecked: true,
         done: false,
         lastConfirm: null,
         items: bought.map(function (b, idx) {
           return {
             id: idx + 1,
+            shoppingItemId: b.id,
             name: b.name,
             cat: b.cat || 'VEGETABLE',
             qty: b.qty,
@@ -3605,9 +3640,9 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
             price: 0,
             type: 'FOOD',
             review: false,
-            zone: 'FRIDGE',
-            shelfDays: 5,
-            meta: '来自采购清单 · 冷藏 · 可按需改为日用品'
+            zone: b.zone || 'FRIDGE',
+            shelfDays: b.shelfDays || (b.name === '番茄' ? 7 : 5),
+            meta: '采购清单 · ' + ZONES[b.zone || 'FRIDGE'].label
           };
         })
       };
@@ -3682,6 +3717,14 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
     savePreEntryEdit: function (id, fields) {
       const it = data.preEntry.items.find(function (x) { return x.id === id; });
       if (!it) return;
+      const pe = data.preEntry;
+      const date = pe.purchaseDate || fields.purchaseDate;
+      if (!date || date > TODAY) return this.toast('请填写不晚于今天的购买日');
+      const due = fields.expireDate || expiryDate(date, it.shelfDays);
+      if (it.type === 'FOOD' && due <= date) {
+        return this.toast('过期日须晚于购买日');
+      }
+      pe.purchaseDate = date;
       it.name = (fields.name || it.name).trim();
       it.cat = fields.cat || it.cat;
       const q = parseFloat(fields.qty);
@@ -3689,13 +3732,13 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
       if (fields.unit) it.unit = fields.unit;
       const p = parseFloat(fields.price);
       if (!isNaN(p) && p >= 0) it.price = p;
-      it.zone = fields.zone || it.zone;
-      const s = parseInt(fields.shelfDays, 10);
-      if (!isNaN(s) && s > 0) it.shelfDays = s;
+      if (it.type === 'FOOD') {
+        it.zone = fields.zone;
+        it.expireDate = due;
+        const cat = CATEGORIES.find(function (c) { return c.code === it.cat; });
+        it.meta = (cat ? cat.label : '食材') + ' · ' + ZONES[it.zone].label;
+      }
       it.review = false;
-      const catObj = CATEGORIES.find(function (c) { return c.code === it.cat; });
-      const zObj = ZONES[it.zone] || ZONES.FRIDGE;
-      it.meta = (catObj ? catObj.label : '食材') + ' · ' + zObj.label + ' · 保质期 ' + (it.shelfDays || 5) + ' 天（已复核）';
       data.preEntry.editingId = null;
       this.toast('已更新「' + it.name + '」');
     },
@@ -4756,30 +4799,42 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
   const esc = FC.esc;
 
   const ZONE_INFO = {
-    FRIDGE: {
-      label: '冷藏舱', temp: '4°C', icon: 'thermometer',
-      hint: '按“巴氏鲜奶”冷藏默认保质期 7 天推算',
-      tip: '当前 2 人在家，预计需 9 天喝完（超出保质期 2 天），建议优先放显眼层。',
-      shelfDays: 7, estDays: 9
-    },
-    FREEZER: {
-      label: '冷冻舱', temp: '-18°C', icon: 'snowflake',
-      hint: '冷冻按 30 天推算（距到期 7 天起预警）',
-      tip: '冷冻保存保质期充裕，预计可在到期前从容用完。',
-      shelfDays: 30, estDays: 9
-    },
-    AMBIENT: {
-      label: '常温柜', temp: '22°C', icon: 'sun',
-      hint: '缺少常温保质期参考，请手动确认日期',
-      tip: '巴氏鲜奶不建议常温放置，入库后将立即标为“临期”。',
-      shelfDays: 1, estDays: 9
-    }
+    FRIDGE: { label: '冷藏舱', temp: '4°C', days: 7 },
+    FREEZER: { label: '冷冻舱', temp: '-18°C', days: null },
+    AMBIENT: { label: '常温柜', temp: '22°C', days: null }
   };
 
   FC.Screens.AddItem = {
     render: function (st, Store) {
       const f = st.addItem;
-      const zMeta = ZONE_INFO[f.zone] || ZONE_INFO.FRIDGE;
+      const milk = function () { return f.name.trim() === '牛奶'; };
+      const suggested = function () {
+        return milk() ? Store.expiryDate(f.buyDate, ZONE_INFO[f.zone].days) : '';
+      };
+
+      function estimate() {
+        const days = Store.daysUntil(f.dueDate);
+        const ml = f.unit === '升' ? Number(f.qty) * 1000 : f.unit === '毫升' ? Number(f.qty) : 0;
+        const duration = milk() && ml > 0 ? Math.ceil(ml / (250 * st.user.people)) : null;
+        const warn = days < 0 || (duration && duration > days);
+        let tip = '请选择过期日';
+        if (f.dueDate && f.dueDate <= f.buyDate) tip = '过期日须晚于购买日';
+        else if (days < 0) tip = '已过期 ' + (-days) + ' 天，请核对日期';
+        else if (f.dueDate) {
+          tip = '还剩 ' + days + ' 天。';
+          tip += duration ? st.user.people + ' 人预计 ' + duration + ' 天喝完。' + (warn ? '建议下次少买一些。' : '')
+            : '缺少可换算的耗速参考。';
+        }
+        return '<div class="callout ' + (warn ? 'callout-near' : 'callout-fresh') + '" role="note" style="flex-direction:column;gap:8px">' +
+          '<div style="display:flex;align-items:center;gap:8px">' + I.icon('clock', { size: 17, stroke: 2 }) +
+          '<span class="callout-title">个人耗速对比</span></div><p class="callout-body" data-live>' + tip + '</p></div>';
+      }
+
+      function setZone(zone) {
+        f.zone = zone;
+        f.dueDate = suggested();
+        FC.App.render(false);
+      }
 
       const catOptions = Store.CATEGORIES.map(function (c) {
         return '<option value="' + c.code + '"' + (f.cat === c.code ? ' selected' : '') + '>' + c.label + '</option>';
@@ -4813,12 +4868,12 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
             '<span>扫码填入</span>' +
           '</button>' +
         '</header>' +
-        '<form id="add-item-form" data-submit="submitAdd" style="flex:1;min-height:0;display:flex;flex-direction:column" novalidate>' +
+        '<form id="add-item-form" data-submit="submitAdd" data-input="updateForm" style="flex:1;min-height:0;display:flex;flex-direction:column" novalidate>' +
           '<main class="screen-scroll" id="main">' +
             errHtml +
             '<div>' +
               '<label class="form-label" for="add-name">食材名称</label>' +
-              '<input id="add-name" class="hero-name-input" type="text" name="name" maxlength="20" placeholder="输入食材名称，如：巴氏鲜奶" value="' + esc(f.name) + '"' + (f.error ? ' aria-invalid="true" aria-describedby="add-form-err"' : '') + '>' +
+              '<input id="add-name" class="hero-name-input" type="text" name="name" maxlength="20" placeholder="输入食材名称，如牛奶" value="' + esc(f.name) + '"' + (f.error ? ' aria-invalid="true" aria-describedby="add-form-err"' : '') + '>' +
             '</div>' +
 
             '<section class="surface-inset" style="overflow:hidden" aria-label="规格与金额">' +
@@ -4853,23 +4908,17 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
               '<div class="date-pair-grid">' +
                 '<label class="date-tile">' +
                   '<span style="font-size:var(--text-micro);color:var(--text-secondary)">购买日期</span>' +
-                  '<input class="tabular" type="date" name="buyDate" value="' + esc(f.buyDate) + '" max="2026-12-03">' +
+                  '<input class="tabular" type="date" name="buyDate" value="' + esc(f.buyDate) + '" max="' + Store.TODAY + '">' +
                 '</label>' +
                 '<label class="date-tile">' +
                   '<span style="font-size:var(--text-micro);color:var(--text-secondary)">过期日期</span>' +
-                  '<input class="tabular" type="date" name="dueDate" value="' + esc(f.dueDate) + '" min="2026-12-03" aria-describedby="due-hint">' +
+                  '<input class="tabular" type="date" name="dueDate" value="' + esc(f.dueDate) + '" min="' + Store.expiryDate(f.buyDate, 1) + '" aria-describedby="due-hint">' +
                 '</label>' +
               '</div>' +
-              '<p id="due-hint" style="font-size:var(--text-micro);color:var(--text-secondary)">' + zMeta.hint + '</p>' +
+              '<p id="due-hint" style="font-size:var(--text-micro);color:var(--text-secondary)">今天是 12 月 3 日，过期日可手动调整。</p>' +
             '</section>' +
 
-            '<div class="callout ' + (zMeta.estDays > zMeta.shelfDays ? 'callout-near' : 'callout-fresh') + '" role="note" style="flex-direction:column;gap:8px">' +
-              '<div style="display:flex;align-items:center;gap:8px">' +
-                I.icon('clock', { size: 17, stroke: 2 }) +
-                '<span class="callout-title">个人耗速对比</span>' +
-              '</div>' +
-              '<p class="callout-body">' + zMeta.tip + '</p>' +
-            '</div>' +
+            '<div data-live-target="estimate">' + estimate() + '</div>' +
           '</main>' +
 
           '<div class="bottom-bar">' +
@@ -4880,28 +4929,22 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
       return {
         view: view,
         actions: {
-          'zone-FRIDGE': function () { Store.setAddZone('FRIDGE'); },
-          'zone-FREEZER': function () { Store.setAddZone('FREEZER'); },
-          'zone-AMBIENT': function () { Store.setAddZone('AMBIENT'); },
+          'zone-FRIDGE': function () { setZone('FRIDGE'); },
+          'zone-FREEZER': function () { setZone('FREEZER'); },
+          'zone-AMBIENT': function () { setZone('AMBIENT'); },
+          updateForm: function (form, e) {
+            f[e.target.name] = e.target.value;
+            if (e.target.name === 'buyDate' || e.target.name === 'name') {
+              f.dueDate = suggested();
+              form.elements.dueDate.value = f.dueDate;
+              form.elements.dueDate.min = Store.expiryDate(f.buyDate, 1);
+            }
+            FC.App.patchFragment('estimate', estimate());
+          },
           scanFill: function () { Store.fillScanSample(); },
           submitAdd: function (form) {
-            const fields = {
-              name: form.querySelector('[name="name"]').value,
-              cat: form.querySelector('[name="cat"]').value,
-              qty: form.querySelector('[name="qty"]').value,
-              unit: form.querySelector('[name="unit"]').value,
-              price: form.querySelector('[name="price"]').value,
-              buyDate: form.querySelector('[name="buyDate"]').value,
-              dueDate: form.querySelector('[name="dueDate"]').value
-            };
-            st.addItem.name = fields.name;
-            st.addItem.cat = fields.cat;
-            st.addItem.qty = fields.qty;
-            st.addItem.unit = fields.unit;
-            st.addItem.price = fields.price;
-            st.addItem.buyDate = fields.buyDate;
-            st.addItem.dueDate = fields.dueDate;
-            const ok = Store.submitAddItem(fields);
+            Object.assign(f, Object.fromEntries(new FormData(form)));
+            const ok = Store.submitAddItem(f);
             if (!ok) {
               const firstInvalid = form.querySelector('[aria-invalid="true"]') || form.querySelector('[name="name"]');
               if (firstInvalid) firstInvalid.focus();
@@ -4929,27 +4972,31 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
       const foods = pe.items.filter(function (x) { return x.type === 'FOOD'; });
       const nons = pe.items.filter(function (x) { return x.type === 'NON_FOOD'; });
       const sum = pe.items.reduce(function (a, x) { return a + x.price; }, 0);
-      const showDeviation = pe.orderTotal > 0 && Math.abs(pe.orderTotal - sum) / pe.orderTotal > 0.05;
-      const devPct = pe.orderTotal > 0 ? (Math.abs(pe.orderTotal - sum) / pe.orderTotal * 100).toFixed(1) : '0.0';
-      const pendingReviews = foods.filter(function (x) { return x.review; });
-      const blocked = pendingReviews.length > 0 || (showDeviation && !pe.totalChecked);
+      const difference = Math.abs(Math.round(sum * 100) - Math.round(pe.orderTotal * 100));
+      const showDeviation = pe.orderTotal != null && difference * 20 > Math.round(pe.orderTotal * 100);
+      const devPct = pe.orderTotal > 0 ? (difference / pe.orderTotal).toFixed(1) + '%' : '—';
+      const missingDate = !pe.purchaseDate && pe.items.length > 0;
+      const pendingReviews = pe.items.filter(function (x) { return x.review; });
+      const blocked = missingDate || pendingReviews.length > 0 || (showDeviation && !pe.totalChecked);
 
       const reconBlock = showDeviation
         ? '<section class="callout callout-near" style="flex-direction:column;gap:8px" aria-label="总额核对">' +
             '<div class="recon-strip" style="width:100%;border-bottom-color:oklch(0.6 0.08 75 / 0.25)">' +
               '<div><span style="font-size:0.6875rem;opacity:0.8;display:block">明细合计</span><strong class="tabular" style="font-size:var(--text-ui)">¥' + sum.toFixed(2) + '</strong></div>' +
               '<div><span style="font-size:0.6875rem;opacity:0.8;display:block">订单实付</span><strong class="tabular" style="font-size:var(--text-ui)">¥' + pe.orderTotal.toFixed(2) + '</strong></div>' +
-              '<div style="text-align:end"><span style="font-size:0.6875rem;opacity:0.8;display:block">偏差</span><strong class="tabular" style="font-size:var(--text-ui)">+' + devPct + '%</strong></div>' +
+              '<div style="text-align:end"><span style="font-size:0.6875rem;opacity:0.8;display:block">偏差</span><strong class="tabular" style="font-size:var(--text-ui)">' + devPct + '</strong></div>' +
             '</div>' +
             '<label style="display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer;font-size:var(--text-caption);font-weight:500">' +
               '<input type="checkbox" style="width:18px;height:18px;accent-color:var(--cta-bg)" data-total-check' + (pe.totalChecked ? ' checked' : '') + ' data-change="toggleTotal">' +
-              '<span>已核对总额，差额为配送费或满减</span>' +
+              '<span>已核对总额与明细差额</span>' +
             '</label>' +
           '</section>'
         : '';
 
       const renderTriageRow = function (it) {
         const isFood = it.type === 'FOOD';
+        const due = isFood && (it.expireDate || Store.expiryDate(pe.purchaseDate, it.shelfDays));
+        const detail = isFood ? it.meta + (due ? ' · ' + due.slice(5) + ' 到期' : '') : '日用品 · 仅记账';
         return (
           '<div class="triage-row' + (it.review ? ' is-review' : '') + '">' +
             '<div style="display:flex;align-items:center;gap:8px">' +
@@ -4961,7 +5008,7 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
               '</div>' +
             '</div>' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
-              '<span class="tabular" style="font-size:var(--text-micro);color:var(--text-secondary);flex:1;min-width:0">' + it.qty + '&nbsp;' + esc(it.unit) + ' · ' + esc(it.meta) + '</span>' +
+              '<span class="tabular" style="font-size:var(--text-micro);color:var(--text-secondary);flex:1;min-width:0">' + it.qty + '&nbsp;' + esc(it.unit) + ' · ' + esc(detail) + '</span>' +
               '<div style="display:flex;gap:5px;flex:none">' +
                 '<button type="button" class="btn btn-outline btn-sm btn-pill" style="min-height:28px;padding:0 9px;font-size:var(--text-micro)" data-action="edit-' + it.id + '">编辑</button>' +
                 '<button type="button" class="btn btn-danger-soft btn-sm btn-pill" style="min-height:28px;padding:0 9px;font-size:var(--text-micro)" data-action="del-' + it.id + '">删除</button>' +
@@ -4972,8 +5019,8 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
         );
       };
 
-      const blockReason = pendingReviews.length > 0
-        ? pendingReviews.map(function (x) { return x.name; }).join('、') + '尚未确认名称与品类'
+      const blockReason = missingDate ? '请在任一保留项中补填全批购买日' : pendingReviews.length > 0
+        ? pendingReviews.map(function (x) { return x.name; }).join('、') + '待复核'
         : '请先核对订单总额并勾选确认框';
 
       const view =
@@ -4983,29 +5030,31 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
           '<span class="badge badge-fresh">' + esc(pe.sourceLabel) + '</span>' +
         '</header>' +
         '<main class="screen-scroll" id="main">' +
-          '<p style="font-size:var(--text-micro);color:var(--text-secondary)">' +
-            (pe.filteredCount > 0 ? '已自动过滤 ' + pe.filteredCount + ' 条优惠、运费或找零行；' : '') +
-            '切换右侧开关即可分流：食材入冰箱记食品账，日用仅记日用账。' +
+          '<p class="tabular" style="font-size:var(--text-caption);color:var(--text-secondary)">购买日 ' +
+            '<strong>' + esc(pe.purchaseDate || (missingDate ? '待补填' : '—')) + '</strong>' +
+            (pe.filteredCount ? ' · 已过滤 ' + pe.filteredCount + ' 条无效行' : '') +
           '</p>' +
-          reconBlock +
+          (pe.lastConfirm ? '' : reconBlock) +
           '<section class="section-stack" aria-label="商品分类核对">' +
             '<div class="section-heading-row">' +
               '<h2 class="section-heading tabular">商品分流 · ' + pe.items.length + '&nbsp;项</h2>' +
               '<span class="tabular" style="font-size:var(--text-micro);color:var(--text-secondary)">食材 ' + foods.length + ' · 日用 ' + nons.length + '</span>' +
             '</div>' +
-            '<div class="surface-elevated" style="overflow:hidden">' +
+            '<fieldset class="surface-elevated" style="overflow:hidden;min-width:0;margin:0;padding:0;border:0"' + (pe.lastConfirm ? ' disabled' : '') + '>' +
               pe.items.map(renderTriageRow).join('') +
-            '</div>' +
+            '</fieldset>' +
           '</section>' +
         '</main>' +
         '<div class="bottom-bar">' +
           (blocked ? '<p id="pe-block-reason" data-live style="font-size:var(--text-micro);color:var(--near-fg);text-align:center;font-weight:500">' + esc(blockReason) + '</p>' : '') +
-          '<button type="button" class="btn btn-lg btn-primary btn-pill" style="width:100%" data-action="confirmBatch"' + (blocked ? ' aria-describedby="pe-block-reason"' : '') + '>确认入库并记账</button>' +
+          '<button type="button" class="btn btn-lg btn-primary btn-pill" style="width:100%" data-action="confirmBatch"' + (blocked ? ' aria-describedby="pe-block-reason"' : '') + '>' + (pe.lastConfirm ? '查看确认结果' : '确认入库并记账') + '</button>' +
         '</div>';
 
       let overlay = '';
       const editingItem = pe.items.find(function (x) { return x.id === pe.editingId; });
       if (editingItem) {
+        const isFood = editingItem.type === 'FOOD';
+        const due = editingItem.expireDate || Store.expiryDate(pe.purchaseDate, editingItem.shelfDays);
         const catOpts = Store.CATEGORIES.map(function (c) {
           return '<option value="' + c.code + '"' + (editingItem.cat === c.code ? ' selected' : '') + '>' + c.label + '</option>';
         }).join('');
@@ -5020,15 +5069,16 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
               '</div>' +
               '<div class="surface-inset" style="overflow:hidden">' +
                 '<label class="form-row"><span class="form-row-label">名称</span><input class="form-row-input" type="text" name="name" value="' + esc(editingItem.name) + '" data-autofocus required></label>' +
-                '<label class="form-row"><span class="form-row-label">品类</span><span class="select-wrap"><select class="form-select" name="cat">' + catOpts + '</select><span class="select-chevron">' + I.icon('chevronDown', { size: 15, stroke: 2 }) + '</span></span></label>' +
+                (missingDate ? '<label class="form-row"><span class="form-row-label">全批购买日</span><input class="form-row-input tabular" type="date" name="purchaseDate" max="' + Store.TODAY + '" data-change="completeDate" required></label>' : '') +
+                (isFood ? '<label class="form-row"><span class="form-row-label">品类</span><span class="select-wrap"><select class="form-select" name="cat">' + catOpts + '</select><span class="select-chevron">' + I.icon('chevronDown', { size: 15, stroke: 2 }) + '</span></span></label>' : '') +
                 '<label class="form-row"><span class="form-row-label">数量</span><input class="form-row-input tabular" type="text" inputmode="decimal" name="qty" value="' + esc(editingItem.qty) + '"><span style="font-size:var(--text-caption);color:var(--text-secondary)">' + esc(editingItem.unit) + '</span></label>' +
                 '<label class="form-row"><span class="form-row-label">金额</span><input class="form-row-input tabular" type="text" inputmode="decimal" name="price" value="' + editingItem.price.toFixed(2) + '"><span style="font-size:var(--text-caption);color:var(--text-secondary)">元</span></label>' +
-                '<label class="form-row"><span class="form-row-label">温区</span><span class="select-wrap"><select class="form-select" name="zone">' +
+                (isFood ? '<label class="form-row"><span class="form-row-label">温区</span><span class="select-wrap"><select class="form-select" name="zone">' +
                   '<option value="FRIDGE"' + (editingItem.zone === 'FRIDGE' ? ' selected' : '') + '>冷藏</option>' +
                   '<option value="FREEZER"' + (editingItem.zone === 'FREEZER' ? ' selected' : '') + '>冷冻</option>' +
                   '<option value="AMBIENT"' + (editingItem.zone === 'AMBIENT' ? ' selected' : '') + '>常温</option>' +
                 '</select><span class="select-chevron">' + I.icon('chevronDown', { size: 15, stroke: 2 }) + '</span></span></label>' +
-                '<label class="form-row"><span class="form-row-label">保质期</span><input class="form-row-input tabular" type="text" inputmode="numeric" name="shelfDays" value="' + esc(editingItem.shelfDays || 5) + '"><span style="font-size:var(--text-caption);color:var(--text-secondary)">天</span></label>' +
+                '<label class="form-row"><span class="form-row-label">过期日</span><input class="form-row-input tabular" type="date" name="expireDate" value="' + esc(due) + '" min="' + Store.expiryDate(pe.purchaseDate, 1) + '" required></label>' : '') +
               '</div>' +
               '<button type="submit" class="btn btn-lg btn-primary btn-pill" style="width:100%">保存并标记已复核</button>' +
             '</form>' +
@@ -5039,8 +5089,8 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
           '<div class="overlay-backdrop is-center">' +
             '<div class="dialog-panel" role="dialog" aria-modal="true" aria-labelledby="pe-done-title">' +
               '<span style="color:var(--accent-text)">' + I.icon('checkCircle', { size: 46, stroke: 1.8 }) + '</span>' +
-              '<h2 id="pe-done-title" style="font-size:1.125rem;font-weight:700" class="tabular">已入库 ' + c.foodCount + '&nbsp;项食材，同步记账 ' + c.nonCount + '&nbsp;项日用品</h2>' +
-              '<p class="tabular" style="font-size:var(--text-caption);color:var(--text-secondary)">12 月食品支出 +¥' + c.foodSum + '，日用支出 +¥' + c.nonSum + '</p>' +
+              '<h2 id="pe-done-title" style="font-size:1.125rem;font-weight:700" class="tabular">已入库 ' + c.foodCount + '&nbsp;项食材，已确认 ' + c.nonCount + '&nbsp;项日用品</h2>' +
+              '<p class="tabular" style="font-size:var(--text-caption);color:var(--text-secondary)">' + (pe.purchaseDate ? Number(pe.purchaseDate.slice(5, 7)) + ' 月' : '') + '食品支出 +¥' + c.foodSum + '，日用支出 +¥' + c.nonSum + '</p>' +
               '<a href="#Main" data-go="Main" class="btn btn-lg btn-primary btn-pill" style="width:100%;margin-top:6px" data-autofocus>回到我的冰箱</a>' +
               '<a href="#AiChef" data-go="AiChef" class="btn btn-outline btn-pill" style="width:100%">用刚入库的菜去 AI 配菜</a>' +
               '<button type="button" class="btn btn-ghost" style="width:100%" data-close data-action="closeDone">留在本页</button>' +
@@ -5052,18 +5102,25 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
         toggleTotal: function () { Store.toggleTotalChecked(); },
         closeDone: function () { Store.closePreEntryDone(); },
         closeEdit: function () { pe.editingId = null; FC.App.render(false); },
+        completeDate: function (input) {
+          const due = input.form.elements.expireDate;
+          if (!due) return;
+          due.min = Store.expiryDate(input.value, 1);
+          if (due.value === due.defaultValue) {
+            due.defaultValue = Store.expiryDate(input.value, editingItem.shelfDays);
+            due.value = due.defaultValue;
+          }
+        },
         saveEdit: function (form) {
-          if (!editingItem) return;
-          Store.savePreEntryEdit(editingItem.id, {
-            name: form.querySelector('[name="name"]').value,
-            cat: form.querySelector('[name="cat"]').value,
-            qty: form.querySelector('[name="qty"]').value,
-            price: form.querySelector('[name="price"]').value,
-            zone: form.querySelector('[name="zone"]').value,
-            shelfDays: form.querySelector('[name="shelfDays"]').value
-          });
+          Store.savePreEntryEdit(editingItem.id, Object.fromEntries(new FormData(form)));
         },
         confirmBatch: function () {
+          if (missingDate) {
+            pe.editingId = pe.items[0].id;
+            FC.App.render(false);
+            document.querySelector('[name="purchaseDate"]').focus();
+            return;
+          }
           if (!blocked) { Store.confirmPreEntry(); return; }
           const t = document.querySelector(pendingReviews.length > 0 ? '#phone [data-review-ok]' : '#phone [data-total-check]');
           if (t) { t.scrollIntoView({ block: 'center' }); t.focus(); }
@@ -5083,7 +5140,16 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
         actions['del-' + it.id] = function () { Store.deletePreEntryItem(it.id); };
       });
 
-      return { view: view, overlay: overlay, actions: actions };
+      const demos = pe.source === 'GROCERY_ORDER' && !pe.lastConfirm && pe.purchaseDate
+        ? [{ action: 'undated', label: '单据缺少购买日' }] : [];
+      actions.undated = function () {
+        pe.purchaseDate = null;
+        pe.items.forEach(function (item) {
+          if (item.type === 'FOOD' && !item.expireDate) item.review = true;
+        });
+        FC.App.render(false);
+      };
+      return { view: view, overlay: overlay, actions: actions, demos: demos };
     }
   };
 })(window);
@@ -5717,14 +5783,14 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
           : (it.sourceText || '手动添加');
 
         let expiryTipHtml = '';
-        if (it.shelfDays && it.baseDaysAt4) {
-          const estDays = Math.round(it.baseDaysAt4 * 4 / p);
+        if (it.shelfDays && it.dailyRate) {
+          const estDays = Math.ceil(scaledQty / (it.dailyRate * p));
           if (estDays > it.shelfDays) {
             expiryTipHtml =
               '<div class="callout callout-near" style="margin-inline-start:34px;padding:8px 10px;border-radius:12px">' +
                 I.icon('clock', { size: 15, stroke: 2 }) +
                 '<p class="callout-body tabular" style="font-size:var(--text-micro)">' +
-                  '<strong style="font-weight:600">防过期提醒：</strong>当前 ' + p + '&nbsp;人在家，按历史习惯（4&nbsp;人约 ' + it.baseDaysAt4 + '&nbsp;天喝完），这瓶预计需 ' + estDays + '&nbsp;天，超过保质期 ' + it.shelfDays + '&nbsp;天，建议改买小瓶。' +
+                  '<strong style="font-weight:600">防过期提醒</strong> · ' + p + '&nbsp;人预计 ' + estDays + '&nbsp;天喝完，冷藏参考保质期为 ' + it.shelfDays + '&nbsp;天。建议少买一些。' +
                 '</p>' +
               '</div>';
           }
@@ -5808,7 +5874,7 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
 
         '<div class="floating-transfer-wrap">' +
           '<button type="button" class="btn btn-lg btn-primary btn-pill tabular" style="width:100%;box-shadow:var(--shadow-float)" data-action="transfer"' + (boughtCount === 0 ? ' disabled' : '') + '>' +
-            (boughtCount > 0 ? '已买到 ' + boughtCount + '&nbsp;项 · 一键转入冰箱' : '勾选已买到的食材后可转入冰箱') +
+            (boughtCount > 0 ? '已买到 ' + boughtCount + '&nbsp;项 · 转入预录入' : '勾选已买到的食材后可转入预录入') +
           '</button>' +
         '</div>';
 
@@ -6256,6 +6322,7 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
     render: function (st, Store) {
       const rpt = st.report;
       const isNov = rpt.month === 'NOV';
+      const inMonth = function (row) { return row.date.startsWith(isNov ? '2026-11-' : '2026-12-'); };
       let d;
       if (isNov) {
         d = rpt.nov;
@@ -6389,7 +6456,7 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
               '<div class="sheet-grabber" aria-hidden="true"></div>' +
               '<div style="display:flex;align-items:center;justify-content:space-between"><h2 id="rpt-daily-title" style="font-size:1.125rem;font-weight:700">按日总消费对照（食品 + 日用）</h2><button type="button" class="icon-btn" aria-label="关闭" data-close data-action="closeDrill">' + I.icon('x', { size: 18, stroke: 2 }) + '</button></div>' +
               '<div class="sheet-scroll">' +
-                rpt.dailyLedger.map(function (row) {
+                rpt.dailyLedger.filter(inMonth).map(function (row) {
                   return '<div class="surface-inset" style="padding:10px 12px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;gap:8px">' +
                     '<div><p class="tabular" style="font-size:var(--text-ui);font-weight:600">' + esc(row.date) + '</p><p style="font-size:var(--text-micro);color:var(--text-secondary)">' + esc(row.note) + '</p></div>' +
                     '<div class="tabular" style="text-align:end;font-size:var(--text-micro)"><p style="font-weight:700;color:var(--text-primary)">食品 ¥' + row.food.toFixed(2) + '</p><p style="color:var(--text-secondary)">日用 ¥' + row.nonFood.toFixed(2) + '</p></div>' +
@@ -6404,9 +6471,9 @@ window.FC.Photos = {"ants_tree": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQA
             '<button type="button" class="overlay-dismiss" data-close aria-label="关闭日用品明细" data-action="closeDrill"></button>' +
             '<div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="rpt-non-title">' +
               '<div class="sheet-grabber" aria-hidden="true"></div>' +
-              '<div style="display:flex;align-items:center;justify-content:space-between"><h2 id="rpt-non-title" style="font-size:1.125rem;font-weight:700">预录入归档日用品流水</h2><button type="button" class="icon-btn" aria-label="关闭" data-close data-action="closeDrill">' + I.icon('x', { size: 18, stroke: 2 }) + '</button></div>' +
+              '<div style="display:flex;align-items:center;justify-content:space-between"><h2 id="rpt-non-title" style="font-size:1.125rem;font-weight:700">本月购买的日用品</h2><button type="button" class="icon-btn" aria-label="关闭" data-close data-action="closeDrill">' + I.icon('x', { size: 18, stroke: 2 }) + '</button></div>' +
               '<div class="sheet-scroll">' +
-                rpt.nonFoodItems.map(function (row) {
+                rpt.nonFoodItems.filter(inMonth).map(function (row) {
                   return '<div class="surface-inset" style="padding:10px 12px;border-radius:14px;display:flex;justify-content:space-between;align-items:center">' +
                     '<div><p style="font-size:var(--text-ui);font-weight:600">' + esc(row.name) + '</p><p class="tabular" style="font-size:var(--text-micro);color:var(--text-secondary)">' + esc(row.date) + ' · ' + esc(row.src) + '</p></div>' +
                     '<strong class="tabular" style="font-size:var(--text-ui)">¥' + row.price.toFixed(2) + '</strong>' +

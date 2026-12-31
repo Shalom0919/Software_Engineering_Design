@@ -54,20 +54,20 @@
 <path d="M 186.0 268.0 L 106.0 268.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
 <circle cx="94" cy="68" r="8.5" fill="#111827"/>
 <rect x="25.0" y="99.0" width="138" height="34" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
-<text x="94.0" y="113.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">填食材/分区/数量/金额</text>
-<text x="94.0" y="127.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">发起手动入库</text>
+<text x="94.0" y="113.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">填食材、数量与购买日</text>
+<text x="94.0" y="127.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">选分区，核对过期日</text>
 <rect x="186.0" y="98.0" width="158" height="36" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
-<text x="265.0" y="113.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">查默认保质期与单人耗速</text>
-<text x="265.0" y="127.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">计算当前人数预计天数 T_est</text>
+<text x="265.0" y="113.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">查分区保质期与人均耗速</text>
+<text x="265.0" y="127.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">结合人数估算消耗天数</text>
 <rect x="369.0" y="98.0" width="162" height="36" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
-<text x="450.0" y="113.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">校验日期/数量/金额合法</text>
-<text x="450.0" y="127.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">落库置初始态(正常/临期)</text>
+<text x="450.0" y="113.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">预计耗时超过剩余天数则提示</text>
+<text x="450.0" y="127.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">确认后校验并入库</text>
 <rect x="556.0" y="99.0" width="146" height="34" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
-<text x="629.0" y="113.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">同步记入当月</text>
-<text x="629.0" y="127.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">FOOD 食品支出</text>
+<text x="629.0" y="113.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">金额为正时按购买日</text>
+<text x="629.0" y="127.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">记食品支出</text>
 <rect x="25.0" y="178.0" width="138" height="36" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
-<text x="94.0" y="193.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">查看防过期温和提示</text>
-<text x="94.0" y="207.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">做饭后点击扣减/丢弃</text>
+<text x="94.0" y="193.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">查看入库结果</text>
+<text x="94.0" y="207.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">用后核销或丢弃</text>
 <rect x="369.0" y="178.0" width="162" height="36" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
 <text x="450.0" y="193.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">校验余量并扣减/置终态</text>
 <text x="450.0" y="207.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">(已消耗/已丢弃停止提醒)</text>

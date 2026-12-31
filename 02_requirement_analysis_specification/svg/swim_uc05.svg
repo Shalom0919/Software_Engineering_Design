@@ -58,26 +58,26 @@
 <text x="91.0" y="113.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">发起账单同步/扫码</text>
 <text x="91.0" y="127.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">或拍照上传购物小票</text>
 <rect x="180.0" y="97.0" width="168" height="38" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
-<text x="264.0" y="113.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">解析支付/生鲜账单或调用</text>
-<text x="264.0" y="127.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">大模型OCR(超时降级手动)</text>
+<text x="264.0" y="113.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">返回明细、购买日与总额</text>
+<text x="264.0" y="127.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">超时降级为手动录入</text>
 <rect x="372.0" y="96.0" width="164" height="40" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
-<text x="454.0" y="113.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">三层防幻觉校验与标黄</text>
-<text x="454.0" y="127.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">按字典自动分食材/非食材</text>
+<text x="454.0" y="113.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">过滤后按字典分类</text>
+<text x="454.0" y="127.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">分别判断批次告警和条目标黄</text>
 <rect x="24.0" y="180.0" width="134" height="40" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
-<text x="91.0" y="197.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">在预录入列表复核标黄</text>
-<text x="91.0" y="211.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">切换食材↔日用并确认</text>
+<text x="91.0" y="197.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">补齐购买日，核对总额</text>
+<text x="91.0" y="211.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">复核标黄项后确认</text>
 <rect x="372.0" y="181.0" width="164" height="38" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
-<text x="454.0" y="197.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">开启事务执行双轨分流</text>
-<text x="454.0" y="211.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">隔离餐巾纸等非食材条目</text>
+<text x="454.0" y="197.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">校验后按购买日分流</text>
+<text x="454.0" y="211.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">两类写入同一事务</text>
 <rect x="561.0" y="164.0" width="164" height="36" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
-<text x="643.0" y="179.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">生鲜食材 -&gt; 写入冰箱台账</text>
-<text x="643.0" y="193.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">+ 累加当月 FOOD 食品支出</text>
+<text x="643.0" y="179.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">食材写入库存</text>
+<text x="643.0" y="193.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">金额为正时记食品账</text>
 <rect x="561.0" y="234.0" width="164" height="36" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
-<text x="643.0" y="249.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">非食材日用品 -&gt; 剔除冰箱</text>
-<text x="643.0" y="263.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">仅保留金额记 NON_FOOD 账</text>
+<text x="643.0" y="249.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">日用品不入库</text>
+<text x="643.0" y="263.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">金额为正时记日用账</text>
 <rect x="24.0" y="287.0" width="134" height="34" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
-<text x="91.0" y="301.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">查看“入库M项食材、</text>
-<text x="91.0" y="315.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">记账K项日用”回执</text>
+<text x="91.0" y="301.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">查看分类条数</text>
+<text x="91.0" y="315.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">和实际账单编号</text>
 <circle cx="91" cy="356" r="11" fill="#ffffff" stroke="#111827" stroke-width="1.4"/>
 <circle cx="91" cy="356" r="6.5" fill="#111827"/>
 </svg>

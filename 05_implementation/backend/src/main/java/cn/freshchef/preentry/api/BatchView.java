@@ -20,6 +20,7 @@ public class BatchView {
 
     private Long batchId;
     private PreEntrySource source;
+    private LocalDate purchaseDate;
     private BigDecimal totalAmount;
     private BigDecimal itemsAmount;
     private Boolean totalWarning;

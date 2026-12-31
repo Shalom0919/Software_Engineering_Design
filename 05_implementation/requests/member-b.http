@@ -22,8 +22,12 @@ Authorization: Bearer {{userToken}}
 GET {{base}}/api/v1/inventory/overview
 Authorization: Bearer {{userToken}}
 
-### API-INV-03 入库预估
+### API-INV-03 入库预估（未指定购买日时取今天）
 GET {{base}}/api/v1/inventory/foods/estimate?name=番茄&quantity=500&unit=g
+Authorization: Bearer {{userToken}}
+
+### API-INV-03 手选过期日（以 12 月 30 日为例，2 人无历史，预计 6 天，剩 4 天会提醒）
+GET {{base}}/api/v1/inventory/foods/estimate?name=牛奶&quantity=3000&unit=ml&purchaseDate=2026-12-29&expireDate=2027-01-03
 Authorization: Bearer {{userToken}}
 
 ### API-INV-04 手动入库

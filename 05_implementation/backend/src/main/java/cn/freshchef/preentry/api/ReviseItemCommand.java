@@ -23,6 +23,9 @@ public class ReviseItemCommand {
     /** 路径参数，由控制器写入。 */
     private Long preId;
 
+    /** 仅当批次缺购买日时补填，全批共用。 */
+    private LocalDate purchaseDate;
+
     @Size(min = 1, max = 128)
     private String rawName;
 

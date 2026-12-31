@@ -10,7 +10,7 @@ import org.apache.ibatis.annotations.Select;
 @Mapper
 public interface PreEntryBatchMapper extends BaseMapper<PreEntryBatch> {
 
-    /** 确认时锁定本人的批次行，防止同一批次被重复确认（详细设计 3.2）。 */
+    /** 确认、编辑和删项时锁定本人的批次行（详细设计 3.26、6.2）。 */
     @Select("""
             SELECT * FROM pre_entry_batch
             WHERE id = #{batchId} AND user_id = #{userId} AND deleted = 0

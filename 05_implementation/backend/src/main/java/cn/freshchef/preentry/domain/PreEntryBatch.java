@@ -1,6 +1,7 @@
 package cn.freshchef.preentry.domain;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import cn.freshchef.common.domain.BaseEntity;
 import cn.freshchef.common.domain.PreEntrySource;
@@ -29,6 +30,9 @@ public class PreEntryBatch extends BaseEntity {
 
     /** 外部批次或用户导入请求标识（与 source、sourceRef 共用说明） */
     private String sourceRef;
+
+    /** 全批共用的购买日，未取得原单日期时由用户补填。 */
+    private LocalDate purchaseDate;
 
     /** 原始总额可空；过滤行数（与 totalAmount、filteredCount 共用说明） */
     private BigDecimal totalAmount;

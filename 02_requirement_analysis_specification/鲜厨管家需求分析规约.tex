@@ -189,7 +189,7 @@
 \label{tab:scope}
 \small
 \renewcommand{\arraystretch}{1.22}
-\begin{tabularx}{\textwidth}{|p{3.0cm}|p{1.3cm}|p{4.1cm}|p{1.8cm}|X|}
+\begin{tabularx}{\textwidth}{|p{3.2cm}|p{1.3cm}|p{4.1cm}|p{1.6cm}|X|}
 \hline
 \rowcolor{HeaderBg}
 \textbf{所属子系统} & \textbf{编号} & \textbf{用例名称} & \textbf{所属迭代} & \textbf{核心分析职责与外部协同} \\
@@ -202,16 +202,16 @@
  & UC-03 & 账号风控、系统参数与字典管理 & Iter 1 & 账号封禁解封、全局参数热配、标准保质期/耗速字典与审计 \\
 \hline
 \multirow{3}{*}{冰箱库存与临期预警}
- & UC-04 & 食材入库与消耗状态管理 & Iter 1 & 全分区手录、居家人数耗速提示、部分扣减与浪费折算 \\
+ & UC-04 & 食材入库与消耗状态管理 & Iter 1 & 入库按剩余天数提示、部分扣减与浪费折算 \\
 \cline{2-5}
- & UC-05 & 小票/账单智能识别与预录入管理 & Iter 1/2 & 扫码/账单同步、小票 OCR 防幻觉、预录入食材/日用双轨分流 \\
+ & UC-05 & 小票/账单智能识别与预录入管理 & Iter 1/2 & 扫码、账单与小票复核，按购买日入库和分账 \\
 \cline{2-5}
- & UC-06 & 临期动态状态迁移与消息提醒 & Iter 1 & 覆盖冷藏/冷冻/常温定时迁移链、微信订阅汇总与站内横幅 \\
+ & UC-06 & 临期动态状态迁移与消息提醒 & Iter 1 & 每日迁移全分区状态，到点合并提醒与站内通知 \\
 \hline
 \multirow{3}{*}{菜谱规划与采购清单}
  & UC-07 & 按现有/临期食材匹配菜谱 & Iter 1 & 剔除忌口、临期 $\times 1.5$ 加权排序、导缺料与扣库存 \\
 \cline{2-5}
- & UC-08 & 买前选菜规划与采购清单管理 & Iter 1 & 选菜拆解主料调料、智能扣减已有、人数耗速+月报双预警、离线勾选 \\
+ & UC-08 & 买前选菜规划与采购清单管理 & Iter 1 & 选菜合并缺料、耗速与减量提示、离线勾选与预录入 \\
 \cline{2-5}
  & UC-09 & AI 临期智能配菜与方案留存 & Iter 2 & 脱敏调用大模型、8s 降级、结果持久化留存与复用反馈 \\
 \hline
@@ -227,13 +227,14 @@
 \end{tabularx}
 \end{table}
 
+\clearpage
 \subsection{系统总体流程}
 『鲜厨管家』围绕居家饮食“买前规划 $\rightarrow$ 买后预录入分流 $\rightarrow$ 在库动态保鲜预警 $\rightarrow$ 临期优先配菜消耗 $\rightarrow$ 月度消费损耗复盘反哺”构建完整业务闭环，总体流程如图 \ref{fig:act_overall} 所示：
 \begin{enumerate}
   \item 用户通过账号密码或微信快捷方式登录小程序，在个人偏好或页面顶部快捷胶囊中维护当前居家用餐人数（如常住 2 人或返家 4 人）与忌口标签。
   \item \textbf{买前规划分支}：用户可在采买前浏览公开菜谱并选定想做的菜（如“蚂蚁上树”），系统自动拆解全部主料与调料、比对冰箱已有库存并叠加人数耗速防过期提示与上月损耗减量建议，生成可离线勾选的采购清单。
   \item \textbf{买后快捷预录入与双轨分流}：采购完成后，用户可通过扫码、同步买菜支付/生鲜订单（Iteration 1）或拍照识别纸质小票（Iteration 2，含三层防幻觉校验）批量送入\textbf{预录入列表}；确认后生鲜食材写入冰箱台账并计入食品支出，餐巾纸等非食材日用品严格剔除出冰箱但完整保留金额计入日用支出。
-  \item \textbf{全分区定时状态迁移与提醒}：后台调度任务每日按用户设定时段扫描冷藏室、冷冻室与常温区非终态食材，动态推进 \texttt{正常使用} $\rightarrow$ \texttt{接近临期} $\rightarrow$ \texttt{临期} $\rightarrow$ \texttt{超期 $N$ 天} 状态位，并对临期项触发微信订阅消息汇总推送或站内红点提醒。
+  \item \textbf{全分区定时状态迁移与提醒}：每日重算冷藏、冷冻与常温区在库食材的状态。到用户设置的提醒时间，再按当天剩余天数筛选红色临期项，合并发送微信订阅消息或站内提醒。
   \item \textbf{临期优先配菜与核销}：用户依据本地加权匹配或 Iteration 2 的 AI 智能配菜（结果自动持久化留存以便回看复用）完成烹饪，一键扣减库存或标记过期丢弃，写入含居家人数与浪费金额的流转流水。
   \item \textbf{月度消费损耗复盘与反哺}：系统按自然月生成《月度饮食消费与损耗报告》，全景展示家庭买菜与日用总花销、入库食品占比及双口径浪费率，并对浪费率超过 20\% 的品类自动下发 0.8 减量系数反哺下月采购清单。
 \end{enumerate}
@@ -274,19 +275,19 @@
 \paragraph{二、冰箱库存与临期预警子系统}
 
 \ucband{（4）UC-04：食材入库与消耗状态管理}{Iteration 1}
-普通注册用户可在冰箱页发起手动入库或对在库食材进行消耗/丢弃核销。入库时系统自动查询 \texttt{FoodDictItem} 补齐默认保质期与单人日消耗参考速率，结合用户当前居家人数 $N_{\text{curr}}$ 计算预计消耗天数 $T_{\text{est}}$（高于剩余保质期时弹出温和防过期提醒），落库写入 \texttt{FoodItem} 初始状态并同步记入当月 \texttt{FOOD} 食品支出；做饭扣减或过期丢弃时，系统校验扣减量不超余量，按比例折算消耗/浪费份数与浪费金额写入 \texttt{ConsumptionLog}（记录当时居家人数用于迭代个人耗速），进入终态后停止一切提醒。
+手动入库时，系统按购买日和分区保质期推算过期日，用户可手动修改。结合居家人数与历史耗速估算消耗天数 $T_{\text{est}}$，仅当它大于从今天到过期日的剩余天数时提示。用户确认后，系统保存 \texttt{FoodItem} 和初始状态，按购买日记录正金额食品支出。消耗或丢弃时校验余量，按比例折算份数与浪费金额，将当时人数等信息写入 \texttt{ConsumptionLog}。余量归零后停止提醒。
 \fullfig{figures/act_uc04.png}{UC-04 食材入库与消耗状态管理活动图}{0.88}{0.32}
 \fullfig{figures/swim_uc04.png}{UC-04 食材入库与消耗状态管理泳道图}{0.92}{0.31}
 
 \newpage
 \ucband{（5）UC-05：小票/账单智能识别与预录入管理}{Iteration 1 / 2}
-针对农贸市场无条码生鲜、生鲜电商订单（Iteration 1 Mock）以及超市纸质购物小票拍照识别（Iteration 2 多模态大模型），本用例严格执行\textbf{“强制预录入隔离 + 双轨分流记账”}架构：任何外部同步或大模型识别结果严禁直接写入冰箱库存，Iteration 2 小票结果须先通过三层防幻觉校验（拦截负值乱码、总额偏差超 5\% 告警、置信度 $<0.85$ 或未命中字典项标黄），再统一进入 \texttt{PreEntryItem} 预录入列表自动分区为“待入冰箱食材”与“餐巾纸等非食材日用品”。用户复核确认后，系统在单一事务中实现双轨落库：生鲜食材入冰箱并累加当月食品账，非食材严禁入冰箱但其消费金额完整计入当月日用账。
+扫码、支付账单与生鲜订单（Iteration 1 Mock）以及小票识别（Iteration 2）都先生成预录入批次。系统过滤无效行，按字典区分食材与日用品。明细与实付总额的差额绝对值超过实付总额的 $5\%$ 时，提示核对整批总额。需要单独复核的条目另行标黄。单据缺购买日时，用户为全批补填一次，并核对建议过期日。确认后在同一事务内分流，只有食材入库，正金额按购买日分别记食品账或日用账。
 \fullfig{figures/act_uc05.png}{UC-05 小票/账单智能识别与预录入管理活动图}{0.86}{0.34}
 \fullfig{figures/swim_uc05.png}{UC-05 小票/账单智能识别与预录入管理泳道图}{0.92}{0.31}
 
 \newpage
 \ucband{（6）UC-06：临期动态状态迁移与消息提醒}{Iteration 1}
-系统将\textbf{冷藏室、冷冻室与常温区}全部非终态食材纳入按天定时推进的状态机管理。每日定时扫描任务按用户设定时段（默认 09:00，含服务重启漏跑补偿）触发 \texttt{FoodItem} 状态扫描，从 \texttt{SystemConfig} 读取分分区差异化阈值（冷藏/常温默认 3 天/1 天，冷冻室默认 7 天/3 天），逐条重算剩余天数 $D$ 并执行 \texttt{正常使用} $\rightarrow$ \texttt{接近临期} $\rightarrow$ \texttt{临期} $\rightarrow$ \texttt{超期 $N$ 天}（每日递增 $N+1$）的动态迁移与持久化；随后对当日处于 \texttt{临期} 状态的食材按授权情况合并发送 1 次微信订阅消息（失败重试 2 次仍败转站内日志）或展示小程序首页红点横幅与待清理置顶，直至用户核销为终态方终止提醒。
+每日 00:05，系统读取 \texttt{SystemConfig} 中的分区阈值，重算所有在库食材的状态，重启后补做漏跑任务。冷藏和常温默认在剩余 3 天时标黄、1 天时标红，冷冻默认分别为 7 天和 3 天。过期后显示灰色及超期天数。系统每分钟查找到达提醒时间（默认 09:00）的用户，按当天日期筛选红色食材。每人每天至多推送一条合并提醒，无授权或推送失败则转站内。
 \fullfig{figures/act_uc06.png}{UC-06 临期动态状态迁移与消息提醒活动图}{0.86}{0.34}
 \fullfig{figures/swim_uc06.png}{UC-06 临期动态状态迁移与消息提醒泳道图}{0.92}{0.31}
 
@@ -300,7 +301,7 @@
 
 \newpage
 \ucband{（8）UC-08：买前选菜规划与采购清单管理}{Iteration 1}
-为补齐“买前规划—买后入库—临期消耗”双向闭环，用户既可在买菜前直接选定 1$\sim$N 道想做的目标菜谱（如“蚂蚁上树”），由系统自动拆解全部主料与调料、按当前居家人数缩放份量并比对冰箱库存执行“智能扣减已有（仅买缺料）”或“全量生成”，也可从配菜页导缺料或手填待购项。系统合并同名项后实时叠加双重源头防浪费提示：（1）基于当前居家人数与历史人均耗速的预计消耗天数超保质期提醒；（2）上月品类损耗超 20\% 的 0.8 减量建议。针对超市弱网场景支持本地离线缓存勾选，采购完毕一键转入冰箱并补录金额。
+用户选定菜谱后，系统按人数缩放主料和调料。选择“仅买缺料”时，各道菜按顺序抵扣同一份库存副本。选择“全量生成”时计入全部用料。用户也可导入缺料或手填待购项。清单合并单位可换算的同类项，按默认分区保质期显示耗速预警，结合上月损耗给出减量建议。勾选可离线完成。联网后将已购项转入预录入，用户补录金额、复核并确认后才入库。
 \fullfig{figures/act_uc08.png}{UC-08 买前选菜规划与采购清单管理活动图}{0.86}{0.34}
 \fullfig{figures/swim_uc08.png}{UC-08 买前选菜规划与采购清单管理泳道图}{0.92}{0.31}
 
@@ -324,7 +325,7 @@
 \sidebysidefig{figures/act_uc11a.png}{figures/swim_uc11a.png}{UC-11a 浏览公开菜谱与保鲜常识活动图与泳道图}{fig:uc11a}
 
 \ucband{（12）UC-11b：收藏与发布菜谱帖}{Iteration 2}
-已登录的普通注册用户可在公开菜谱详情页执行收藏/取消收藏维护个人菜谱夹；或填写标题（2$\sim$30 字）、原料与用量清单、分步做法及成品图（最多 3 张、单张 $\le 5\text{MB}$）发布原创菜谱帖，经前端与服务端合法性校验后置为 \texttt{待审核} 状态进入管理员队列（被驳回后可修改重提）；发现社区广告或虚假菜谱时可提交 \texttt{ReportTicket} 举报工单。
+已登录用户可在公开菜谱详情页收藏或取消收藏菜谱；或填写标题（2$\sim$30 字）、原料与用量清单、分步做法及成品图（最多 3 张、单张 $\le 5\text{MB}$）发布原创菜谱帖，经前端与服务端合法性校验后置为 \texttt{待审核} 状态进入管理员队列（被驳回后可修改重提）；发现社区广告或虚假菜谱时可提交 \texttt{ReportTicket} 举报工单。
 \sidebysidefig{figures/act_uc11b.png}{figures/swim_uc11b.png}{UC-11b 收藏与发布菜谱帖活动图与泳道图}{fig:uc11b}
 
 \newpage
@@ -418,18 +419,18 @@ Iteration 1 聚焦居家食材与消费损耗核心闭环，完整标准 UML 2.5
   \textbf{关系}：由 \texttt{SystemAdmin} 维护（\texttt{1:0..*} 关联），被 \texttt{FoodItem} 依赖获取默认保质期与冷启动耗速基准。
 
   \item \textbf{\texttt{PreEntryItem}（预录入条目类）}\\
-  \textbf{属性}：\texttt{preId}（预录入流水号）；\texttt{rawName}（原始商品名）；\texttt{itemType}（分类标记：\texttt{FOOD} 待入冰箱 / \texttt{NON\_FOOD} 餐巾纸等仅记日用账）；\texttt{quantity}（数量）；\texttt{price}（单品金额，精确至 0.01 元）；\texttt{processStatus}（预处理状态枚举：待校验分类 / 待人工复核（标黄，Iter 2）/ 待用户确认 / 已入冰箱 + 记食品账 / 剔除冰箱·仅记日用账 / 已删除）。\\
-  \textbf{方法}：\texttt{syncFromBill()}（对接条码/买菜支付账单与生鲜订单模拟接口生成候选条目）；\texttt{autoClassify()}（查标准词典自动区分食材与非食材）；\texttt{switchItemType()}（人工切换食材 $\leftrightarrow$ 非食材分类）；\texttt{confirmSplitSave()}（事务内双轨分流落库：食材入冰箱且记食品账，非食材剔除冰箱仅记日用账）。\\
+  \textbf{属性}：\texttt{preId}（预录入流水号）；\texttt{rawName}（原始商品名）；\texttt{purchaseDate}（同一单据共用的购买日）；\texttt{itemType}（分类标记：\texttt{FOOD} 待入冰箱 / \texttt{NON\_FOOD} 餐巾纸等仅记日用账）；\texttt{quantity}（数量）；\texttt{price}（单品金额，精确至 0.01 元）；\texttt{processStatus}（预处理状态枚举：待人工复核 / 待用户确认 / 已确认食材 / 已确认日用品 / 已删除）。\\
+  \textbf{方法}：\texttt{syncFromBill()}（对接条码/买菜支付账单与生鲜订单模拟接口生成候选条目）；\texttt{autoClassify()}（查标准词典自动区分食材与非食材）；\texttt{switchItemType()}（人工切换食材 $\leftrightarrow$ 非食材分类）；\texttt{confirmSplitSave()}（确认后仅食材入库，正金额按购买日分类记账）。\\
   \textbf{关系}：由 \texttt{RegisteredUser} 组合拥有（\texttt{1:0..*}）；与 \texttt{FoodItem} 为 \texttt{0..1:0..1} 关联，与 \texttt{ExpenseRecord} 为 \texttt{1:0..1} 关联。
 
   \item \textbf{\texttt{FoodItem}（冰箱食材库存类）}\\
-  \textbf{属性}：\texttt{foodId}（库存编号）；\texttt{familySpaceId}（预留家庭空间标识字段，支撑未来多成员共享冰箱演进）；\texttt{name}（食材名，1$\sim$20 字）；\texttt{category}（品类）；\texttt{storageZone}（存放分区：冷藏 / 冷冻 / 常温）；\texttt{quantity}（当前余量）；\texttt{unit}（计量单位）；\texttt{price}（购入金额，元）；\texttt{expireDate}（过期日期）；\texttt{status}（动态状态位：正常使用 / 接近临期 / 临期 / 超期 $N$ 天 / 已消耗 / 已丢弃）；\texttt{overdueDays}（已超期天数 $N_{\text{over}}$）。\\
-  \textbf{方法}：\texttt{calcRemainDays()}（计算剩余保质期天数 $D$）；\texttt{transitStatus()}（每日定时扫描按分区阈值执行动态状态迁移与超期计数递增）；\texttt{consume()}（部分/全部核销并记录当时居家人数）；\texttt{markDiscarded()}（确认抛弃并按比例折算浪费金额，置终态止提醒）。\\
+  \textbf{属性}：\texttt{foodId}（库存编号）；\texttt{familySpaceId}（预留家庭空间标识字段，支撑未来多成员共享冰箱演进）；\texttt{name}（食材名，1$\sim$20 字）；\texttt{category}（品类）；\texttt{storageZone}（存放分区：冷藏 / 冷冻 / 常温）；\texttt{quantity}（当前余量）；\texttt{unit}（计量单位）；\texttt{price}（购入金额，元）；\texttt{purchaseDate}（购买日）；\texttt{expireDate}（过期日期）；\texttt{status}（动态状态位：正常使用 / 接近临期 / 临期 / 超期 $N$ 天 / 已消耗 / 已丢弃）；\texttt{overdueDays}（已超期天数 $N_{\text{over}}$）。\\
+  \textbf{方法}：\texttt{calcRemainDays()}（计算剩余保质期天数 $D$）；\texttt{transitStatus()}（按日期差与分区阈值重算状态和超期天数）；\texttt{consume()}（部分/全部核销并记录当时居家人数）；\texttt{markDiscarded()}（按比例折算浪费金额，余量归零后停止提醒）。\\
   \textbf{关系}：由 \texttt{RegisteredUser} 组合拥有（\texttt{1:0..*}）；与 \texttt{PreEntryItem}、\texttt{ExpenseRecord} 分别为 \texttt{0..1:0..1} 关联（覆盖预录入入库与 UC-04 手动入库直记食品账）；以\textbf{聚合关系（\texttt{1:0..*}）}产生多条 \texttt{ConsumptionLog}；虚线依赖 \texttt{FoodDictItem}。
 
   \item \textbf{\texttt{ShoppingItem}（采购清单项类）}\\
   \textbf{属性}：\texttt{itemId}（清单项编号）；\texttt{ingredientName}（待购食材名）；\texttt{quantity}（待购数量）；\texttt{estimatedDays}（按当前居家人数估算的消耗天数 $T_{\text{est}}$）；\texttt{reduceSuggest}（上月损耗超标减量提醒标识）；\texttt{buyStatus}（采购状态：待采购 / 已购待入库 / 已转入冰箱 / 已移除）。\\
-  \textbf{方法}：\texttt{genFromRecipes()}（承接买前选菜拆解出的主料与调料，支持智能扣减冰箱已有或全量生成）；\texttt{checkRateWarning()}（结合居家人数与历史耗速计算防过期预警）；\texttt{convertToFridge()}（采购完毕一键转入冰箱台账）。\\
+  \textbf{方法}：\texttt{genFromRecipes()}（承接买前选菜拆解出的主料与调料，支持智能扣减冰箱已有或全量生成）；\texttt{checkRateWarning()}（结合居家人数与历史耗速计算防过期预警）；\texttt{convertToFridge()}（将已购项转入预录入，确认后回写保留项）。\\
   \textbf{关系}：由 \texttt{RegisteredUser} 组合拥有（\texttt{1:0..*}）；与 \texttt{Recipe} 为 \texttt{0..*:0..*} 关联；虚线依赖 \texttt{FoodItem}（库存比对与一键入库）及 \texttt{ConsumptionLog}（查询人均日耗速 $\bar{v}_i$）。
 
   \item \textbf{\texttt{Recipe}（公开菜谱类）}\\
@@ -503,18 +504,19 @@ Iteration 1 聚焦居家食材与消费损耗核心闭环，完整标准 UML 2.5
 行为建模从\textbf{对象内部状态演化（状态图）}与\textbf{跨对象时间序列消息协作（时序图）}两个维度刻画系统动态行为，确保每条状态迁移均可直接映射为服务端状态位、定时任务或事务校验逻辑。
 
 \paragraph{一、核心实体生命周期状态图（5 张）}
-区别于将“增删改查菜单项”误作状态的常见误区，本文档严格选取系统中具备真实多阶段状态流转与明确守护条件（Guard）的 5 个核心业务实体构建 UML 状态机图：
+图 22 至图 26 给出食材、预录入条目、账号、采购清单项和菜谱的状态、触发事件与迁移条件。
 
-\textbf{（1）\texttt{FoodItem}（冰箱食材）生命周期动态状态图}：完整覆盖冷藏室、冷冻室与常温区全分区食材。入库后进入 \texttt{正常使用}，每日由定时扫描任务触发 \texttt{FoodItem.transitStatus()}，根据剩余天数 $D$ 与对应分区可配置阈值 $(T_{\text{near}}, T_{\text{urgent}})$ 自动推进至 \texttt{接近临期}、\texttt{临期} 及 \texttt{超期 $N$ 天}（超期后每日自循环执行 $N_{\text{over}}\!+\!+$）；用户在任意在库状态点击核销或抛弃后迁入终态 \texttt{已消耗} 或 \texttt{已丢弃}，立即终止后续提醒（图中超期仅画出迁往 \texttt{已丢弃} 的常见路径，超期食材仍可核销为 \texttt{已消耗}，同需求规约 UC-04）。
+\textbf{（1）\texttt{FoodItem}（冰箱食材）生命周期动态状态图}：入库、修改分区或过期日以及每日迁移时，系统以过期日减当天日期得到 $D$，按分区阈值确定状态。补录历史账单时可能直接进入超期状态，超期天数 $N=-D$，同日重复计算结果不变。部分消耗或丢弃只减少余量，余量归零时由最后一次操作决定终态。
 \fullfig{figures/state_fooditem.png}{FoodItem（冰箱食材）全分区动态生命周期状态图}{0.95}{0.32}
 
-\textbf{（2）\texttt{PreEntryItem}（预录入条目）防幻觉校验与分流状态图}：刻画支付账单同步及 Iteration 2 小票大模型识别条目的隔离流转。未通过三层防幻觉校验（置信度 $<0.85$、总额偏差 $>5\%$ 或未命中标准字典）的条目先迁入 \texttt{待人工复核（标黄）}，经用户修正后进入 \texttt{待用户确认}，最终按商品属性分流至 \texttt{已入冰箱 + 记食品账}、\texttt{剔除冰箱·仅记日用账} 或 \texttt{已删除} 三类终态。
+\textbf{（2）\texttt{PreEntryItem}（预录入条目）防幻觉校验与分流状态图}：总额偏差超过 $5\%$ 仅触发批次核对。未命中字典、食材缺分区或过期日、小票置信度低于 $0.85$ 的条目进入\textbf{待人工复核}，逐项复核后转为\textbf{待用户确认}。确认时按购买日分流，只有正金额记账。
 \fullfig{figures/state_preentry.png}{PreEntryItem（预录入条目）防幻觉校验与双轨分流状态图}{0.94}{0.28}
 
+\newpage
 \textbf{（3）\texttt{User}（用户账号）安全认证与参数化风控状态图}：刻画账号从 \texttt{未注册} 建号进入 \texttt{正常} 后的安全风控流转。连续输错密码达到当前配置参数 $K_{\max}$ 次后自动迁入 \texttt{临时锁定}，持续 $T_{\text{lock}}$ 分钟到期自动解锁恢复正常；若触发违规由系统管理员迁入 \texttt{管理员封禁}，解封时同步清零失败计数并写审计日志。
 \fullfig{figures/state_user.png}{User（用户账号）安全认证与参数化风控状态图}{0.90}{0.26}
 
-\textbf{（4）\texttt{ShoppingItem}（采购清单项）全周期状态图}：刻画待购食材由买前选菜拆解或手动添加进入 \texttt{待采购}（叠加人数耗速与月报减量提示），在超市弱网环境下离线勾选为 \texttt{已购待入库}，采购归来点击一键入库后迁入 \texttt{已转入冰箱}，或随时左滑迁入 \texttt{已移除} 终态。
+\textbf{（4）\texttt{ShoppingItem}（采购清单项）全周期状态图}：勾选后进入\textbf{已购待入库}。转入预录入仅建立批次。确认批次时，采购清单收到通知，将保留项标为\textbf{已转入冰箱}。在预录入中删除的项解除关联，仍可重新转入。
 \fullfig{figures/state_shopping.png}{ShoppingItem（采购清单项）全周期状态图}{0.88}{0.25}
 
 \textbf{（5）\texttt{Recipe}（社区公开菜谱）发布与审核状态图}：刻画菜谱从 \texttt{编辑草稿} 提交进入 \texttt{待审核} 队列后的内容治理流转。审核通过迁入 \texttt{已发布}（全员可见并可设精选），驳回后迁入 \texttt{已驳回}（附原因通知作者并支持修改重提返回 \texttt{待审核}）；Iteration 2 中若经社区举报核实违规，则由 \texttt{已发布} 迁入 \texttt{已下架}。
@@ -540,16 +542,16 @@ Iteration 1 聚焦居家食材与消费损耗核心闭环，完整标准 UML 2.5
 
 % --- 子系统二 时序图 ---
 \ucband{时序图 4：UC-04 食材入库与消耗状态管理}{Iteration 1}
-展示手动入库（查字典补保质期、算人数耗速 $T_{\text{est}}$、落库存并同步记当月食品账）与部分扣减/过期丢弃核销（折算份数浪费额并刷新历史耗速）两大互斥流程（\texttt{alt}）。
+手动入库先比较预计消耗天数与剩余天数，确认后按购买日记账。消耗或丢弃时，系统按扣减量折算份数与浪费金额，更新余量和历史流水。
 \fullfig{figures/seq_uc04.png}{UC-04 食材入库与消耗状态管理时序图}{0.92}{0.39}
 
 \newpage
 \ucband{时序图 5：UC-05 小票/账单智能识别与预录入管理}{Iteration 1 / 2}
-完整呈现 Iteration 1 扫码/无条码账单同步与 Iteration 2 纸质小票多模态识别（含三层防幻觉校验）两类接入分支（\texttt{alt}），以及用户确认后事务循环（\texttt{loop}）内嵌食材与餐巾纸等非食材双轨分流落库（\texttt{alt}）的核心交互。
+扫码、账单与小票使用同一预录入流程。用户核对批次购买日和总额，复核标黄条目。确认后按商品类型逐项入库与记账。
 \fullfig{figures/seq_uc05.png}{UC-05 小票/账单智能识别与预录入管理时序图}{0.88}{0.36}
 
 \ucband{时序图 6：UC-06 临期动态状态迁移与消息提醒}{Iteration 1}
-呈现每日 09:00 定时扫描任务触发（含重启补偿）后读取分分区可配置阈值，循环（\texttt{loop}）扫描冷藏/冷冻/常温全分区食材执行状态位迁移，并按用户微信订阅授权状态执行合并推送或站内横幅（\texttt{alt}）的完整时序。
+每日任务重算三个分区的状态。提醒任务每分钟查找到点用户，按当天剩余天数筛选红色食材，结合授权情况合并推送或转为站内通知。
 \fullfig{figures/seq_uc06.png}{UC-06 临期动态状态迁移与消息提醒时序图}{0.88}{0.31}
 
 \newpage
@@ -559,7 +561,7 @@ Iteration 1 聚焦居家食材与消费损耗核心闭环，完整标准 UML 2.5
 \fullfig{figures/seq_uc07.png}{UC-07 按现有/临期食材匹配菜谱时序图}{0.90}{0.35}
 
 \ucband{时序图 8：UC-08 买前选菜规划与采购清单管理}{Iteration 1}
-呈现“买前选菜反向拆解主料调料（如蚂蚁上树）”与“缺料导入/手动添加”两类清单生成分支（\texttt{alt}），随后比对冰箱已有库存、查询人均耗速与月报减量系数生成双防浪费提示，并支持超市离线勾选后一键入库（\texttt{opt}）。
+选菜后按需抵扣库存副本，或直接导入缺料、手填清单。已购项先转为预录入批次，用户复核确认后由批次通知采购清单更新状态。
 \fullfig{figures/seq_uc08.png}{UC-08 买前选菜规划与采购清单管理时序图}{0.94}{0.43}
 
 \newpage
@@ -677,7 +679,7 @@ Iteration 1 聚焦居家食材与消费损耗核心闭环，完整标准 UML 2.5
 \multirow{5}{*}{输出}
  & 库存与预警状态响应 & HTTPS 结构化数据 & 含分区枚举、剩余天数 $D$、超期天数 $N_{\text{over}}$ 与 4 级色彩态 & 状态位与数据库强一致；示例：“冷藏 · 巴氏鲜奶 · 临期（红，余 1 天）”。 \\
 \cline{2-5}
- & 预录入防幻觉分流列表 & 结构化分区列表 & 区分生鲜食材区与非食材日用区；标黄位置信度 $<0.85$ & 含总额偏差 $>5\%$ 提示标识；示例：“餐巾纸 3 提，24.90 元（日用品，不入冰箱）”。 \\
+ & 预录入防幻觉分流列表 & 结构化分区列表 & 区分生鲜食材区与非食材日用区；标黄需复核的条目 & 含总额偏差 $>5\%$ 提示标识；示例：“餐巾纸 3 提，24.90 元（日用品，不入冰箱）”。 \\
 \cline{2-5}
  & 菜谱匹配与 AI 留存方案 & 结构化菜谱数组 & 1$\sim$3 道菜名、预计时长、在库命中项、缺料清单与分步做法 & 同步返回留存记录编号，支持后续随时拉取历史列表与复用导缺料。 \\
 \cline{2-5}
@@ -688,6 +690,7 @@ Iteration 1 聚焦居家食材与消费损耗核心闭环，完整标准 UML 2.5
 \end{tabularx}
 \end{table}
 
+\clearpage
 \subsection{数据管理能力要求}
 系统需支持中长期持续稳定运行，按照单用户“每年入库约 360 批食材、年消费账单约 450 条、月报 12 份、AI 配菜留存约 120 条、上传小票/菜谱图约 60 张（压缩后均值约 400 KB）”的典型居家高频画像，以初期 1,000 名活跃用户、3 年内扩展至 10,000 名活跃用户（含冗余索引与每日增量备份空间系数 $1.5\times$）为基准，表 \ref{tab:storage} 给出结构化数据库与对象存储的容量规划：
 

@@ -27,4 +27,7 @@ public class EstimateQuery {
     private Unit unit;
 
     private LocalDate purchaseDate;
+
+    /** 手选日期用于计算剩余天数，不替换字典建议值。 */
+    private LocalDate expireDate;
 }

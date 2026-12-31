@@ -99,6 +99,7 @@ class ShoppingApiTest extends WebTestBase {
         String batch = "/api/v1/preentry/batches/" + batchId;
         mvc.perform(get(batch).header("Authorization", bearer(token)))
                 .andExpect(jsonPath("$.data.source").value("SHOPPING_LIST"))
+                .andExpect(jsonPath("$.data.purchaseDate").value(LocalDate.now(clock).toString()))
                 .andExpect(jsonPath("$.data.items[0].rawName").value("鸡蛋"))
                 .andExpect(jsonPath("$.data.items[0].quantity").value("6.00"));
         postJson(batch + "/confirm", Map.of(), token).andExpect(status().isOk())

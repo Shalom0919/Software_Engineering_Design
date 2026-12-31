@@ -2,6 +2,7 @@ package cn.freshchef.inventory;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -67,6 +68,56 @@ class InventoryApiTest extends WebTestBase {
             postJson("/api/v1/inventory/foods", body, token).andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value(10001));
         }
+    }
+
+    @Test
+    void estimateComparesConsumptionWithRemainingShelfLife() throws Exception {
+        String token = registerUser(uniqueName("invmilk"));
+        LocalDate today = LocalDate.now(clock);
+        // 两人按字典基准每天共喝 500 ml，3 L 预计喝 6 天。剩余 6 天时恰好喝完。
+        for (int age : List.of(0, 1, 3, 7, 8)) {
+            mvc.perform(get("/api/v1/inventory/foods/estimate").header("Authorization", bearer(token))
+                            .param("name", "牛奶").param("quantity", "3000").param("unit", "ml")
+                            .param("purchaseDate", today.minusDays(age).toString()))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.estimatedDays").value(6))
+                    .andExpect(jsonPath("$.data.suggestedExpireDate").value(today.plusDays(7 - age).toString()))
+                    .andExpect(jsonPath("$.data.overstock").value(age > 1));
+        }
+    }
+
+    @Test
+    void estimateUsesSelectedExpiryWithoutChangingTheDictionarySuggestion() throws Exception {
+        String token = registerUser(uniqueName("invdate"));
+        LocalDate today = LocalDate.now(clock);
+        mvc.perform(get("/api/v1/inventory/foods/estimate").header("Authorization", bearer(token))
+                        .param("name", "牛奶").param("quantity", "3000").param("unit", "ml")
+                        .param("expireDate", today.plusDays(4).toString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.overstock").value(true))
+                .andExpect(jsonPath("$.data.suggestedExpireDate").value(today.plusDays(7).toString()));
+        mvc.perform(get("/api/v1/inventory/foods/estimate").header("Authorization", bearer(token))
+                        .param("name", "牛奶").param("purchaseDate", today.toString())
+                        .param("expireDate", today.toString()))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value(10001));
+    }
+
+    @Test
+    void estimateWithoutShelfLifeWaitsForSelectedExpiry() throws Exception {
+        String token = registerUser(uniqueName("invfreezer"));
+        LocalDate today = LocalDate.now(clock);
+        String path = "/api/v1/inventory/foods/estimate";
+        mvc.perform(get(path).header("Authorization", bearer(token))
+                        .param("name", "牛奶").param("storageZone", "FREEZER"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.overstock").value(false))
+                .andExpect(jsonPath("$.data.suggestedExpireDate").doesNotExist())
+                .andExpect(jsonPath("$.data.hint").value(containsString("手动填写")));
+        mvc.perform(get(path).header("Authorization", bearer(token))
+                        .param("name", "牛奶").param("storageZone", "FREEZER")
+                        .param("quantity", "3").param("unit", "L").param("expireDate", today.plusDays(4).toString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.estimatedDays").value(6))
+                .andExpect(jsonPath("$.data.overstock").value(true));
+        mvc.perform(get(path).header("Authorization", bearer(token))
+                        .param("name", "牛奶").param("purchaseDate", today.plusDays(1).toString()))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value(10001));
     }
 
     @Test

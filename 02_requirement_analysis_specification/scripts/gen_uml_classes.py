@@ -203,13 +203,13 @@ def build_iter1():
         {
             "id": "PreEntryItem", "name": "PreEntryItem",
             "x": 72, "y": 442,
-            "attrs": ["-preId", "-rawName", "-itemType", "-quantity", "-price", "-processStatus"],
+            "attrs": ["-preId", "-rawName", "-itemType", "-quantity", "-price", "-purchaseDate", "-processStatus"],
             "methods": ["+syncFromBill()", "+autoClassify()", "+switchItemType()", "+confirmSplitSave()"],
         },
         {
             "id": "FoodItem", "name": "FoodItem",
             "x": 334, "y": 462,
-            "attrs": ["-foodId", "-familySpaceId", "-name", "-category", "-storageZone", "-quantity", "-unit", "-price", "-expireDate", "-status", "-overdueDays"],
+            "attrs": ["-foodId", "-familySpaceId", "-name", "-category", "-storageZone", "-quantity", "-unit", "-price", "-purchaseDate", "-expireDate", "-status", "-overdueDays"],
             "methods": ["+calcRemainDays()", "+transitStatus()", "+consume()", "+markDiscarded()"],
         },
         {
@@ -366,13 +366,13 @@ def build_iter2():
         {
             "id": "PreEntryItem", "name": "PreEntryItem",
             "x": 116, "y": 540,
-            "attrs": ["-preId", "-rawName", "-itemType", "-quantity", "-price", "-processStatus", "-confidence"],
+            "attrs": ["-preId", "-rawName", "-itemType", "-quantity", "-price", "-purchaseDate", "-processStatus", "-confidence"],
             "methods": ["+syncFromBill()", "+autoClassify()", "+switchItemType()", "+confirmSplitSave()", "+filterHallucination()"],
         },
         {
             "id": "FoodItem", "name": "FoodItem",
             "x": 390, "y": 516,
-            "attrs": ["-foodId", "-familySpaceId", "-name", "-category", "-storageZone", "-quantity", "-unit", "-price", "-expireDate", "-status", "-overdueDays"],
+            "attrs": ["-foodId", "-familySpaceId", "-name", "-category", "-storageZone", "-quantity", "-unit", "-price", "-purchaseDate", "-expireDate", "-status", "-overdueDays"],
             "methods": ["+calcRemainDays()", "+transitStatus()", "+consume()", "+markDiscarded()"],
         },
         {

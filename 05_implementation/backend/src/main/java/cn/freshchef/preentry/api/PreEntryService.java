@@ -37,7 +37,7 @@ public interface PreEntryService {
     /** 事务外经 BillGateway 列出模拟账单并标注已导入（API-PRE-08）。 */
     List<BillSummary> listBills(Actor actor, BillQuery query);
 
-    /** 按批次确认月份列出已确认日用品（API-PRE-09）。 */
+    /** 按购买月份列出已确认日用品（API-PRE-09）。 */
     Page<NonFoodItemView> listNonFood(Actor actor, YearMonth month, PageQuery page);
 
     /** 锁批次、校验总额与条目；食品经 inventory 入库记账、日用品经 ledger 记账；同步发布确认事件。 */

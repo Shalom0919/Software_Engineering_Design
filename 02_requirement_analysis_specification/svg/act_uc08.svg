@@ -41,8 +41,8 @@
 <path d="M 176.0 206.0 L 176.0 224.0 L 220.0 224.0 L 220.0 239.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
 <path d="M 512.0 141.0 L 512.0 224.0 L 460.0 224.0 L 460.0 239.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
 <path d="M 340.0 277.0 L 340.0 307.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
-<path d="M 340.0 341.0 L 340.0 366.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
-<path d="M 340.0 398.0 L 340.0 424.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<path d="M 340.0 341.0 L 340.0 365.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<path d="M 340.0 403.0 L 340.0 424.0" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
 <circle cx="340" cy="22" r="8.5" fill="#111827"/>
 <polygon points="340,52.0 354.0,64 340,76.0 326.0,64" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
 <rect x="42.0" y="103.0" width="268" height="38" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
@@ -52,15 +52,16 @@
 <text x="512.0" y="119.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">从配菜页导入缺失辅料</text>
 <text x="512.0" y="133.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">或在采购清单页手动添加条目</text>
 <rect x="42.0" y="170.0" width="268" height="36" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
-<text x="176.0" y="185.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">比对当前冰箱库存：支持“智能扣减已有</text>
-<text x="176.0" y="199.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">仅买缺料”或“全量生成采购项”</text>
+<text x="176.0" y="185.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">只买缺料时，依次抵扣同一份库存副本</text>
+<text x="176.0" y="199.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">全量生成时保留全部用料</text>
 <rect x="125.0" y="239.0" width="430" height="38" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
-<text x="340.0" y="255.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">合并同名待购项；实时叠加双源头防浪费提示：</text>
-<text x="340.0" y="269.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">（1）人数耗速 T_est &gt; T_shelf 防过期预警 （2）上月损耗&gt;20% 减量建议</text>
+<text x="340.0" y="255.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">合并同种且单位可换算的待购项，记录各道菜的用量</text>
+<text x="340.0" y="269.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">预计耗时超过参考保质期时提醒，按上月损耗给出减量建议</text>
 <rect x="130.0" y="307.0" width="420" height="34" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
 <text x="340.0" y="328.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="11" fill="#111827">可采纳减量/顶部切换人数刷新；超市弱网离线缓存勾选“已买到”</text>
-<rect x="160.0" y="366.0" width="360" height="32" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
-<text x="340.0" y="386.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="11" fill="#111827">采购完成点击“已购食材一键转入冰箱”并补录金额完成闭环</text>
+<rect x="145.0" y="365.0" width="390" height="38" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
+<text x="340.0" y="381.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">同步勾选后将已购项转入预录入，补录金额并复核</text>
+<text x="340.0" y="395.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">确认后清单回写保留项，已删项解除关联，可重新转入</text>
 <circle cx="340" cy="436" r="11" fill="#ffffff" stroke="#111827" stroke-width="1.4"/>
 <circle cx="340" cy="436" r="6.5" fill="#111827"/>
 </svg>

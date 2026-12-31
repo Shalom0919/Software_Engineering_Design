@@ -46,14 +46,14 @@
 <circle cx="330" cy="22" r="8.5" fill="#111827"/>
 <polygon points="330,52.0 344.0,64 330,76.0 316.0,64" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
 <rect x="44.0" y="100.0" width="248" height="36" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
-<text x="168.0" y="115.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">填食材名/数量/金额/分区(冷藏/冷冻/常温)</text>
-<text x="168.0" y="129.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">查标准字典自动带出默认过期日</text>
+<text x="168.0" y="115.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">填写食材、数量、金额、购买日和分区</text>
+<text x="168.0" y="129.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">按字典推算过期日，允许手选</text>
 <rect x="44.0" y="160.0" width="248" height="36" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
-<text x="168.0" y="175.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">校验数量与日期合法性；结合居家人数 N_curr</text>
-<text x="168.0" y="189.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">与历史耗速估算 T_est（超保质期弹防过期提醒）</text>
+<text x="168.0" y="175.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">按居家人数与历史耗速估算消耗天数</text>
+<text x="168.0" y="189.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">超过剩余天数时提醒，改过期日后重算</text>
 <rect x="44.0" y="224.0" width="248" height="36" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
-<text x="168.0" y="239.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">计算初始预警等级并写入冰箱库存台账</text>
-<text x="168.0" y="253.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">同步将购买金额记入当月食品支出</text>
+<text x="168.0" y="239.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">确认后按剩余天数确定初始状态并入库</text>
+<text x="168.0" y="253.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">金额为正时按购买日记食品账</text>
 <rect x="376.0" y="100.0" width="240" height="36" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
 <text x="496.0" y="115.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">选在库食材点击“已用完/部分扣减”</text>
 <text x="496.0" y="129.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">或“过期丢弃”/修改存放分区</text>
@@ -61,8 +61,8 @@
 <text x="496.0" y="175.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">校验扣减量 ≤ 当前余量</text>
 <text x="496.0" y="189.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">按比例折算消耗/浪费份数与浪费金额</text>
 <rect x="376.0" y="224.0" width="240" height="36" rx="7" fill="#ffffff" stroke="#1f2937" stroke-width="1.2" filter="url(#sh)"/>
-<text x="496.0" y="239.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">记录当时居家人数与耗时更新历史耗速</text>
-<text x="496.0" y="253.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">迁入终态(已消耗/已丢弃)并停止提醒</text>
+<text x="496.0" y="239.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">记录居家人数与耗时，更新余量</text>
+<text x="496.0" y="253.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" fill="#111827">余量归零才进入终态并停止提醒</text>
 <circle cx="330" cy="312" r="11" fill="#ffffff" stroke="#111827" stroke-width="1.4"/>
 <circle cx="330" cy="312" r="6.5" fill="#111827"/>
 </svg>

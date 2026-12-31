@@ -457,6 +457,8 @@ def render_state_diagram(spec):
         x, y, k = s["x"], s["y"], s["kind"]
         if k == "start":
             svg.append(f'<circle cx="{x}" cy="{y}" r="9" fill="#111827"/>')
+        elif k == "choice":
+            svg.append(f'<path d="M {x} {y-10} l 13 10 -13 10 -13 -10 Z" fill="#fff" stroke="#1f2937" stroke-width="1.25"/>')
         elif k == "end":
             svg.append(f'<circle cx="{x}" cy="{y}" r="12" fill="#ffffff" stroke="#111827" stroke-width="1.4"/>')
             svg.append(f'<circle cx="{x}" cy="{y}" r="7" fill="#111827"/>')

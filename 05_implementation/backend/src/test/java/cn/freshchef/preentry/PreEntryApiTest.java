@@ -23,8 +23,10 @@ import cn.freshchef.preentry.api.PreEntryService;
 import cn.freshchef.support.WebTestBase;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -43,6 +45,9 @@ class PreEntryApiTest extends WebTestBase {
 
     @Autowired
     private PreEntryService preEntryService;
+
+    @Autowired
+    private Clock clock;
 
     @Test
     void importBillFiltersRowsAndIsIdempotent() throws Exception {
@@ -150,6 +155,101 @@ class PreEntryApiTest extends WebTestBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.total").value(1))
                 .andExpect(jsonPath("$.data.list[0].rawName").value("抽纸"));
+    }
+
+    @Test
+    void importedPurchaseDateDrivesExpiryBothLedgersAndMonthlyDetails() throws Exception {
+        String username = uniqueName("prelate");
+        String token = registerUser(username);
+        long userId = userIdOf(username);
+        LocalDate purchased = LocalDate.now(clock).withDayOfMonth(1).minusDays(1);
+        BillPayload bill = billDetail("LATE", "25.00",
+                item("番茄", "500", Unit.G, "15.00"), item("抽纸", "2", Unit.PACK, "10.00"));
+        bill.setPurchaseDate(purchased);
+        when(billGateway.fetchBill(any())).thenReturn(bill);
+
+        JsonNode batch = data(postJson("/api/v1/preentry/batches",
+                Map.of("source", "PAY_BILL", "billRef", "LATE"), token).andExpect(status().isOk()));
+        String url = "/api/v1/preentry/batches/" + batch.get("batchId").asLong();
+        JsonNode first = data(postJson(url + "/confirm", Map.of(), token).andExpect(status().isOk()));
+        assertThat(data(postJson(url + "/confirm", Map.of(), token))).isEqualTo(first);
+        assertThat(jdbc.queryForObject("SELECT purchase_date FROM food_item WHERE user_id = ?",
+                LocalDate.class, userId)).isEqualTo(purchased);
+        assertThat(jdbc.queryForObject("SELECT expire_date FROM food_item WHERE user_id = ?",
+                LocalDate.class, userId)).isEqualTo(purchased.plusDays(7));
+        mvc.perform(get("/api/v1/ledger/daily").param("month", YearMonth.from(purchased).toString())
+                        .header("Authorization", bearer(token)))
+                .andExpect(jsonPath("$.data.monthFoodAmount").value("15.00"))
+                .andExpect(jsonPath("$.data.monthNonFoodAmount").value("10.00"))
+                .andExpect(jsonPath("$.data.days[0].date").value(purchased.toString()));
+        mvc.perform(get(url).header("Authorization", bearer(token)))
+                .andExpect(jsonPath("$.data.purchaseDate").value(purchased.toString()));
+        mvc.perform(get("/api/v1/preentry/non-food-items").param("month", YearMonth.from(purchased).toString())
+                        .header("Authorization", bearer(token)))
+                .andExpect(jsonPath("$.data.list[0].rawName").value("抽纸"));
+        mvc.perform(get("/api/v1/preentry/non-food-items").param("month", YearMonth.now(clock).toString())
+                        .header("Authorization", bearer(token)))
+                .andExpect(jsonPath("$.data.total").value(0));
+    }
+
+    @Test
+    void undatedOrderNeedsOnePurchaseDateBeforeConfirmation() throws Exception {
+        String token = registerUser(uniqueName("nodate"));
+        LocalDate today = LocalDate.now(clock);
+        BillPayload bill = billDetail("NO-DATE", "15.00",
+                item("牛奶", "1000", Unit.ML, "12.00"), item("抽纸", "1", Unit.PACK, "3.00"));
+        bill.setPurchaseDate(null);
+        when(billGateway.fetchBill(any())).thenReturn(bill);
+        JsonNode batch = data(postJson("/api/v1/preentry/batches",
+                Map.of("source", "GROCERY_ORDER", "billRef", "NO-DATE"), token));
+        String url = "/api/v1/preentry/batches/" + batch.get("batchId").asLong();
+        String edit = url + "/items/" + batch.get("items").get(0).get("preId").asLong();
+        postJson(url + "/confirm", Map.of(), token).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(10001));
+        mvc.perform(put(edit).header("Authorization", bearer(token)).contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("purchaseDate", today.plusDays(1)))))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value(10001));
+        mvc.perform(put(edit).header("Authorization", bearer(token)).contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("purchaseDate", today.minusDays(3), "reviewed", true))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.purchaseDate").value(today.minusDays(3).toString()))
+                .andExpect(jsonPath("$.data.items[0].expireDate").value(today.plusDays(4).toString()));
+        mvc.perform(put(edit).header("Authorization", bearer(token)).contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("purchaseDate", today))))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value(10001));
+        postJson(url + "/confirm", Map.of(), token).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.expenseIds.length()").value(2));
+    }
+
+    @Test
+    void completingDateOnNonFoodPreservesManualExpiryAndOtherReviewFlags() throws Exception {
+        String token = registerUser(uniqueName("predate"));
+        LocalDate today = LocalDate.now(clock);
+        BillPayload bill = billDetail("MIXED", "21.00", item("牛奶", "1", Unit.L, "12.00"),
+                item("番茄", "200", Unit.G, "6.00"), item("抽纸", "1", Unit.PACK, "3.00"));
+        bill.setPurchaseDate(today.plusDays(1));
+        when(billGateway.fetchBill(any())).thenReturn(bill);
+        Map<String, String> request = Map.of("source", "PAY_BILL", "billRef", "MIXED");
+        postJson("/api/v1/preentry/batches", request, token).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(10001));
+        bill.setPurchaseDate(null);
+        JsonNode batch = data(postJson("/api/v1/preentry/batches", request, token).andExpect(status().isOk()));
+        String url = "/api/v1/preentry/batches/" + batch.get("batchId").asLong();
+        JsonNode items = batch.get("items");
+        mvc.perform(put(url + "/items/" + items.get(0).get("preId").asLong())
+                        .header("Authorization", bearer(token)).contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("expireDate", today.plusDays(1), "reviewed", true))))
+                .andExpect(status().isOk());
+        mvc.perform(put(url + "/items/" + items.get(2).get("preId").asLong())
+                        .header("Authorization", bearer(token)).contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("purchaseDate", today.minusDays(3)))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items[0].expireDate").value(today.plusDays(1).toString()))
+                .andExpect(jsonPath("$.data.items[1].expireDate").value(today.plusDays(4).toString()))
+                .andExpect(jsonPath("$.data.items[1].processStatus").value("REVIEW"))
+                .andExpect(jsonPath("$.data.items[2].expireDate").doesNotExist());
+        postJson(url + "/confirm", Map.of(), token).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(31001));
     }
 
     @Test
@@ -307,6 +407,7 @@ class PreEntryApiTest extends WebTestBase {
                 Map.of("source", "BARCODE", "barcode", "6901234567890"), token)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.source").value("BARCODE"))
+                .andExpect(jsonPath("$.data.purchaseDate").value(LocalDate.now(clock).toString()))
                 .andExpect(jsonPath("$.data.items[0].rawName").value("牛奶"))
                 .andExpect(jsonPath("$.data.items[0].itemType").value("FOOD"))
                 .andExpect(jsonPath("$.data.items[0].category").value("EGG_DAIRY"))
@@ -466,11 +567,11 @@ class PreEntryApiTest extends WebTestBase {
         }
     }
 
-    private static BillPayload billDetail(String billRef, String total, BillPayload.Item... items) {
+    private BillPayload billDetail(String billRef, String total, BillPayload.Item... items) {
         BillPayload payload = new BillPayload();
         payload.setBillRef(billRef);
         payload.setChannel(cn.freshchef.common.domain.PreEntrySource.PAY_BILL);
-        payload.setPurchaseDate(LocalDate.now());
+        payload.setPurchaseDate(LocalDate.now(clock));
         payload.setTotalAmount(new BigDecimal(total));
         payload.setItemCount(items.length);
         payload.setItems(List.of(items));

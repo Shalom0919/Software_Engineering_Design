@@ -29,6 +29,7 @@
     render: function (st, Store) {
       const rpt = st.report;
       const isNov = rpt.month === 'NOV';
+      const inMonth = function (row) { return row.date.startsWith(isNov ? '2026-11-' : '2026-12-'); };
       let d;
       if (isNov) {
         d = rpt.nov;
@@ -162,7 +163,7 @@
               '<div class="sheet-grabber" aria-hidden="true"></div>' +
               '<div style="display:flex;align-items:center;justify-content:space-between"><h2 id="rpt-daily-title" style="font-size:1.125rem;font-weight:700">按日总消费对照（食品 + 日用）</h2><button type="button" class="icon-btn" aria-label="关闭" data-close data-action="closeDrill">' + I.icon('x', { size: 18, stroke: 2 }) + '</button></div>' +
               '<div class="sheet-scroll">' +
-                rpt.dailyLedger.map(function (row) {
+                rpt.dailyLedger.filter(inMonth).map(function (row) {
                   return '<div class="surface-inset" style="padding:10px 12px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;gap:8px">' +
                     '<div><p class="tabular" style="font-size:var(--text-ui);font-weight:600">' + esc(row.date) + '</p><p style="font-size:var(--text-micro);color:var(--text-secondary)">' + esc(row.note) + '</p></div>' +
                     '<div class="tabular" style="text-align:end;font-size:var(--text-micro)"><p style="font-weight:700;color:var(--text-primary)">食品 ¥' + row.food.toFixed(2) + '</p><p style="color:var(--text-secondary)">日用 ¥' + row.nonFood.toFixed(2) + '</p></div>' +
@@ -177,9 +178,9 @@
             '<button type="button" class="overlay-dismiss" data-close aria-label="关闭日用品明细" data-action="closeDrill"></button>' +
             '<div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="rpt-non-title">' +
               '<div class="sheet-grabber" aria-hidden="true"></div>' +
-              '<div style="display:flex;align-items:center;justify-content:space-between"><h2 id="rpt-non-title" style="font-size:1.125rem;font-weight:700">预录入归档日用品流水</h2><button type="button" class="icon-btn" aria-label="关闭" data-close data-action="closeDrill">' + I.icon('x', { size: 18, stroke: 2 }) + '</button></div>' +
+              '<div style="display:flex;align-items:center;justify-content:space-between"><h2 id="rpt-non-title" style="font-size:1.125rem;font-weight:700">本月购买的日用品</h2><button type="button" class="icon-btn" aria-label="关闭" data-close data-action="closeDrill">' + I.icon('x', { size: 18, stroke: 2 }) + '</button></div>' +
               '<div class="sheet-scroll">' +
-                rpt.nonFoodItems.map(function (row) {
+                rpt.nonFoodItems.filter(inMonth).map(function (row) {
                   return '<div class="surface-inset" style="padding:10px 12px;border-radius:14px;display:flex;justify-content:space-between;align-items:center">' +
                     '<div><p style="font-size:var(--text-ui);font-weight:600">' + esc(row.name) + '</p><p class="tabular" style="font-size:var(--text-micro);color:var(--text-secondary)">' + esc(row.date) + ' · ' + esc(row.src) + '</p></div>' +
                     '<strong class="tabular" style="font-size:var(--text-ui)">¥' + row.price.toFixed(2) + '</strong>' +

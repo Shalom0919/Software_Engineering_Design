@@ -88,7 +88,8 @@ public class InventoryController {
             @RequestParam(required = false) StorageZone storageZone,
             @RequestParam(required = false) BigDecimal quantity,
             @RequestParam(required = false) String unit,
-            @RequestParam(required = false) LocalDate purchaseDate) {
+            @RequestParam(required = false) LocalDate purchaseDate,
+            @RequestParam(required = false) LocalDate expireDate) {
         if (quantity != null && quantity.compareTo(BigDecimal.ZERO) <= 0) {
             throw new BizException(ErrorCode.PARAM_INVALID, "预估数量必须大于 0");
         }
@@ -98,6 +99,7 @@ public class InventoryController {
         query.setQuantity(quantity);
         query.setUnit(parseUnit(unit));
         query.setPurchaseDate(purchaseDate);
+        query.setExpireDate(expireDate);
         return ApiResponse.ok(service.estimate(ActorContext.require(), query));
     }
 

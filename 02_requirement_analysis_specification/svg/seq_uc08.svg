@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 470" width="780" height="470">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 498" width="860" height="498">
 <defs>
   <filter id="sh" x="-5%" y="-5%" width="115%" height="115%">
     <feDropShadow dx="2.5" dy="2.5" stdDeviation="0" flood-color="#e5e7eb" flood-opacity="1"/>
@@ -29,66 +29,86 @@
     <path d="M 0 5 L 8 1 L 16 5 L 8 9 Z" fill="#ffffff" stroke="#1f2937" stroke-width="1.25"/>
   </marker>
 </defs>
-<rect x="0" y="0" width="780" height="470" fill="#ffffff"/>
-<line x1="80" y1="50" x2="80" y2="452" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4"/>
-<rect x="32.0" y="14" width="96.0" height="36" fill="#f8fafc" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
-<text x="80" y="36" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="11" font-weight="700" fill="#111827">普通注册用户</text>
-<line x1="250" y1="50" x2="250" y2="452" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4"/>
-<rect x="202.0" y="14" width="96.0" height="36" fill="#f8fafc" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
-<text x="250" y="29" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" font-weight="700" fill="#111827">Recipe</text>
-<text x="250" y="43" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" fill="#475569">(买前选菜)</text>
-<line x1="455" y1="50" x2="455" y2="452" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4"/>
-<rect x="407.0" y="14" width="96.0" height="36" fill="#f8fafc" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
-<text x="455" y="29" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" font-weight="700" fill="#111827">ShoppingItem</text>
-<text x="455" y="43" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" fill="#475569">(含离线缓存)</text>
-<line x1="665" y1="50" x2="665" y2="452" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4"/>
-<rect x="578.0" y="14" width="174.0" height="36" fill="#f8fafc" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
-<text x="665" y="29" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" font-weight="700" fill="#111827">FoodItem / ConsumptionLog</text>
-<text x="665" y="43" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" fill="#475569">/ MonthlyReport</text>
-<rect x="24" y="66" width="516" height="148" fill="#f8fafc" fill-opacity="0.38" stroke="#334155" stroke-width="1.15"/>
-<line x1="24" y1="160" x2="540" y2="160" stroke="#475569" stroke-width="1" stroke-dasharray="4,3"/>
-<rect x="24" y="354" width="731" height="92" fill="#f8fafc" fill-opacity="0.38" stroke="#334155" stroke-width="1.15"/>
-<rect x="75.5" y="110.0" width="9" height="290.0" fill="#ffffff" stroke="#334155" stroke-width="1"/>
-<rect x="245.5" y="110.0" width="9" height="42.0" fill="#ffffff" stroke="#334155" stroke-width="1"/>
-<rect x="450.5" y="138.0" width="9" height="294.0" fill="#ffffff" stroke="#334155" stroke-width="1"/>
-<rect x="660.5" y="236.0" width="9" height="196.0" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+<rect x="0" y="0" width="860" height="498" fill="#ffffff"/>
+<line x1="73" y1="50" x2="73" y2="480" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4"/>
+<rect x="25.0" y="14" width="96.0" height="36" fill="#f8fafc" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
+<text x="73" y="36" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="11" font-weight="700" fill="#111827">普通注册用户</text>
+<line x1="234" y1="50" x2="234" y2="480" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4"/>
+<rect x="186.0" y="14" width="96.0" height="36" fill="#f8fafc" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
+<text x="234" y="29" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" font-weight="700" fill="#111827">Recipe</text>
+<text x="234" y="43" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" fill="#475569">(买前选菜)</text>
+<line x1="400" y1="50" x2="400" y2="480" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4"/>
+<rect x="352.0" y="14" width="96.0" height="36" fill="#f8fafc" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
+<text x="400" y="29" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" font-weight="700" fill="#111827">ShoppingItem</text>
+<text x="400" y="43" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" fill="#475569">(采购清单)</text>
+<line x1="596" y1="50" x2="596" y2="480" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4"/>
+<rect x="509.0" y="14" width="174.0" height="36" fill="#f8fafc" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
+<text x="596" y="29" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" font-weight="700" fill="#111827">FoodItem / ConsumptionLog</text>
+<text x="596" y="43" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" fill="#475569">/ MonthlyReport</text>
+<line x1="785" y1="50" x2="785" y2="480" stroke="#64748b" stroke-width="1.1" stroke-dasharray="5,4"/>
+<rect x="737.0" y="14" width="96.0" height="36" fill="#f8fafc" stroke="#1f2937" stroke-width="1.25" filter="url(#sh)"/>
+<text x="785" y="29" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10.5" font-weight="700" fill="#111827">PreEntryItem</text>
+<text x="785" y="43" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" fill="#475569">(预录入)</text>
+<rect x="24" y="66" width="442" height="147" fill="#f8fafc" fill-opacity="0.38" stroke="#334155" stroke-width="1.15"/>
+<line x1="24" y1="166" x2="466" y2="166" stroke="#475569" stroke-width="1" stroke-dasharray="4,3"/>
+<rect x="24" y="320" width="814" height="160" fill="#f8fafc" fill-opacity="0.38" stroke="#334155" stroke-width="1.15"/>
+<rect x="68.5" y="110.0" width="9" height="343.0" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+<rect x="229.5" y="131.0" width="9" height="34.0" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+<rect x="395.5" y="110.0" width="9" height="366.0" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+<rect x="591.5" y="229.0" width="9" height="35.0" fill="#ffffff" stroke="#334155" stroke-width="1"/>
+<rect x="780.5" y="372.0" width="9" height="104.0" fill="#ffffff" stroke="#334155" stroke-width="1"/>
 <polygon points="24,66 71,66 71,79 63,86 24,86" fill="#e2e8f0" stroke="#334155" stroke-width="1.1"/>
 <text x="32" y="80" font-family="Consolas, Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10" font-weight="700" fill="#0f172a">alt</text>
 <rect x="75.0" y="69.0" width="85.5" height="14" rx="2" fill="#ffffff" fill-opacity="0.92"/>
 <text x="79" y="80" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.5" font-weight="600" fill="#334155">采购清单生成入口</text>
-<rect x="29.0" y="85.5" width="152.2" height="13.5" rx="2" fill="#ffffff" fill-opacity="0.92"/>
-<text x="32" y="96" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" font-weight="600" fill="#475569">[买前选菜反向拆解(如蚂蚁上树)]</text>
-<rect x="29.0" y="164.5" width="147.9" height="13.5" rx="2" fill="#ffffff" fill-opacity="0.92"/>
-<text x="32" y="175" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" font-weight="600" fill="#475569">[配菜缺料导入 / 手动添加条目]</text>
-<polygon points="24,354 71,354 71,367 63,374 24,374" fill="#e2e8f0" stroke="#334155" stroke-width="1.1"/>
-<text x="32" y="368" font-family="Consolas, Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10" font-weight="700" fill="#0f172a">opt</text>
-<rect x="75.0" y="357.0" width="134.0" height="14" rx="2" fill="#ffffff" fill-opacity="0.92"/>
-<text x="79" y="368" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.5" font-weight="600" fill="#334155">超市离线勾选完毕并一键入库</text>
-<line x1="85" y1="116" x2="245" y2="116" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
-<rect x="78.6" y="101.5" width="172.9" height="13" fill="#ffffff" fill-opacity="0.90"/>
-<text x="165.0" y="111.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">选1~N道目标菜谱(选扣减已有/全量)</text>
-<line x1="255" y1="144" x2="450" y2="144" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
-<rect x="244.9" y="129.5" width="215.2" height="13" fill="#ffffff" fill-opacity="0.90"/>
-<text x="352.5" y="139.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">extractIngredients() 拆解主料调料并缩放</text>
-<line x1="85" y1="198" x2="450" y2="198" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
-<rect x="197.5" y="183.5" width="139.9" height="13" fill="#ffffff" fill-opacity="0.90"/>
-<text x="267.5" y="193.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">导入缺料或手动录入待购食材</text>
-<line x1="460" y1="242" x2="660" y2="242" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
-<rect x="456.3" y="227.5" width="207.4" height="13" fill="#ffffff" fill-opacity="0.90"/>
-<text x="560.0" y="237.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">比对冰箱库存、查人均耗速 v_i 与月报系数</text>
-<line x1="660" y1="268" x2="460" y2="268" stroke="#1f2937" stroke-width="1.15" stroke-dasharray="4,3" marker-end="url(#open-arr)"/>
-<rect x="470.3" y="253.5" width="179.3" height="13" fill="#ffffff" fill-opacity="0.90"/>
-<text x="560.0" y="263.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">返回库存差额、v_i 及减量系数(0.8)</text>
-<path d="M 460 284 L 489 284 L 489 300 L 460 300" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
-<rect x="492.0" y="284.5" width="186.4" height="14" rx="2" fill="#ffffff" fill-opacity="0.92"/>
-<text x="495" y="295" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">合并同名项算 T_est 叠加双防浪费提示</text>
-<line x1="450" y1="330" x2="85" y2="330" stroke="#1f2937" stroke-width="1.15" stroke-dasharray="4,3" marker-end="url(#open-arr)"/>
-<rect x="164.3" y="315.5" width="206.4" height="13" fill="#ffffff" fill-opacity="0.90"/>
-<text x="267.5" y="325.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">展示清单与提示(支持切人数刷新/离线勾选)</text>
-<line x1="85" y1="392" x2="450" y2="392" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
-<rect x="172.5" y="377.5" width="189.9" height="13" fill="#ffffff" fill-opacity="0.90"/>
-<text x="267.5" y="387.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">联网同步已购项并点击“一键转入冰箱”</text>
-<line x1="460" y1="424" x2="660" y2="424" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
-<rect x="450.6" y="409.5" width="218.7" height="13" fill="#ffffff" fill-opacity="0.90"/>
-<text x="560.0" y="419.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">convertToFridge() 补录金额入库并记食品账</text>
+<rect x="29.0" y="85.5" width="65.8" height="13.5" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="32" y="96" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" font-weight="600" fill="#475569">[按菜谱添加]</text>
+<rect x="29.0" y="171.5" width="103.8" height="13.5" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="32" y="182" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.3" font-weight="600" fill="#475569">[导入缺料或手动添加]</text>
+<polygon points="24,320 71,320 71,333 63,340 24,340" fill="#e2e8f0" stroke="#334155" stroke-width="1.1"/>
+<text x="32" y="334" font-family="Consolas, Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="10" font-weight="700" fill="#0f172a">opt</text>
+<rect x="75.0" y="323.0" width="114.6" height="14" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="79" y="334" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.5" font-weight="600" fill="#334155">已购项转入预录入并确认</text>
+<line x1="78" y1="116" x2="395" y2="116" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="136.5" y="101.5" width="199.9" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="236.5" y="111.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">选择菜谱与人数，指定只买缺料或全量生成</text>
+<line x1="395" y1="137" x2="239" y2="137" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="267.0" y="122.5" width="100.0" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="317.0" y="132.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">逐道查询主料与调料</text>
+<line x1="239" y1="157" x2="395" y2="157" stroke="#1f2937" stroke-width="1.15" stroke-dasharray="4,3" marker-end="url(#open-arr)"/>
+<rect x="272.0" y="142.5" width="90.0" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="317.0" y="152.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">返回缩放后的用量</text>
+<line x1="78" y1="204" x2="395" y2="204" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="166.5" y="189.5" width="139.9" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="236.5" y="199.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">导入缺料或手动录入待购食材</text>
+<line x1="405" y1="235" x2="591" y2="235" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="428.0" y="220.5" width="139.9" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="498.0" y="230.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">按需查库存、耗速与减量建议</text>
+<line x1="591" y1="256" x2="405" y2="256" stroke="#1f2937" stroke-width="1.15" stroke-dasharray="4,3" marker-end="url(#open-arr)"/>
+<rect x="433.0" y="241.5" width="130.0" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="498.0" y="251.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">返回库存快照、耗速与建议</text>
+<path d="M 405 267 L 434 267 L 434 283 L 405 283" fill="none" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="437.0" y="267.5" width="128.0" height="14" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="440" y="278" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">按需抵扣副本，合并清单项</text>
+<line x1="395" y1="305" x2="78" y2="305" stroke="#1f2937" stroke-width="1.15" stroke-dasharray="4,3" marker-end="url(#open-arr)"/>
+<rect x="161.5" y="290.5" width="149.9" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="236.5" y="300.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">显示清单与预警，支持离线勾选</text>
+<line x1="78" y1="356" x2="395" y2="356" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="142.3" y="341.5" width="188.4" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="236.5" y="351.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">联网同步勾选，转入已购项（SHOP-06）</text>
+<line x1="405" y1="378" x2="780" y2="378" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="497.5" y="363.5" width="189.9" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="592.5" y="373.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">只建预录入批次，清单项保持已购待入库</text>
+<line x1="780" y1="400" x2="405" y2="400" stroke="#1f2937" stroke-width="1.15" stroke-dasharray="4,3" marker-end="url(#open-arr)"/>
+<rect x="557.5" y="385.5" width="70.0" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="592.5" y="395.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">返回批次编号</text>
+<line x1="395" y1="422" x2="78" y2="422" stroke="#1f2937" stroke-width="1.15" stroke-dasharray="4,3" marker-end="url(#open-arr)"/>
+<rect x="166.5" y="407.5" width="139.9" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="236.5" y="417.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">按批次编号打开预录入复核页</text>
+<line x1="78" y1="445" x2="780" y2="445" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="283.4" y="430.5" width="291.3" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="429.0" y="440.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">补录金额、复核后确认（PRE-04），按 UC-05 分流入库与记账</text>
+<line x1="780" y1="468" x2="405" y2="468" stroke="#1f2937" stroke-width="1.15" marker-end="url(#arr)"/>
+<rect x="466.6" y="453.5" width="251.9" height="13" fill="#ffffff" fill-opacity="0.90"/>
+<text x="592.5" y="463.0" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, SimHei, sans-serif" font-size="9.8" fill="#111827">X10 同步事件，标记保留项为已入库，解除已删项关联</text>
 </svg>

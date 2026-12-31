@@ -24,7 +24,7 @@
 | 交付物 | 负责人 | 工作范围 |
 |---|---|---|
 | 概要设计规约 | 桑治、李泽远、李柏言 | 按既有章节分工完成架构、接口、界面、数据库与运行机制设计 |
-| 详细设计规约 | **赵崇治** | 负责整份规约第 1～8 章、实现级 UML 图、主文件整合、构建检查及 PDF 交付；桑治、李泽远、李柏言分章评审 |
+| 详细设计规约 | **赵崇治** | 负责规约第 1～4 章与附录 A、实现级 UML 图、主文件整合、构建检查及 PDF 交付；桑治、李泽远、李柏言分章评审 |
 
 赵崇治负责将概要设计细化为实体类型、数据访问与服务方法、控制器与 DTO、关键算法、事务与并发、异常恢复及验证方案，并与概要设计负责人核对接口、字段和模块边界。详细任务与交付范围见 [详细设计分工](04_detailed_design_specification/README.md#负责人及工作范围)。
 
@@ -74,13 +74,13 @@ Software_Engineering_Design/
 │   └── 设计基线决策.md                         # 统一设计口径（D1–D7、U1–U30）
 ├── 04_detailed_design_specification/          # 第四阶段：详细设计规约（正式版，2026-12-11）
 │   ├── 鲜厨管家详细设计规约.tex / .pdf         # 主文档与编译成品
-│   ├── sections/                              # 8 章正文
-│   ├── plantuml/、figures/                     # 6 张 UML 图源与 PNG
+│   ├── sections/                              # 4 章正文与用例验证附录
+│   ├── plantuml/、figures/                     # 分层、类协作与方法流程图源及 PNG
 │   ├── scripts/                               # 编译与图表生成脚本
 │   └── README.md                              # 编写状态、构建方法与评审重点
 └── 05_implementation/                         # 第五阶段：实现任务清单（分工与日程已定，截止 2026-12-15）
     ├── 实现任务清单.md                         # 按波次与模块拆分的 94 个接口、页面、日程与分工
-    ├── backend/                               # Spring Boot 后端工程骨架（模块化单体，业务逻辑待实现）
+    ├── backend/                               # Spring Boot 模块化单体（第一轮 74 个接口，第二轮 20 个占位）
     │   └── README.md                          # 快速开始、包结构、分层规则与实现步骤
     ├── docker-compose.yml                     # 本地依赖：MySQL（自动建表）、Redis、WireMock
     └── wiremock/                              # 外部网关 Mock 夹具
@@ -88,7 +88,7 @@ Software_Engineering_Design/
 
 ## 常用命令
 
-两份规约已按 12 月 23 日课堂点评修订。概要设计 75 页，含 94 个前后端接口和 24 张表。详细设计 42 页，含 129 个服务方法、37 个业务码。按概要设计 3.1 节查路由和控制器，按同一编号查详细设计 5.3 节的请求与返回字段。检查与修改记录见 [核对记录](03_high_level_design_specification/核对记录.md)；设计口径见 [设计基线决策](03_high_level_design_specification/设计基线决策.md)。
+2026 年 12 月 30 日已按课堂复核结果同步需求分析、概要和详细设计。概要设计 3.1.2 节按控制器索引 94 个接口，3.1.3 至 3.1.7 节合列路由、参数与返回值，3.1.8 节说明字段格式与条件约束，6.3 节列出 24 张表，7.1 节统一维护 37 个业务码。详细设计第 3 章说明服务如何协作，第 4 章按子系统列出实体、Mapper、控制器及 129 个已有服务方法声明和 4 个第二轮设计方法。验证结论见[核对记录](03_high_level_design_specification/核对记录.md)，规则依据见[设计基线决策](03_high_level_design_specification/设计基线决策.md)。
 
 ### 1. 重新生成图表（需 Python + Playwright Chromium）
 ```powershell
@@ -143,4 +143,4 @@ python 03_high_level_design_specification/scripts/build_prototype.py --png
 python 04_detailed_design_specification/scripts/build.py
 ```
 
-当前为正式版：覆盖 15 个模块、24 张表对应实体、129 个服务方法，控制器与错误码按概要设计 3.1 节接口编号组织。评审事项结论见 [详细设计说明](04_detailed_design_specification/README.md) 和规约第 8 章。
+第 4 章按 15 个模块组织服务方法。标注“I2 待接入”的 4 个方法仅用于设计。评审结论见[详细设计说明](04_detailed_design_specification/README.md)和[核对记录](03_high_level_design_specification/核对记录.md)。

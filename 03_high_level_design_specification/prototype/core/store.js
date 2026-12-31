@@ -16,6 +16,24 @@
 
   FC.esc = esc;
 
+  const TODAY = '2026-12-03'; // 与原型的库存、账单和月报样例共用演示日期
+
+  function expiryDate(purchaseDate, days) {
+    if (!purchaseDate || !days) return '';
+    return new Date(Date.parse(purchaseDate) + days * 86400000).toISOString().slice(0, 10);
+  }
+
+  function daysUntil(date) {
+    return (Date.parse(date) - Date.parse(TODAY)) / 86400000;
+  }
+
+  function stockDates(purchaseDate, expireDate, zone) {
+    const daysLeft = daysUntil(expireDate);
+    const status = daysLeft < 0 ? 'OVERDUE' : daysLeft <= ZONES[zone].urgent ? 'URGENT'
+      : daysLeft <= ZONES[zone].near ? 'NEAR' : 'NORMAL';
+    return { purchaseDate, due: expireDate.slice(5), daysLeft, status };
+  }
+
   const ZONES = {
     FRIDGE: { label: '冷藏', near: 3, urgent: 1 },
     FREEZER: { label: '冷冻', near: 7, urgent: 3 },
@@ -81,19 +99,20 @@
         { id: 11, name: '原味酸奶', cat: 'EGG_DAIRY', zone: 'FRIDGE', qty: 1, unit: '杯', due: '12-02', status: 'OVERDUE', daysLeft: -1, price: 3.50 }
       ],
       addItem: {
-        name: '巴氏鲜奶',
+        name: '牛奶',
         cat: 'EGG_DAIRY',
-        qty: '1',
-        unit: '盒',
+        qty: '3000',
+        unit: '毫升',
         price: '12.80',
         zone: 'FRIDGE',
-        buyDate: '2026-12-03',
-        dueDate: '2026-12-10',
+        buyDate: '2026-11-30',
+        dueDate: '2026-12-07',
         error: ''
       },
       preEntry: {
         source: 'GROCERY_ORDER',
         sourceLabel: '生鲜订单',
+        purchaseDate: '2026-11-30',
         filteredCount: 2,
         orderTotal: 74.00,
         totalChecked: false,
@@ -101,9 +120,9 @@
         done: false,
         lastConfirm: null,
         items: [
-          { id: 1, name: '五花肉', cat: 'MEAT', qty: 500, unit: '克', price: 28.00, type: 'FOOD', review: false, zone: 'FREEZER', shelfDays: 90, meta: '肉类 · 冷冻 · 默认保质期 90 天' },
-          { id: 2, name: '番茄', cat: 'VEGETABLE', qty: 4, unit: '个', price: 9.60, type: 'FOOD', review: false, zone: 'FRIDGE', shelfDays: 5, meta: '蔬菜 · 冷藏 · 默认保质期 5 天' },
-          { id: 3, name: '有机罗马生菜', cat: 'VEGETABLE', qty: 1, unit: '颗', price: 4.20, type: 'FOOD', review: true, zone: 'FRIDGE', shelfDays: null, meta: '未命中标准字典，请编辑核对品类与保质期' },
+          { id: 1, name: '五花肉', cat: 'MEAT', qty: 500, unit: '克', price: 28.00, type: 'FOOD', review: false, zone: 'FREEZER', shelfDays: 90, meta: '肉类 · 冷冻' },
+          { id: 2, name: '番茄', cat: 'VEGETABLE', qty: 4, unit: '个', price: 9.60, type: 'FOOD', review: false, zone: 'FRIDGE', shelfDays: 7, meta: '蔬菜 · 冷藏' },
+          { id: 3, name: '有机罗马生菜', cat: 'VEGETABLE', qty: 1, unit: '颗', price: 4.20, type: 'FOOD', review: true, zone: 'FRIDGE', shelfDays: null, meta: '未命中字典，请补填过期日' },
           { id: 4, name: '抽纸', cat: 'HOUSEHOLD', qty: 3, unit: '包', price: 15.90, type: 'NON_FOOD', review: false, zone: null, shelfDays: null, meta: '日用百货' },
           { id: 5, name: '洗洁精', cat: 'HOUSEHOLD', qty: 1, unit: '瓶', price: 12.50, type: 'NON_FOOD', review: false, zone: null, shelfDays: null, meta: '日用百货' }
         ]
@@ -314,8 +333,8 @@
       shopping: {
         items: [
           { id: 1, name: '番茄', cat: 'VEGETABLE', qty: 4, unit: '个', bought: true, sources: ['番茄炒蛋'] },
-          { id: 2, name: '蒜', cat: 'SEASONING', qty: 1, unit: '头', bought: true, sources: ['西兰花炒虾仁', '红烧肉'] },
-          { id: 3, name: '巴氏鲜奶', cat: 'EGG_DAIRY', qty: 1, unit: '升', bought: false, sourceText: '手动添加', shelfDays: 5, baseDaysAt4: 3 },
+          { id: 2, name: '蒜', cat: 'VEGETABLE', qty: 50, unit: '克', zone: 'AMBIENT', shelfDays: 30, bought: true, sources: ['西兰花炒虾仁', '红烧肉'] },
+          { id: 3, name: '牛奶', cat: 'EGG_DAIRY', qty: 4, unit: '升', bought: false, sourceText: '手动添加', shelfDays: 7, dailyRate: 0.25 },
           { id: 4, name: '菠菜', cat: 'VEGETABLE', qty: 500, unit: '克', bought: false, sourceText: '冰箱匹配缺料', adviceCat: 'VEG', adviceEnabled: true },
           { id: 5, name: '原味酸奶', cat: 'EGG_DAIRY', qty: 4, unit: '杯', bought: false, sourceText: '手动添加', adviceCat: 'DAIRY', adviceEnabled: false }
         ],
@@ -365,16 +384,16 @@
         drillType: null,
         drillCatCode: null,
         dailyLedger: [
-          { date: '11-28', food: 68.50, nonFood: 28.40, note: '生鲜订单（双轨分流）' },
-          { date: '11-24', food: 42.00, nonFood: 0.00, note: '菜市场手动入库' },
-          { date: '11-19', food: 95.60, nonFood: 45.00, note: '超市购物小票识别' },
-          { date: '11-12', food: 54.20, nonFood: 15.90, note: '生鲜订单（含抽纸）' }
+          { date: '2026-11-28', food: 68.50, nonFood: 28.40, note: '生鲜订单（双轨分流）' },
+          { date: '2026-11-24', food: 42.00, nonFood: 0.00, note: '菜市场手动入库' },
+          { date: '2026-11-19', food: 95.60, nonFood: 45.00, note: '超市购物小票识别' },
+          { date: '2026-11-12', food: 54.20, nonFood: 15.90, note: '生鲜订单（含抽纸）' }
         ],
         nonFoodItems: [
-          { date: '11-28', name: '抽纸 3 包', price: 15.90, src: '生鲜订单过滤' },
-          { date: '11-28', name: '洗洁精 1 瓶', price: 12.50, src: '生鲜订单过滤' },
-          { date: '11-19', name: '保鲜袋 + 厨房湿巾', price: 45.00, src: '购物小票过滤' },
-          { date: '11-12', name: '垃圾袋 2 卷', price: 15.90, src: '生鲜订单过滤' }
+          { date: '2026-11-28', name: '抽纸 3 包', price: 15.90, src: '生鲜订单过滤' },
+          { date: '2026-11-28', name: '洗洁精 1 瓶', price: 12.50, src: '生鲜订单过滤' },
+          { date: '2026-11-19', name: '保鲜袋 + 厨房湿巾', price: 45.00, src: '购物小票过滤' },
+          { date: '2026-11-12', name: '垃圾袋 2 卷', price: 15.90, src: '生鲜订单过滤' }
         ],
         catDetails: {
           VEG: { name: '蔬菜', buy: 620.00, waste: 161.20, pct: 26, topItems: ['菠菜（过期 3 次）', '有机生菜（过期 2 次）'] },
@@ -452,10 +471,30 @@
     return qty;
   }
 
+  function recordSpend(date, food, nonFood, note) {
+    if (!food && !nonFood) return;
+    const report = data.report;
+    // 已归档的 11 月只更新账单明细，12 月实时报告跟随支出变化。
+    if (date.slice(0, 7) === TODAY.slice(0, 7)) {
+      report.dec.foodSpend = +(report.dec.foodSpend + food).toFixed(2);
+      report.dec.nonFoodSpend = +(report.dec.nonFoodSpend + nonFood).toFixed(2);
+    }
+    const day = report.dailyLedger.find(function (row) { return row.date === date; });
+    if (day) {
+      day.food = +(day.food + food).toFixed(2);
+      day.nonFood = +(day.nonFood + nonFood).toFixed(2);
+    } else {
+      report.dailyLedger.unshift({ date, food, nonFood, note });
+    }
+  }
+
   let data = createInitialData();
   let toastTimer = null;
 
   const Store = {
+    TODAY: TODAY,
+    expiryDate: expiryDate,
+    daysUntil: daysUntil,
     ZONES: ZONES,
     CATEGORIES: CATEGORIES,
     UNIT_CONVERSION: UNIT_CONVERSION,
@@ -561,8 +600,8 @@
       if (!it || isNaN(val) || val < 0) return;
       const diff = val - it.price;
       it.price = val;
-      data.report.dec.foodSpend = Math.max(0, +(data.report.dec.foodSpend + diff).toFixed(2));
-      this.toast('已补录 ¥' + val.toFixed(2) + ' 并同步更新 12 月食品账单');
+      recordSpend(it.purchaseDate || TODAY, diff, 0, '补录金额');
+      this.toast('已按购买日更新食品账单');
     },
 
     consumeSelected: function () {
@@ -631,24 +670,14 @@
     },
 
     // ---- AddItem ----
-    setAddZone: function (zone) {
-      data.addItem.zone = zone;
-      if (zone === 'FRIDGE') data.addItem.dueDate = '2026-12-10';
-      else if (zone === 'FREEZER') data.addItem.dueDate = '2027-01-02';
-      else data.addItem.dueDate = '2026-12-04';
-      FC.App.render(false);
-    },
-
     fillScanSample: function () {
-      data.addItem.name = '冷鲜鸡胸肉';
-      data.addItem.cat = 'MEAT';
-      data.addItem.qty = '400';
-      data.addItem.unit = '克';
-      data.addItem.price = '16.80';
-      data.addItem.zone = 'FRIDGE';
-      data.addItem.dueDate = '2026-12-08';
-      data.addItem.error = '';
-      this.toast('已扫码识别：冷鲜鸡胸肉');
+      data.preEntry = {
+        source: 'BARCODE', sourceLabel: '扫码建批', purchaseDate: TODAY,
+        filteredCount: 0, orderTotal: null, totalChecked: false,
+        items: [{ id: 1, name: '牛奶', cat: 'EGG_DAIRY', qty: 1000, unit: '毫升',
+          price: 12.50, type: 'FOOD', review: false, zone: 'FRIDGE', shelfDays: 7, meta: '蛋奶 · 冷藏' }]
+      };
+      FC.App.go('PreEntry', true);
     },
 
     submitAddItem: function (fields) {
@@ -665,14 +694,12 @@
         FC.App.render(false);
         return false;
       }
+      if (!fields.buyDate || fields.buyDate > TODAY || !fields.dueDate || fields.dueDate <= fields.buyDate) {
+        data.addItem.error = '购买日不能晚于今天，过期日须晚于购买日';
+        FC.App.render(false);
+        return false;
+      }
       const nextId = data.inventory.reduce(function (m, x) { return Math.max(m, x.id); }, 0) + 1;
-      const dueStr = (fields.dueDate || '2026-12-10').slice(5);
-      const diffDays = Math.max(0, Math.round((new Date(fields.dueDate || '2026-12-10') - new Date('2026-12-03')) / 86400000));
-      const zRule = ZONES[data.addItem.zone];
-      let status = 'NORMAL';
-      if (diffDays <= zRule.urgent) status = 'URGENT';
-      else if (diffDays <= zRule.near) status = 'NEAR';
-
       data.inventory.unshift({
         id: nextId,
         name: name,
@@ -680,13 +707,11 @@
         zone: data.addItem.zone,
         qty: qty,
         unit: fields.unit || '盒',
-        due: dueStr,
-        status: status,
-        daysLeft: diffDays,
+        ...stockDates(fields.buyDate, fields.dueDate, data.addItem.zone),
         price: isNaN(price) ? 0 : price
       });
       if (!isNaN(price) && price > 0) {
-        data.report.dec.foodSpend = +(data.report.dec.foodSpend + price).toFixed(2);
+        recordSpend(fields.buyDate, price, 0, '手动入库');
       }
       data.addItem.error = '';
       FC.App.go('Main', true);
@@ -698,12 +723,11 @@
     togglePreEntryType: function (id) {
       const item = data.preEntry.items.find(function (x) { return x.id === id; });
       if (!item) return;
-      if (item.type === 'FOOD') {
-        item.type = 'NON_FOOD';
-        item.review = false;
-      } else {
-        item.type = 'FOOD';
-        item.meta = '品类待确认 · 冷藏';
+      item.type = item.type === 'FOOD' ? 'NON_FOOD' : 'FOOD';
+      if (item.type === 'FOOD' && !item.zone) {
+        item.zone = 'FRIDGE';
+        item.review = true;
+        item.meta = '请核对品类与过期日';
       }
       FC.App.render(false);
     },
@@ -711,9 +735,11 @@
     approvePreEntryItem: function (id) {
       const item = data.preEntry.items.find(function (x) { return x.id === id; });
       if (!item) return;
-      item.review = false;
-      item.cat = 'VEGETABLE';
-      item.meta = '蔬菜 · 冷藏 · 手动确认';
+      if (item.type === 'FOOD' && (!item.zone || !(item.expireDate || item.shelfDays))) {
+        data.preEntry.editingId = id;
+      } else {
+        item.review = false;
+      }
       FC.App.render(false);
     },
 
@@ -723,15 +749,21 @@
     },
 
     confirmPreEntry: function () {
-      const foods = data.preEntry.items.filter(function (x) { return x.type === 'FOOD'; });
-      const nonFoods = data.preEntry.items.filter(function (x) { return x.type === 'NON_FOOD'; });
+      const pe = data.preEntry;
+      if (pe.lastConfirm) {
+        pe.done = true;
+        FC.App.render(false);
+        return;
+      }
+      const foods = pe.items.filter(function (x) { return x.type === 'FOOD'; });
+      const nonFoods = pe.items.filter(function (x) { return x.type === 'NON_FOOD'; });
       const foodSum = foods.reduce(function (a, x) { return a + x.price; }, 0);
       const nonSum = nonFoods.reduce(function (a, x) { return a + x.price; }, 0);
 
       let maxId = data.inventory.reduce(function (m, x) { return Math.max(m, x.id); }, 0);
       foods.forEach(function (f) {
         maxId += 1;
-        const days = f.shelfDays || 5;
+        const due = f.expireDate || expiryDate(pe.purchaseDate, f.shelfDays);
         data.inventory.push({
           id: maxId,
           name: f.name,
@@ -739,22 +771,23 @@
           zone: f.zone || 'FRIDGE',
           qty: f.qty,
           unit: f.unit,
-          due: days >= 30 ? '03-03' : '12-08',
-          status: 'NORMAL',
-          daysLeft: days,
+          ...stockDates(pe.purchaseDate, due, f.zone),
           price: f.price
         });
       });
 
-      data.report.dec.foodSpend = +(data.report.dec.foodSpend + foodSum).toFixed(2);
-      data.report.dec.nonFoodSpend = +(data.report.dec.nonFoodSpend + nonSum).toFixed(2);
-
-      if (data.preEntry.source === 'SHOPPING_LIST') {
-        data.shopping.items = data.shopping.items.filter(function (x) { return !x.bought; });
+      recordSpend(pe.purchaseDate, foodSum, nonSum, pe.sourceLabel);
+      nonFoods.forEach(function (it) {
+        data.report.nonFoodItems.unshift({ date: pe.purchaseDate, name: it.name + ' ' + it.qty + ' ' + it.unit,
+          price: it.price, src: pe.sourceLabel });
+      });
+      if (pe.source === 'SHOPPING_LIST') {
+        const confirmed = new Set(pe.items.map(function (it) { return it.shoppingItemId; }));
+        data.shopping.items = data.shopping.items.filter(function (x) { return !confirmed.has(x.id); });
       }
 
-      data.preEntry.done = true;
-      data.preEntry.lastConfirm = {
+      pe.done = true;
+      pe.lastConfirm = {
         foodCount: foods.length,
         nonCount: nonFoods.length,
         foodSum: foodSum.toFixed(2),
@@ -962,14 +995,16 @@
       data.preEntry = {
         source: 'SHOPPING_LIST',
         sourceLabel: '采购清单转入',
+        purchaseDate: TODAY,
         filteredCount: 0,
-        orderTotal: 0,
+        orderTotal: null,
         totalChecked: true,
         done: false,
         lastConfirm: null,
         items: bought.map(function (b, idx) {
           return {
             id: idx + 1,
+            shoppingItemId: b.id,
             name: b.name,
             cat: b.cat || 'VEGETABLE',
             qty: b.qty,
@@ -977,9 +1012,9 @@
             price: 0,
             type: 'FOOD',
             review: false,
-            zone: 'FRIDGE',
-            shelfDays: 5,
-            meta: '来自采购清单 · 冷藏 · 可按需改为日用品'
+            zone: b.zone || 'FRIDGE',
+            shelfDays: b.shelfDays || (b.name === '番茄' ? 7 : 5),
+            meta: '采购清单 · ' + ZONES[b.zone || 'FRIDGE'].label
           };
         })
       };
@@ -1054,6 +1089,14 @@
     savePreEntryEdit: function (id, fields) {
       const it = data.preEntry.items.find(function (x) { return x.id === id; });
       if (!it) return;
+      const pe = data.preEntry;
+      const date = pe.purchaseDate || fields.purchaseDate;
+      if (!date || date > TODAY) return this.toast('请填写不晚于今天的购买日');
+      const due = fields.expireDate || expiryDate(date, it.shelfDays);
+      if (it.type === 'FOOD' && due <= date) {
+        return this.toast('过期日须晚于购买日');
+      }
+      pe.purchaseDate = date;
       it.name = (fields.name || it.name).trim();
       it.cat = fields.cat || it.cat;
       const q = parseFloat(fields.qty);
@@ -1061,13 +1104,13 @@
       if (fields.unit) it.unit = fields.unit;
       const p = parseFloat(fields.price);
       if (!isNaN(p) && p >= 0) it.price = p;
-      it.zone = fields.zone || it.zone;
-      const s = parseInt(fields.shelfDays, 10);
-      if (!isNaN(s) && s > 0) it.shelfDays = s;
+      if (it.type === 'FOOD') {
+        it.zone = fields.zone;
+        it.expireDate = due;
+        const cat = CATEGORIES.find(function (c) { return c.code === it.cat; });
+        it.meta = (cat ? cat.label : '食材') + ' · ' + ZONES[it.zone].label;
+      }
       it.review = false;
-      const catObj = CATEGORIES.find(function (c) { return c.code === it.cat; });
-      const zObj = ZONES[it.zone] || ZONES.FRIDGE;
-      it.meta = (catObj ? catObj.label : '食材') + ' · ' + zObj.label + ' · 保质期 ' + (it.shelfDays || 5) + ' 天（已复核）';
       data.preEntry.editingId = null;
       this.toast('已更新「' + it.name + '」');
     },
