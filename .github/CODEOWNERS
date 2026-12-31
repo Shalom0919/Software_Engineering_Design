@@ -18,3 +18,10 @@
 /05_implementation/backend/mvnw.cmd @Shalom0919
 /05_implementation/backend/pom.xml @Shalom0919
 /05_implementation/backend/src/test/ @Shalom0919
+
+# 前端构建脚本、依赖锁和编译配置
+/05_implementation/admin/package*.json @Shalom0919
+/05_implementation/admin/tsconfig.json @Shalom0919
+/05_implementation/admin/vite.config.ts @Shalom0919
+/05_implementation/miniprogram/package*.json @Shalom0919
+/05_implementation/miniprogram/tsconfig.json @Shalom0919
