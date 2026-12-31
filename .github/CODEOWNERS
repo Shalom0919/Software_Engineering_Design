@@ -1,0 +1,20 @@
+# CI、审查规则和开发约束
+/.github/ @Shalom0919
+/AGENTS.md @Shalom0919
+/CLAUDE.md @Shalom0919
+/.agents/ @Shalom0919
+/.claude/ @Shalom0919
+
+# 需求、设计规约和实现清单
+/01_requirement_specification/ @Shalom0919
+/02_requirement_analysis_specification/ @Shalom0919
+/03_high_level_design_specification/ @Shalom0919
+/04_detailed_design_specification/ @Shalom0919
+/05_implementation/实现任务清单.md @Shalom0919
+
+# Maven 构建入口和全部后端测试（含 ArchitectureTest）
+/05_implementation/backend/.mvn/ @Shalom0919
+/05_implementation/backend/mvnw @Shalom0919
+/05_implementation/backend/mvnw.cmd @Shalom0919
+/05_implementation/backend/pom.xml @Shalom0919
+/05_implementation/backend/src/test/ @Shalom0919
