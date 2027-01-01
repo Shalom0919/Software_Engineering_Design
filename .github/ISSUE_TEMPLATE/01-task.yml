@@ -1,0 +1,39 @@
+name: 开发任务
+description: 跟踪一个可独立验收的功能、页面或联调任务。
+title: "【任务】"
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: priority
+    attributes:
+      label: 优先级
+      description: 按实现任务清单第 7.2 节选择，先完成 P0 核心演示链路。
+      options:
+        - P0
+        - P1
+    validations:
+      required: true
+  - type: input
+    id: scope
+    attributes:
+      label: 模块与清单条目
+      placeholder: preentry · mp04 · API-PRE-03、04
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: 任务目标
+      description: 说明用户需要完成的操作。如有前置任务，请用 Issue 编号关联。
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 验收标准
+      description: 每行写一项可验证的结果，验收时逐项勾选。
+      placeholder: |
+        - [ ] 打开待确认批次，能看到每条明细的购买日。
+        - [ ] 确认入库后，食品账按原购买日记账。
+    validations:
+      required: true

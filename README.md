@@ -15,6 +15,14 @@
 
 自己写提示词或让助手干活时，也请带上这些约束。
 
+## 用 Issue 跟踪任务
+
+[新建 Issue](https://github.com/Shalom0919/Software_Engineering_Design/issues/new/choose) · [待认领](https://github.com/Shalom0919/Software_Engineering_Design/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee) · [我的任务](https://github.com/Shalom0919/Software_Engineering_Design/issues?q=is%3Aissue+is%3Aopen+assignee%3A%40me) · [待评审 PR](https://github.com/Shalom0919/Software_Engineering_Design/pulls?q=is%3Apr+is%3Aopen+review%3Arequired)
+
+1. 先搜已有 Issue。按[实现任务清单](05_implementation/实现任务清单.md)第 7 节确定分工和优先级，选用开发任务、缺陷报告或接口确认表单。每条开发任务写清验收标准，认领时设置 Assignee。
+2. 在 `feat/<模块>` 分支开发。遇到跨模块依赖，在任务里引用接口确认 Issue，请提供方在该 Issue 下记录结论。
+3. 向 `main` 提交 PR，填写验证结果。部分完成写 `Refs #编号`，保留待办。全部验收通过写 `Closes #编号`，合并后自动关闭对应 Issue。
+
 ## 设计阶段分工
 
 截止日期：
