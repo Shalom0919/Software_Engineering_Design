@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 鲜厨管家实现任务清单
+    url: https://github.com/Shalom0919/Software_Engineering_Design/blob/main/05_implementation/实现任务清单.md
+    about: 提交前查阅第 7 节的模块负责人、优先级和协作约定。

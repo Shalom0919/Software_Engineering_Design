@@ -1,0 +1,26 @@
+name: 接口确认
+description: 跨模块协作或发现规约冲突时，请模块负责人确认。
+title: "【接口确认】"
+labels: [question]
+body:
+  - type: input
+    id: modules
+    attributes:
+      label: 调用方、提供方及接口
+      placeholder: report → ledger · LedgerService.activeUsers
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: 规约依据与当前差异
+      description: 列出规约章节、现有签名或字段，以及受影响的任务。
+    validations:
+      required: true
+  - type: textarea
+    id: decision
+    attributes:
+      label: 需要负责人确认的问题
+      description: 写明建议和影响。若需修改规约，先同步概要设计，再同步详细设计，最后改代码。
+    validations:
+      required: true
